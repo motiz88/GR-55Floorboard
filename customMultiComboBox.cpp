@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** All rights reserved.
 ** This file is part of "GT-100 Fx FloorBoard".
 **
@@ -92,7 +92,7 @@ void customMultiComboBox::makeList()
     display_11 = new customControlMidiTable(this, hex1, hex2 ,hex3, "GR-55 Patch", comboList);
 
     QVBoxLayout *oneLayout = new QVBoxLayout;
-    oneLayout->setMargin(0);
+    oneLayout->setContentsMargins(0,0,0,0);
     oneLayout->setSpacing(10);
     oneLayout->addStretch(0);
     oneLayout->addWidget(display_01, 0, Qt::AlignCenter);
@@ -105,7 +105,7 @@ void customMultiComboBox::makeList()
     oneLayout->addWidget(display_08, 0, Qt::AlignCenter);
 
     QHBoxLayout *twoLayout = new QHBoxLayout;
-    twoLayout->setMargin(0);
+    twoLayout->setContentsMargins(0,0,0,0);
     twoLayout->setSpacing(10);
     twoLayout->addStretch(10);
     twoLayout->addWidget(display_09, 0, Qt::AlignCenter);
@@ -113,7 +113,7 @@ void customMultiComboBox::makeList()
     twoLayout->addWidget(display_11, 0, Qt::AlignCenter);
 
     QVBoxLayout *mLayout = new QVBoxLayout;
-    mLayout->setMargin(0);
+    mLayout->setContentsMargins(0,0,0,0);
     mLayout->setSpacing(10);
     mLayout->addStretch(0);
     mLayout->addLayout(oneLayout);
@@ -294,7 +294,7 @@ void customMultiComboBox::displayUpdate()
 
 void customMultiComboBox::changedIndex(int index)
 {
-    index++;
+    Q_UNUSED(index);
     // when bank combo is changed
     displayUpdate();
 }
@@ -342,7 +342,7 @@ QList<QString> customMultiComboBox::getMPTitems()
         sysxIO->sendSysx(MPTrequest); // GR-55 System MPT bank data Request.
         sysxIO->setStatusProgress(0);
     };
-    //return MPT_items;
+    return MPT_items;
 }
 
 QList<QString> customMultiComboBox::MPTReply(QString replyMsg)
@@ -362,7 +362,7 @@ QList<QString> customMultiComboBox::MPTReply(QString replyMsg)
             };
         } else
         { items = MPT_items; };
-    sysxIO->setStatusMessage(tr("Ready"));
+    //sysxIO->setStatusMessage(tr("Ready"));
     bool ok;
     int MPT_MSB = (replyMsg.mid(16, 2).toInt(&ok, 16)-this->hex2.toInt(&ok, 16))*128;
     int MPT_LSB = (replyMsg.mid(18, 2).toInt(&ok, 16));

@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -24,15 +24,20 @@
 #include <QtWidgets>
 #include "preferencesDialog.h"
 #include "preferencesPages.h"
+#include "Preferences.h"
 
 
 preferencesDialog::preferencesDialog()
 {
+    Preferences *preferences = Preferences::Instance();
+    bool ok;
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+
     contentsWidget = new QListWidget;
     contentsWidget->setViewMode(QListView::IconMode);
-    contentsWidget->setIconSize(QSize(45, 40));
-    contentsWidget->setMovement(QListView::Static);
-    contentsWidget->setSpacing(10);
+    contentsWidget->setIconSize(QSize(45*ratio, 40*ratio));
+    //contentsWidget->setMovement(QListView::Static);
+    contentsWidget->setSpacing(10*ratio);
 
     GeneralPage *generalSettings = new GeneralPage;
     MidiPage *midiSettings = new MidiPage;
@@ -54,10 +59,12 @@ preferencesDialog::preferencesDialog()
     pagesWidget->addWidget(styleSettings);
 
     QPushButton *okButton = new QPushButton(tr("Ok"));
+    //okButton->setStyleSheet("background-color: black;" "selection-background-color: blue;" "color: white;");
     QPushButton *cancelButton = new QPushButton(tr("Cancel"));
+    //cancelButton->setStyleSheet("background-color: black;" "selection-background-color: blue;" "color: white;");
 
     createIcons();
-    contentsWidget->setCurrentRow(0);
+    //contentsWidget->setCurrentRow(0);
 
     connect(okButton, SIGNAL(clicked()), this, SLOT(accept()));
     connect(cancelButton, SIGNAL(clicked()), this, SLOT(close()));
@@ -74,7 +81,7 @@ preferencesDialog::preferencesDialog()
     QVBoxLayout *mainLayout = new QVBoxLayout;
     mainLayout->addLayout(horizontalLayout);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addLayout(buttonsLayout);
     setLayout(mainLayout);
 

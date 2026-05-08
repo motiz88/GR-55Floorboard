@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -33,11 +33,11 @@ class soundsource_synth_a : public soundSource
     Q_OBJECT
 
 public:
-	soundsource_synth_a(QWidget *parent);
-        void setEditPages();
+    soundsource_synth_a(QWidget *parent);
+    void setEditPages();
 
 public slots:
-	void updateSignal();
+    void updateSignal();
 
 };
 

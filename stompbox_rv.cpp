@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -49,25 +49,25 @@ void stompbox_rv::setEditPages()
 {
     editDetails()->page()->newGroupBox("Effect");
     editDetails()->page()->addSwitch(0, 0, 1, 1, "06", "00", "0C", "middle", Qt::AlignCenter); //sw
-    editDetails()->page()->addComboBox(1, 0, 1, 1, "06", "00", "0D");   //type
+    editDetails()->page()->addComboBox(1, 0, 1, 1, "06", "00", "0D", "large");   //type
     editDetails()->page()->addGroupBox(0, 0, 1, 1);
 
     editDetails()->page()->newGroupBox("Reverb");
-    editDetails()->page()->addKnob(0, 1, 1, 1, "06", "00", "0E");  //time
+    editDetails()->page()->addKnob(0, 1, 1, 1, "06", "00", "0E", "ratio1.75");  //time
     editDetails()->page()->addGroupBox(0, 1, 1, 1);
 
     editDetails()->page()->newGroupBox("Filter");
-    editDetails()->page()->addKnob(0, 1, 1, 1, "06", "00", "0F");
+    editDetails()->page()->addKnob(0, 1, 1, 1, "06", "00", "0F", "ratio1.75");
     editDetails()->page()->addGroupBox(0, 2, 1, 1);
 
     editDetails()->page()->newGroupBox("Level");
-    editDetails()->page()->addKnob(0, 0, 1, 1, "06", "00", "10");
+    editDetails()->page()->addKnob(0, 0, 1, 1, "06", "00", "10", "ratio1.75");
     editDetails()->page()->addGroupBox(0, 3, 1, 1);
 
     editDetails()->page()->newGroupBox(tr("Send Levels"));
-    editDetails()->page()->addKnob(0, 0, 1, 1, "07", "00", "13");           //MOD
-    editDetails()->page()->addKnob(0, 1, 1, 1, "03", "00", "02");           //MFX
-    editDetails()->page()->addKnob(0, 2, 1, 1, "02", "00", "40");           //bypass
+    editDetails()->page()->addKnob(0, 0, 1, 1, "07", "00", "13", "ratio1.5");           //MOD
+    editDetails()->page()->addKnob(0, 1, 1, 1, "03", "00", "02", "ratio1.5");           //MFX
+    editDetails()->page()->addKnob(0, 2, 1, 1, "02", "00", "40", "ratio1.5");           //bypass
     editDetails()->page()->addGroupBox(2, 0, 1, 4);
 
     editDetails()->addPage();

@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
 **
@@ -23,9 +23,6 @@
 #include "soundSource.h"
 #include "MidiTable.h"
 #include "SysxIO.h"
-#include "globalVariables.h"
-#include "floorBoardDisplay.h"
-#include "floorBoard.h"
 #include "Preferences.h"
 
 soundSource::soundSource(QWidget *parent, unsigned int id, QString imagePath, QPoint stompPos)
@@ -33,7 +30,7 @@ soundSource::soundSource(QWidget *parent, unsigned int id, QString imagePath, QP
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->id = id;
     this->imagePath = imagePath;
@@ -85,16 +82,14 @@ void soundSource::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
     setImage(imagePath);
     QPixmap image(imagePath);
     QRectF target(0.0, 0.0, image.width()*ratio, image.height()*ratio);
     QRectF source(0.0, 0.0, image.width(), image.height());
-
-
     this->image = image;
-
     QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawPixmap(target, image, source);
 }
 
@@ -105,6 +100,7 @@ editWindow* soundSource::editDetails()
 
 void soundSource::mousePressEvent(QMouseEvent *event)
 {
+    Q_UNUSED(event);
     this->editDialog->setWindow(this->fxName);
     emit setEditDialog(this->editDialog);
 }
@@ -112,18 +108,19 @@ void soundSource::mousePressEvent(QMouseEvent *event)
 
 void soundSource::mouseDoubleClickEvent(QMouseEvent *event)
 {
-
+    Q_UNUSED(event);
     this->editDialog->setWindow(this->fxName);
     emit setEditDialog(this->editDialog);
 }
 
 void soundSource::mouseMoveEvent(QMouseEvent *event)
 {
-
+    Q_UNUSED(event);
 }
 
 void soundSource::normal_PU_ButtonSignal(bool value)
 {
+    Q_UNUSED(value);
     if (this->id == 0)
     {
         emitValueChanged(this->hex1, this->hex2, "00", "void");
@@ -134,6 +131,7 @@ void soundSource::normal_PU_ButtonSignal(bool value)
 
 void soundSource::modeling_ButtonSignal(bool value)
 {
+    Q_UNUSED(value);
     if (this->id == 1)
     {
         emitValueChanged(this->hex1, this->hex2, "00", "void");
@@ -144,6 +142,7 @@ void soundSource::modeling_ButtonSignal(bool value)
 
 void soundSource::synth1_ButtonSignal(bool value)
 {
+    Q_UNUSED(value);
     if (this->id == 2)
     {
         emitValueChanged(this->hex1, this->hex2, "00", "void");
@@ -154,6 +153,7 @@ void soundSource::synth1_ButtonSignal(bool value)
 
 void soundSource::synth2_ButtonSignal(bool value)
 {
+    Q_UNUSED(value);
     if (this->id == 3)
     {
         emitValueChanged(this->hex1, this->hex2, "00", "void");
@@ -208,9 +208,11 @@ void soundSource::setLSB(QString hex1, QString hex2)
 
 void soundSource::setComboBox(QString hex1, QString hex2, QString hex3, QRect geometry)
 {
+    Q_UNUSED(geometry);
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);\
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
     QString type = hex2;
     this->hex1 = hex1;
@@ -222,7 +224,7 @@ void soundSource::setComboBox(QString hex1, QString hex2, QString hex3, QRect ge
 
     this->stompComboBox = new customComboBox(this);
     this->stompComboBox->setObjectName("smallcombo");
-    QFont Mfont( "Arial", 8*ratio, QFont::Bold);
+    QFont Mfont( "Arial", 8*fratio, QFont::Normal);
     this->stompComboBox->setFont(Mfont);
     int itemcount = 0;
     for(itemcount=0;itemcount<items.level.size();itemcount++ )
@@ -241,14 +243,15 @@ void soundSource::setComboBox(QString hex1, QString hex2, QString hex3, QRect ge
         this->stompComboBox->addItem(item);
     };
 
-    this->stompComboBox->setGeometry(QRect(143*ratio, 42*ratio, 70*ratio, 20*ratio));
+    this->stompComboBox->setGeometry(QRect(182*ratio, 48*ratio, 68*ratio, 18*ratio));
     this->stompComboBox->setEditable(false);
     this->stompComboBox->setFrame(false);
     this->stompComboBox->setMaxVisibleItems(itemcount);
 
     QObject::connect(this->stompComboBox, SIGNAL(currentIndexChanged(int)),
                      this, SLOT(valueChanged(int)));
-    if (type == "routeSwitch") {
+    if (type == "routeSwitch")
+    {
         switch3way = new customSwitch3way(0, QPoint(260*ratio, 10*ratio), this);
 
         QObject::connect(this->stompComboBox, SIGNAL(currentIndexChanged(int)),
@@ -266,28 +269,46 @@ void soundSource::setComboBoxCurrentIndex(int index)
 
 void soundSource::setKnob1(QString hex1, QString hex2, QString hex3)
 {
+    Q_UNUSED(hex1);
+    Q_UNUSED(hex2);
+    Q_UNUSED(hex3);
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-
-    stompDisplay = new customDisplay(QRect(17*ratio, 41*ratio, 120*ratio, 25*ratio), this);
-    this->stompDisplay->setSubObjectName("nameSub");
-    //Preferences *preferences = Preferences::Instance();
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+    stompDisplay = new customDisplay(QRect(17*ratio, 41*ratio, 160*ratio, 25*ratio), this);
+    QFont Mfont( "Arial", 8*fratio, QFont::Normal);
+    this->stompDisplay->setFont(Mfont);
     QString setting = preferences->getPreferences("Scheme", "Colour", "select");
-    //bool ok;
+
     int choice = setting.toInt(&ok, 16);
-    if(choice == 4) { this->stompDisplay->setAllColor(QColor(0,0,0)); } //white
-    else if(choice == 3) {this->stompDisplay->setAllColor(QColor(185,224,243)); }   // green
-    else if(choice == 2) {this->stompDisplay->setAllColor(QColor(0,255,204)); }   //aqua
-    else if(choice == 1) {this->stompDisplay->setAllColor(QColor(185,224,243)); } //black
-    else {this->stompDisplay->setAllColor(QColor(185,224,243)); }; //blue
+    if(choice == 4)
+    {
+        this->stompDisplay->setAllColor(QColor(0,0,0));        //white
+    }
+    else if(choice == 3)
+    {
+        this->stompDisplay->setAllColor(QColor(185,224,243));  // green
+    }
+    else if(choice == 2)
+    {
+        this->stompDisplay->setAllColor(QColor(0,255,204));    //aqua
+    }
+    else if(choice == 1)
+    {
+        this->stompDisplay->setAllColor(QColor(185,224,243));  //black
+    }
+    else
+    {
+        this->stompDisplay->setAllColor(QColor(185,224,243));  //blue
+    };
 }
 
 void soundSource::setKnob2(QString hex1, QString hex2, QString hex3)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     MidiTable *midiTable = MidiTable::Instance();
     int range = midiTable->getRange("Structure", hex1, hex2, hex3);
@@ -300,7 +321,7 @@ void soundSource::setButton(QString hex1, QString hex2, QString hex3)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     button = new customButton(false, QPoint(4*ratio, 102*ratio), this, hex1, hex2, hex3);
     led = new customLed(false, QPoint(41*ratio, 4*ratio), this);
@@ -314,7 +335,7 @@ void soundSource::setButton(QString hex1, QString hex2, QString hex3, QPoint pos
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     button = new customButton(false, pos, this, hex1, hex2, hex3, imagePath);
     led = new customLed(false, QPoint(38*ratio, 4*ratio), this);
@@ -328,7 +349,7 @@ void soundSource::setSwitch(QString hex1, QString hex2, QString hex3)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     switchbutton = new customSwitch(false, this, hex1, hex2, hex3);
     switchbutton->move(QPoint(17*ratio, 16*ratio));
@@ -364,17 +385,10 @@ void soundSource::updateKnob1(QString hex1, QString hex2, QString hex3)
         int pcm_check = sysxIO->getSourceValue("Structure", this->hex1, this->hex2, "00" );
         if (pcm_check == 86) {index = index + 896; };
     };
-
-    if (hex1=="10" /*this->id == 1*/)
-    {
-       // bool ok;
-       // hex3 = "0" + QString::number(QString(hex3).toInt(&ok, 16) + index + 1, 16).toUpper();
-        //index = sysxIO->getSourceValue("Structure", hex1, hex2, hex3);
-    };
     QString valueHex = QString::number(index, 16).toUpper();
     if(valueHex.length() < 2) valueHex.prepend("0");
     QString valueStr = midiTable->getValue("Structure", hex1, hex2, hex3, valueHex);
-    this->stompDisplay->setMainText(valueStr, Qt::AlignCenter);
+    this->stompDisplay->setLabelText(valueStr, Qt::AlignCenter);
 }
 
 void soundSource::updateKnob2(QString hex1, QString hex2, QString hex3)
@@ -395,18 +409,21 @@ void soundSource::updateButton(QString hex1, QString hex2, QString hex3)
 
 void soundSource::updateSwitch(QString hex1, QString hex2, QString hex3)
 {
-
     SysxIO *sysxIO = SysxIO::Instance();
     QString area;
     int value = sysxIO->getSourceValue(area, hex1, hex2, hex3);
     switchbutton->setValue((value==1)?true:false);
     bool set = false;
     bool inv_set = true;
-    if (value >= 1) {set = true; inv_set = false;};
-    if(this->id == 0) { emit normal_PU_statusSignal(inv_set); };
-    if(this->id == 1) { emit modeling_statusSignal(set); };
-    if(this->id == 2) { emit synth1_statusSignal(set); };
-    if(this->id == 3) { emit synth2_statusSignal(set); };
+    if (value >= 1)
+    {
+        set = true;
+        inv_set = false;
+    };
+    if(this->id == 0) {emit normal_PU_statusSignal(inv_set);}
+    else if(this->id == 1) {emit modeling_statusSignal(set);}
+    else if(this->id == 2) {emit synth1_statusSignal(set);}
+    else if(this->id == 3) {emit synth2_statusSignal(set);};
 }
 
 void soundSource::updateSwitch3way(QString hex1, QString hex2, QString hex3)
@@ -510,6 +527,7 @@ void soundSource::emitValueChanged(QString hex1, QString hex2, QString hex3, QSt
         };
     };
     emit valueChanged(this->fxName, valueName, valueStr);
+    emit sysxIO->updateSignal();
 }
 
 void soundSource::setDisplayToFxName()

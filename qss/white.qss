@@ -27,8 +27,7 @@ background-color rgb(255,255,255);
 }
 QTreeWidget#banklist {
 font-family: Arial;
-font-size: 10px;
-font-weight: bold;
+font-weight: normal;
 color: rgb(0,0,0);
 background-color: rgba(255,255,255,255);
 selection-color: rgb(0,5,10);
@@ -40,8 +39,6 @@ border-color: rgb(150,150,150);
 }
 QTreeWidget#banklist QHeaderView::section:only-one {
 font-family: Arial;
-font-size: 9px;
-/*font-weight: bold;*/
 border-style: solid;
 border-radius: 3px;
 border-width: 1px;
@@ -52,9 +49,6 @@ color: rgb(0,0,0);
 
 QTreeWidget#banklist::branch {
 margin: 0px;
-padding: 0px;
-padding-left: 1px;
-padding-right: 1px;
 width: 9px;
 }
 
@@ -70,8 +64,7 @@ image: url(":/images/collapse.png") 1;
 
 QComboBox#smallcombo {
 font-family: Arial;
-/*font-size: 10px;*/
-font-weight: bold;
+font-weight: normal;
 color: rgb(0,0,0);
 background-color: rgb(255,255,255);
 selection-background-color: rgb(30,30,255);
@@ -79,9 +72,6 @@ border-style: solid;
 border-width: 1px;
 border-radius: 3px;
 border-color: rgb(150,150,150);
-padding: -1px;
-padding-left: 1px;
-padding-right: 1px;
 }
 QComboBox#smallcombo::drop-down {
 border-style: none;
@@ -92,17 +82,13 @@ image-position: center right;
 }
 QComboBox#smallcombo QFrame {
 font-family: Arial;
-/*font-size: 10px;*/
-font-weight: bold;
+font-weight: normal;
 color: rgb(0,0,0);
 background-color: rgb(255,255,255);
 border-style: solid;
 border-width: 1px;
 border-radius: 3px;
 border-color: rgb(150,150,150);
-padding: -1px;
-padding-left: 0px;
-padding-right: 0px;
 }
 
 /* CUSTOM SCROLLBAR STYLE */
@@ -153,8 +139,7 @@ background: none;
 
 QComboBox#largecombo {
 font-family: Arial;
-font-size: 16px;
-font-weight: bold;
+font-weight: normal;
 color: rgb(0,0,0);
 background-color: rgb(255,255,255);
 selection-background-color: rgb(30,30,255);
@@ -176,17 +161,13 @@ image-position: center right;
 }
 QComboBox#largecombo QFrame {
 font-family: Arial;
-font-size: 16px;
-font-weight: bold;
+font-weight: normal;
 color: rgb(0,0,0);
 background-color: rgb(255,255,255);
 border-style: solid;
 border-width: 1px;
 border-radius: 3px;
 border-color: rgb(150,150,150);
-padding: -1px;
-padding-left: 0px;
-padding-right: 0px;
 }
 
 /* CUSTOM SCROLLBAR STYLE */
@@ -247,38 +228,32 @@ border-color: rgb(150,150,150);
 }
 QLabel#bankMain { 
 font-family: Arial;
-/*font-size: 11px;*/
-font-weight: bold;
+font-weight: normal;
 color: rgb(0,0,0);
 }
 QLabel#bankSub {
 font-family: Arial;
-/*font-size: 9px;*/
-font-weight: bold;
+font-weight: normal;
 color: rgb(0,0,0);
 }
 QLabel#nameMain {
 font-family: Arial;
-/*font-size: 11px;*/
-font-weight: bold;
+font-weight: normal;
 color: rgb(0,0,0);
 }
 QLabel#nameSub {
 font-family: Arial;
-/*font-size: 10px;*/
-font-weight: bold;
+font-weight: normal;
 color: rgb(0,0,0);
 }
 QLabel#valueMain {
 font-family: Arial;
-/*font-size: 11px;*/
-font-weight: bold;
+font-weight: normal;
 color: rgb(0,0,0);
 }
 QLabel#valueSub {
 font-family: Arial;
-/*font-size: 10px;*/
-font-weight: bold;
+font-weight: normal;
 color: rgb(0,0,0);
 }
 
@@ -286,20 +261,17 @@ color: rgb(0,0,0);
 
 QLabel#display {
 font-family: Arial;
-font-size: 12px;
-font-weight: bold;
+font-weight: normal;
 color: rgb(255,255,255);
 }
 QLabel#title {
 font-family: Arial;
-font-size: 20px;
-font-weight: bold;
+font-weight: normal;
 color: rgb(255,255,255);
 }
 QLabel#selectlabel {
 font-family: Arial;
-font-size: 11px;
-font-weight: bold;
+font-weight: normal;
 color: rgb(255,255,255);
 }
 
@@ -307,15 +279,13 @@ color: rgb(255,255,255);
 
 QLabel#button {
 font-family: Arial;
-/*font-size: 9px;*/
-font-weight: bold;
+font-weight: normal;
 color: rgb(0,0,0);
 }
 
 QLabel#panelButton {
 font-family: Arial;
-/*font-size: 9px;*/
-font-weight: bold;
+font-weight: normal;
 color: rgb(100,100,255);
 }
 
@@ -332,32 +302,187 @@ left: 5px;
 }
 QGroupBox#groupbox {
 font-family: Arial;
-/*font-size: 12px;*/
 font-weight: bold;
-color: rgb(0,0,0);
+color: rgb(255,255,255);
 border-width: 1px;
 border-style: solid;
-border-color:  rgb(0,0,0);
+border-color:  rgb(255,255,255);
 border-radius: 5px;
 margin-top: 8px;
 padding: 2px;
-background-color: rgb(235,235,255);
+background-color: rgba(1,35,182,120);
+}
+
+QGroupBox#groupbox-yellow {
+font-family: Arial;
+font-weight: bold;
+color: rgb(255,255,255);
+border-width: 1px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(255,255,255);
+margin-top: 8px;
+padding: 2px;
+background-color: rgba(80,80,35,120);
+}
+
+QGroupBox#groupbox-green {
+font-family: Arial;
+font-weight: bold;
+color: rgb(255,255,255);
+border-width: 1px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(255,255,255);
+margin-top: 8px;
+padding: 2px;
+background-color: rgba(10,80,10,120);
+}
+
+QGroupBox#groupbox-red {
+font-family: Arial;
+font-weight: bold;
+color: rgb(255,255,255);
+border-width: 1px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(255,255,255);
+margin-top: 8px;
+padding: 2px;
+background-color: rgba(70,10,10,120);
+}
+
+QGroupBox#groupbox-blue {
+font-family: Arial;
+font-weight: bold;
+color: rgb(255,255,255);
+border-width: 1px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(255,255,255);
+margin-top: 8px;
+padding: 2px;
+background-color: rgba(10,10,80,120);
+}
+
+QGroupBox#groupbox-orange {
+background-image: url(":/images/distortion.png") 0 0 0 0 stretch stretch;
+font-family: Arial;
+font-weight: bold;
+color: rgb(255,255,255);
+border-width: 1px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(255,255,255);
+margin-top: 8px;
+padding: 2px;
+background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
+                                      stop: 0 #101010, stop: 1 #4F4F4F);
+}
+
+QGroupBox#groupbox-cyan {
+font-family: Arial;
+font-weight: bold;
+color: rgb(255,255,255);
+border-width: 1px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(255,255,255);
+margin-top: 8px;
+padding: 2px;
+background-color: rgba(10,110,110,120);
+}
+
+QGroupBox#groupbox-purple {
+font-family: Arial;
+font-weight: bold;
+color: rgb(255,255,255);
+border-width: 1px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(255,255,255);
+margin-top: 8px;
+padding: 2px;
+background-color: rgba(30,10,60,120);
+}
+
+QGroupBox#groupbox-grey {
+font-family: Arial;
+font-weight: bold;
+color: rgb(255,255,255);
+border-width: 1px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(255,255,255);
+margin-top: 8px;
+padding: 2px;
+background-color: rgba(100,100,100,120);
+}
+
+QGroupBox#groupbox-tolex {
+background-image: url(":/images/black_tolex.png") 0 0 0 0 stretch stretch;
+font-family: Arial;
+font-weight: bold;
+color: rgb(255,255,255);
+border-width: 1px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(255,255,255);
+margin-top: 8px;
+padding: 2px;
+}
+
+QGroupBox#groupbox-spkrgrill {
+background-image: url(":/images/speaker_grill.png") 0 0 0 0 stretch stretch;
+font-family: Arial;
+font-weight: bold;
+color: rgb(255,255,255);
+border-width: 1px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(255,255,255);
+margin-top: 8px;
+padding: 2px;
+}
+
+QGroupBox#groupbox-pedalfx {
+background-image: url(":/images/pedalfx.png") 0 0 0 0 stretch stretch;
+font-family: Arial;
+font-weight: bold;
+color: rgb(255,255,255);
+border-width: 1px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(255,255,255);
+margin-top: 8px;
+padding: 2px;
+}
+
+QGroupBox#groupbox-nsup {
+background-image: url(":/images/nsup.png") 0 0 0 0 stretch stretch;
+font-family: Arial;
+font-weight: bold;
+color: rgb(255,255,255);
+border-width: 1px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(255,255,255);
+margin-top: 8px;
+padding: 2px;
 }
  
 /* CUSTOM CONTROLLABEL STYLE */
 
 QLabel#customlabel {
 font-family: Arial;
-/*font-size: 9px;*/
-font-weight: bold;
+font-weight: normal;
 color: rgb(125,125,125);
 }
 
 /* CUSTOM CONTROLKNOB STYLE  */
 
 QLineEdit#editdisplay {
-font-family: Arial;
-/*font-size: 12px;*/    
+font-family: Arial;   
 font-weight: normal;
 color: rgb(0,0,0);
 background-color: rgb(255,255,255);
@@ -365,16 +490,12 @@ border-style: solid;
 border-width: 1px;
 border-radius: 3px;
 border-color: rgb(150,150,150);
-padding: 0px;
-padding-left: 1px;
-padding-right: 1px;
 }
 
 /* CUSTOM TARGETKNOB STYLE  */
 
 QLineEdit#targetdisplay {
 font-family: Arial;
-font-size:11px;
 font-weight: normal;
 color: rgb(0,0,0);
 background-color: rgb(255,255,255);
@@ -382,16 +503,12 @@ border-style: solid;
 border-width: 1px;
 border-radius: 3px;
 border-color: rgb(150,150,150);
-padding: 0px;
-padding-left: 1px;
-padding-right: 1px;
 }
 
 /* CUSTOM CONTROLRENAME STYLE  */
 
 QLineEdit#catalogdisplay {
 font-family: Arial;
-font-size: 12px;
 font-weight: normal;
 color: rgb(0,0,0);
 background-color: rgb(255,255,255);
@@ -399,7 +516,34 @@ border-style: solid;
 border-width: 1px;
 border-radius: 3px;
 border-color: rgb(150,150,150);
-padding: 0px;
-padding-left: 1px;
-padding-right: 1px;
+}
+
+/* TABBAR STYLE   */
+
+QTabBar#pagecombobox {
+font-family: Arial;
+font-weight: normal;
+color: rgb(185,224,243);
+background-color: rgb(20,20,20);
+border-width: 2px;
+border-radius: 10px;
+border-style: solid;
+border-color:  rgb(120,120,120);
+}
+
+QTabBar#pagecombobox::tab:selected {
+background-color: rgba(30, 30, 255, 150);
+}
+
+QTabBar#pagecombobox::tab:hover {
+background-color: rgba(2, 5, 255, 50);
+}
+
+QTabBar#pagecombobox::tab {
+background-color: rgba(20, 20, 20, 200);
+padding: 2px;
+border: 2px;
+text-align: center;
+/*height: 32px;
+width: 100px; */
 }

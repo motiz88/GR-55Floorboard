@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -26,37 +26,34 @@
 #include "Preferences.h"
 
 customSwitch3way::customSwitch3way(int active, QPoint switch3wayPos, QWidget *parent,
-                     QString imagePath)
+                                   QString imagePath)
     : QWidget(parent)
 {
-    //Preferences *preferences = Preferences::Instance();
-    //bool ok;
-    //const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    Preferences *preferences = Preferences::Instance();
+    bool ok;
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->active = active;
     this->imagePath = imagePath;
     QSize imageSize = QPixmap(imagePath).size();
-    this->switch3waySize = QSize(imageSize.width(), imageSize.height()/4);
+    this->switch3waySize = QSize(imageSize.width()-2, imageSize.height()/4);
     this->switch3wayPos = switch3wayPos;
-
     setOffset(0);
     setGeometry(switch3wayPos.x(), switch3wayPos.y(), switch3waySize.width(), switch3waySize.height());
-
+    this->setFixedSize(switch3waySize*ratio);
 }
 
 void customSwitch3way::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QRectF target(0.0 , 0.0, switch3waySize.width()*ratio, switch3waySize.height()*ratio);
-    QRectF source(0.0, yOffset, switch3waySize.width(), switch3waySize.height());
+    QRectF source(0.0, yOffset, switch3waySize.width()+2, switch3waySize.height());
     QPixmap image(imagePath);
-    //image.setMask(image.mask());
-
     QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawPixmap(target, image, source);
 }
 
@@ -71,15 +68,15 @@ void customSwitch3way::setValue(int value)
     this->active = value;
     if(active == 2)
     {
-                setOffset(2);
+        setOffset(2);
     }
     else if(active == 1)
     {
-                setOffset(1);
+        setOffset(1);
     }
     else
     {
-                setOffset(0);
+        setOffset(0);
     };
 }
 

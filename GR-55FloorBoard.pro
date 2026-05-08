@@ -1,6 +1,6 @@
 #############################################################################
 ##
-## Copyright (C) 2007~2016 Colin Willcocks.
+## Copyright (C) 2007~2026 Colin Willcocks.
 ## Copyright (C) 2005~2007 Uco Mesdag. 
 ## All rights reserved.
 ##
@@ -23,20 +23,10 @@
 #############################################################################
 
 TEMPLATE = app
-##CONFIG += static
 CONFIG += embed_manifest_exe
-#ifdef Q_OS_MAC
 CONFIG += release
 TARGET = "GR-55FloorBoard"
 DESTDIR = ./packager
-#else 
-CONFIG += release
-TARGET = "GR-55FloorBoard"
-DESTDIR = ./packager
-#endif
-#ifdef Q_PROCESSOR_ARM
-DESTDIR = ./packager
-#endif
 
 	OBJECTS_DIR += release
 	UI_DIR += ./generatedfiles
@@ -59,73 +49,81 @@ DEPENDPATH += .
 QT += xml
 QT += widgets
 QT += printsupport
+QT += bluetooth
+equals(QT_VERSION, 5){
+QT += bluetooth
+}
 
 #Platform dependent file(s)
-win32{
-        exists("C:\Qt\grfloorboard\windows\WinMM.Lib")
-                {	# <-- Change the path to WinMM.Lib here!
-                    LIBS += C:\Qt\grfloorboard\windows\WinMM.Lib	# <-- Change the path here also!
-                }
-	message(Including Windows specific headers and sources...)
+win32-g++:contains(QMAKE_HOST.arch, x86):{
+       message("x86 build")
+
+       ## Windows x86 (32bit) specific build here
+       exists("C:\Qt\grfloorboard_ble\windows\WinMM.Lib")
+               {	# <-- Change the path to WinMM.Lib here!
+                   LIBS += C:\Qt\grfloorboard_ble\windows\WinMM.Lib	# <-- Change the path here also!
+               }
+       message(Including Windows 32 specific headers and sources...)
+}
+win32:contains(QMAKE_HOST.arch, x86_64):{
+       message("x86_64 build")
+
+       ## Windows x86_64 (64bit) specific build here
+       exists("C:\Qt\grfloorboard\win64\WinMM.Lib")
+               {	# <-- Change the path to WinMM.Lib here!
+                   LIBS += C:\Qt\grfloorboard\win64\WinMM.Lib	# <-- Change the path here also!
+               }
+       message(Including Windows 64 specific headers and sources...)
 }
 linux-g++{
         LIBS += -lasound
 	message("ALSA LIBRARIES SHOULD BE INSTALLED or ERROR will Occur") 
 	message("Please install the ALSA Audio System packages if not present") 	
-	message(Including Linux specific headers and sources...)
+	message(Including Linux 32 specific headers and sources...)
 }
 linux-g++-64{
         LIBS += -lasound
 	message("ALSA LIBRARIES SHOULD BE INSTALLED or ERROR will Occur") 
 	message("Please install the ALSA Audio System packages if not present") 	
-	message(Including Linux specific headers and sources...)
+	message(Including Linux 64 specific headers and sources...)
 }
 macx{
-	LIBS += -framework CoreMidi -framework CoreAudio -framework CoreFoundation
+        CONFIG+=sdk_no_version_check
+        LIBS += -framework CoreMidi -framework CoreAudio -framework CoreFoundation -framework CoreBluetooth
+        INCLUDEPATH += /Users/user/Qt/5.15.2/clang_64/bin
 	message("X-Code LIBRARIES SHOULD BE INSTALLED or ERROR will Occur") 
 	message("Please install the X-Code Audio System packages if not present") 
 	ICON = GR-55FloorBoard.icns
 	message(Including Mac OS X specific headers and sources...)
+        QMAKE_INFO_PLIST = MyInfo.plist
 }
 ios{
         LIBS += -framework CoreMidi -framework CoreAudio -framework CoreFoundation
         message("X-Code LIBRARIES SHOULD BE INSTALLED or ERROR will Occur")
         message("Please install the X-Code Audio System packages if not present")
         ICON = GR-55FloorBoard.icns
-        message(Including Mac OS X specific headers and sources...)
+        message(Including Apple IOS specific headers and sources...)
 }
 android{
         message(Including Android specific headers and sources...)
-   ## OTHER_FILES += \
-   ## android/AndroidManifest.xml \
-   ## android/res/layout/splash.xml \
-   ## android/res/values/libs.xml \
-   ## android/res/values/strings.xml \
-   ## android/res/values-de/strings.xml \
-   ## android/res/values-el/strings.xml \
-   ## android/res/values-es/strings.xml \
-   ## android/res/values-et/strings.xml \
-   ## android/res/values-fa/strings.xml \
-   ## android/res/values-fr/strings.xml \
-   ## android/res/values-id/strings.xml \
-   ## android/res/values-it/strings.xml \
-   ## android/res/values-ja/strings.xml \
-   ## android/res/values-ms/strings.xml \
-   ## android/res/values-nb/strings.xml \
-   ## android/res/values-nl/strings.xml \
-   ## android/res/values-pl/strings.xml \
-   ## android/res/values-pt-rBR/strings.xml \
-   ## android/res/values-ro/strings.xml \
-   ## android/res/values-rs/strings.xml \
-   ## android/res/values-ru/strings.xml \
-   ## android/res/values-zh-rCN/strings.xml \
-   ## android/res/values-zh-rTW/strings.xml \
-   ## android/src/org/kde/necessitas/ministro/IMinistro.aidl \
-   ## android/src/org/kde/necessitas/ministro/IMinistroCallback.aidl \
-   ## android/src/org/qtproject/qt5/android/bindings/QtActivity.java \
-   ## android/src/org/qtproject/qt5/android/bindings/QtApplication.java \
-   ## android/version.xml \
-   ## android/midi-driver.apklib
+        QT += androidextras
+       #LIBS += -amidi
+        ANDROID_PACKAGE_SOURCE_DIR = $$PWD/android
+
+        DISTFILES += \
+            android/AndroidManifest.xml \
+            android/build.gradle \
+            android/res/values/libs.xml
+
+DISTFILES += \
+    android/AndroidManifest.xml \
+    android/build.gradle \
+    android/gradle.properties \
+    android/gradle/wrapper/gradle-wrapper.jar \
+    android/gradle/wrapper/gradle-wrapper.properties \
+    android/gradlew \
+    android/gradlew.bat \
+    android/res/values/libs.xml
 }
 
 
@@ -136,15 +134,7 @@ include(GR-55FloorBoard.pri)
 #Windows resource file
 win32:RC_FILE = GR-55FloorBoard.rc
 
-ANDROID_PACKAGE_SOURCE_DIR = $$PWD/android
 
-DISTFILES += \
-    android/gradle/wrapper/gradle-wrapper.jar \
-    android/AndroidManifest.xml \
-    android/res/values/libs.xml \
-    android/build.gradle \
-    android/gradle/wrapper/gradle-wrapper.properties \
-    android/gradlew \
-    android/gradlew.bat
+
 
 

@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -28,9 +28,14 @@
 
 customDataKnob::customDataKnob(QWidget *parent, QString hex1, QString hex2, QString hex3, QString background, QString direction) : QWidget(parent)
 {
+    double multiplier = 1;
+    if(background.contains("ratio1.25")){multiplier = 1.25;};
+    if(background.contains("ratio1.5")){multiplier = 1.5;};
+    if(background.contains("ratio1.75")){multiplier = 1.75;};
+    if(background.contains("ratio2")){multiplier = 2;};
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok)*multiplier;
 
     this->hex1 = hex1;
     this->hex2 = hex2;
@@ -43,32 +48,32 @@ customDataKnob::customDataKnob(QWidget *parent, QString hex1, QString hex2, QStr
     this->dataRange = 1;
     MidiTable *midiTable = MidiTable::Instance();
     if (this->area != "System"){ this->area = "Structure"; };
-    if (background == "DELAY3400") { this->hex_c = "04"; this->byteSize = "3";};
-    if (background == "DELAY2600") { this->hex_c = "09"; this->byteSize = "3";};
-    if (background == "DELAY1300") { this->hex_c = "0B"; this->byteSize = "3";};
-    if (background == "BPM") { this->hex_c = "06"; this->byteSize = "2"; };
-    if (background == "0~100") {this->hex_c = "07"; this->byteSize = "2"; };
-    if (background == "0~200") {this->hex_c = "14"; this->byteSize = "2"; };
-    if (background == "RATE") {this->hex_c = "08"; this->byteSize = "2"; };
-    if (background == "PORTAMENTO") {this->hex_c = "11"; this->byteSize = "2"; };
-    if (background == "SCALE") {this->hex_c = "15";   this->byteSize = "2"; this->area = "System"; };
-    if (background == "SCALE_BASS") {this->hex_c = "16";   this->byteSize = "2"; this->area = "System"; };
+    if (background.contains("DELAY3400")) { this->hex_c = "04"; this->byteSize = "3";};
+    if (background.contains("DELAY2600")) { this->hex_c = "09"; this->byteSize = "3";};
+    if (background.contains("DELAY1300")) { this->hex_c = "0B"; this->byteSize = "3";};
+    if (background.contains("BPM")) { this->hex_c = "06"; this->byteSize = "2"; };
+    if (background.contains("0~100")) {this->hex_c = "07"; this->byteSize = "2"; };
+    if (background.contains("0~200")) {this->hex_c = "14"; this->byteSize = "2"; };
+    if (background.contains("RATE")) {this->hex_c = "08"; this->byteSize = "2"; };
+    if (background.contains("PORTAMENTO")) {this->hex_c = "11"; this->byteSize = "2"; };
+    if (background.contains("SCALE")) {this->hex_c = "15";   this->byteSize = "2"; this->area = "System"; };
+    if (background.contains("SCALE_BASS")) {this->hex_c = "16";   this->byteSize = "2"; this->area = "System"; };
 
     int range = midiTable->getRange("Tables", hex_a, hex_b, hex_c);
     int rangeMin = midiTable->getRangeMinimum("Tables", hex_a, hex_b, hex_c);
 
-    QPoint bgPos = QPoint((5*ratio)-(6*ratio), (4*ratio)-(7*ratio)); // Correction needed y-3.
-    QPoint knobPos = QPoint(5*ratio, 4*ratio); // Correction needed y+1 x-1.
+    QPoint bgPos = QPoint((-1*ratio), (-3*ratio)); // Correction needed y-3.
+    QPoint knobPos = QPoint(6*ratio, 5*ratio); // Correction needed y+1 x-1
 
     QLabel *newBackGround = new QLabel(this);
-    newBackGround->setPixmap(QPixmap(":/images/knobbgn.png").scaled(49*ratio,50*ratio));
+    newBackGround->setPixmap(QPixmap(":/images/knobbgn.png").scaled(50*ratio,50*ratio, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 
     newBackGround->move(bgPos);
     QString imagePath_knob(":/images/knob.png");
 
-    unsigned int imageRange = 100;
-    this->knob = new customDial(0, rangeMin, range, 1, 10, knobPos, this, hex1, hex2, hex3, imagePath_knob, imageRange);
-    this->setFixedSize(newBackGround->pixmap()->size() - QSize(0, 4)); // Correction needed h-4 - space between knob and bottom label.
+    uint imageRange = 100;
+    this->knob = new customDial(0, rangeMin, range, 1, 10, knobPos, this, hex1, hex2, hex3, imagePath_knob, imageRange, multiplier);
+    this->setFixedSize(QPixmap(":/images/knobbgn.png").scaled(50*ratio,50*ratio).size() - QSize(0, 4));
 
     QObject::connect(this, SIGNAL( updateSignal() ),
                      this->parent(), SIGNAL( updateSignal() ));
@@ -98,10 +103,15 @@ void customDataKnob::valueChanged(int value, QString hex1, QString hex2, QString
 {
     MidiTable *midiTable = MidiTable::Instance();
     QString valueHex = QString::number(value, 16).toUpper();
-    if (this->byteSize == "3") {
+    if (this->byteSize == "3") 
+    {
         if(valueHex.length() < 2) { valueHex.prepend("00"); }
         else if(valueHex.length() < 3) { valueHex.prepend("0"); };
-    } else { if(valueHex.length() < 2) { valueHex.prepend("0"); }; };
+    } 
+    else 
+    { 
+        if(valueHex.length() < 2) { valueHex.prepend("0"); };
+    };
 
     QList<QString> valueString;
     QString lsb = valueHex.at(0);
@@ -122,5 +132,11 @@ void customDataKnob::valueChanged(int value, QString hex1, QString hex2, QString
     QString valueStr = midiTable->getValue("Tables", hex_a, hex_b, hex_c, valueHex);
 
     emit updateDisplay(valueStr);
+    Midi items = midiTable->getMidiMap(area, hex1, hex2, hex3);
+    value = sysxIO->getSourceValue(area, hex1, hex2, hex3);
+    valueHex = QString::number(value, 16).toUpper();
+    if(valueHex.length() < 2) valueHex.prepend("0");
+    valueStr = midiTable->getValue(area, hex1, hex2, hex3, valueHex);
+    //    emit sysxIO->setValueDisplay(items.desc, items.customdesc, valueStr);
     emit updateSignal();
 }

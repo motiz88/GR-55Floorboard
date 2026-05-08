@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
 **
@@ -139,10 +139,10 @@ notesDialog::~notesDialog()
     sysxIO->memo2Array.clear();
     sysxIO->memo3Array.clear();
     sysxIO->memo4Array.clear();
-    sysxIO->memo1Array.append(memo1Dialog->toPlainText().simplified());
-    sysxIO->memo2Array.append(memo2Dialog->toPlainText().simplified());
-    sysxIO->memo3Array.append(memo3Dialog->toPlainText().simplified());
-    sysxIO->memo4Array.append(memo4Dialog->toPlainText().simplified());
+    sysxIO->memo1Array.append(memo1Dialog->toPlainText().toLatin1().simplified());
+    sysxIO->memo2Array.append(memo2Dialog->toPlainText().toLatin1().simplified());
+    sysxIO->memo3Array.append(memo3Dialog->toPlainText().toLatin1().simplified());
+    sysxIO->memo4Array.append(memo4Dialog->toPlainText().toLatin1().simplified());
     this->deleteLater();
 }
 
@@ -158,10 +158,10 @@ void notesDialog::saveAs()
     sysxIO->memo2Array.clear();
     sysxIO->memo3Array.clear();
     sysxIO->memo4Array.clear();
-    sysxIO->memo1Array.append(memo1Dialog->toPlainText().simplified());
-    sysxIO->memo2Array.append(memo2Dialog->toPlainText().simplified());
-    sysxIO->memo3Array.append(memo3Dialog->toPlainText().simplified());
-    sysxIO->memo4Array.append(memo4Dialog->toPlainText().simplified());
+    sysxIO->memo1Array.append(memo1Dialog->toPlainText().toLatin1().simplified());
+    sysxIO->memo2Array.append(memo2Dialog->toPlainText().toLatin1().simplified());
+    sysxIO->memo3Array.append(memo3Dialog->toPlainText().toLatin1().simplified());
+    sysxIO->memo4Array.append(memo4Dialog->toPlainText().toLatin1().simplified());
     Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 

@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -48,23 +48,23 @@ void stompbox_ce::updateSignal()
 void stompbox_ce::setEditPages()
 {
     editDetails()->page()->newGroupBox(tr("Effect"));
-    editDetails()->page()->addSwitch(0, 0, 1, 1, "06", "00", "00", "middle", Qt::AlignCenter); //sw
-    editDetails()->page()->addComboBox(1, 0, 1, 1, "06", "00", "01");                          //type
+    editDetails()->page()->addSwitch(0, 0, 1, 1, "06", "00", "00", "middle", Qt::AlignCenter);          //sw
+    editDetails()->page()->addComboBox(1, 0, 1, 1, "06", "00", "01", "large");                          //type
     editDetails()->page()->addGroupBox(0, 0, 2, 1);
 
     editDetails()->page()->newGroupBox(tr("Chorus"));
-    editDetails()->page()->addKnob(0, 0, 1, 3, "06", "00", "02", "normal","right", 120);//rate
-    editDetails()->page()->addKnob(1, 0, 1, 1, "06", "00", "03");                       //depth
+    editDetails()->page()->addKnob(0, 0, 1, 1, "06", "00", "02", "ratio1.75_normal", "bottom", 120);   //rate
+    editDetails()->page()->addKnob(0, 1, 1, 1, "06", "00", "03", "ratio1.75");                          //depth
     editDetails()->page()->addGroupBox(0, 1, 2, 1);
 
     editDetails()->page()->newGroupBox(tr("Level"));
-    editDetails()->page()->addKnob(0, 0, 1, 1, "06", "00", "04");
+    editDetails()->page()->addKnob(0, 0, 1, 1, "06", "00", "04", "ratio1.75");
     editDetails()->page()->addGroupBox(0, 3, 2, 1);
 
     editDetails()->page()->newGroupBox(tr("Send Levels"));
-    editDetails()->page()->addKnob(0, 0, 1, 1, "07", "00", "11");           //MOD
-    editDetails()->page()->addKnob(0, 1, 1, 1, "03", "00", "00");           //MFX
-    editDetails()->page()->addKnob(0, 2, 1, 1, "02", "00", "3E");           //bypass
+    editDetails()->page()->addKnob(0, 0, 1, 1, "07", "00", "11", "ratio1.5");           //MOD
+    editDetails()->page()->addKnob(0, 1, 1, 1, "03", "00", "00", "ratio1.5");           //MFX
+    editDetails()->page()->addKnob(0, 2, 1, 1, "02", "00", "3E", "ratio1.5");           //bypass
     editDetails()->page()->addGroupBox(2, 0, 1, 4);
 
     editDetails()->addPage();

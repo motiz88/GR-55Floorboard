@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -24,15 +24,23 @@
 #include <QtWidgets>
 #include "customDial.h"
 #include "Preferences.h"
+#include <QTouchEvent>
 
 customDial::customDial(double value, double min, double max, double single, double page, 
                        QPoint dialPos, QWidget *parent, QString hex1, QString hex2, QString hex3,
-                       QString imagePath, unsigned int imageRange)
+                       QString imagePath, uint imageRange, double ratio)
                            : QWidget(parent)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    if(imagePath.contains("stompknob.png"))
+    {
+        this->ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok)/3;
+    }
+    else
+    {
+        this->ratio = ratio*(preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok))/3;
+    };
 
     this->hex1 = hex1;
     this->hex2 = hex2;
@@ -49,7 +57,7 @@ customDial::customDial(double value, double min, double max, double single, doub
     this->dialPos = dialPos;
 
     setOffset(value);
-    setGeometry(dialPos.x(), dialPos.y(), dialSize.width()*ratio, dialSize.height()*ratio);
+    setGeometry(dialPos.x(), dialPos.y(), dialSize.width()*this->ratio, dialSize.height()*this->ratio);
 
     QObject::connect(this, SIGNAL( valueChanged(int, QString, QString, QString) ),
                      this->parent(), SLOT( valueChanged(int, QString, QString, QString) ));
@@ -57,17 +65,11 @@ customDial::customDial(double value, double min, double max, double single, doub
 
 void customDial::paintEvent(QPaintEvent *)
 {
-    Preferences *preferences = Preferences::Instance();
-    bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-
-    QRectF target(0.0 , 0.0, dialSize.width()*ratio, dialSize.height()*ratio);
+    QRectF target(0.0 , 0.0, dialSize.width()*this->ratio, dialSize.height()*this->ratio);
     QRectF source(xOffset, 0.0, dialSize.width(), dialSize.height());
     QPixmap image(imagePath);
-    //image.setMask(image.mask());
-
     QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawPixmap(target, image, source);
 }
 
@@ -77,14 +79,14 @@ void customDial::setOffset(double _newValue)
     double range = imageRange - 0;
     double result = (_newValue - min) * (range / dataRange);
 
-    int imageNr = (int)(result + 0.5);
+    int imageNr = int(result + 0.5);
     if(imageNr < 0)
     {
         imageNr = 0;
     }
-    else if(imageNr > (int)(imageRange*dialSize.width()))
+    else if(imageNr > int(imageRange*dialSize.width()))
     {
-        imageNr = (int)(imageRange*dialSize.width());
+        imageNr = int(imageRange*dialSize.width());
     };
 
     this->value = _newValue;
@@ -94,11 +96,15 @@ void customDial::setOffset(double _newValue)
 
 void customDial::mouseHoverEvent(QHoverEvent *event)
 {
-    if ( event->HoverEnter == 0 )
+    if ( event->HoverEnter != 0 )
     {
-        QApplication::beep();
+#if QT_VERSION >= 0x060000
+        this->_lastpos = event->position().toPoint();
+        this->_startpos = event->position().toPoint();
+#else
         this->_lastpos = event->pos();
         this->_startpos = event->pos();
+#endif
         this->_lastValue = value;
         clearFocus();
         emitValue(value);
@@ -109,8 +115,13 @@ void customDial::mousePressEvent(QMouseEvent *event)
 {
     if ( event->button() == Qt::LeftButton )
     {
+#if QT_VERSION >= 0x060000
+        this->_lastpos = event->position().toPoint();
+        this->_startpos = event->position().toPoint();
+#else
         this->_lastpos = event->pos();
         this->_startpos = event->pos();
+#endif
         this->_lastValue = value;
         setFocus();
         emitValue(value);
@@ -123,6 +134,7 @@ void customDial::mousePressEvent(QMouseEvent *event)
         clearFocus();
         emitValue(value);
     };
+    event->accept();
 }
 
 void customDial::mouseMoveEvent(QMouseEvent *event)
@@ -156,14 +168,15 @@ void customDial::mouseMoveEvent(QMouseEvent *event)
     this->_lastpos = event->pos();
     setOffset(_newValue);
     emitValue(_newValue);
+    event->accept();
 }
 
 void customDial::wheelEvent(QWheelEvent *event)
 {
-    double numDegrees = (double)(event->delta() / 8);
-    double numSteps = numDegrees / 15;
+    QPoint numDegrees = event->angleDelta() / 8;
+    double numSteps = (numDegrees.ry() / 15);
 
-    if (event->orientation() == Qt::Vertical) 
+    if (!event->angleDelta().isNull())
     {
         this->_lastValue = value;
 
@@ -179,6 +192,7 @@ void customDial::wheelEvent(QWheelEvent *event)
         };
         setOffset(_newValue);
         emitValue(_newValue);
+        event->accept();
     };
 }
 
@@ -192,13 +206,26 @@ void customDial::keyPressEvent(QKeyEvent *event)
     case Qt::Key_Up: numSteps = -single;break;
     case Qt::Key_Down: numSteps = single;break;
     case Qt::Key_Plus: numSteps = -single;break;
+    case Qt::Key_Equal: numSteps = -single;break;
     case Qt::Key_Minus: numSteps = single;break;
+    case Qt::Key_Q: numSteps = -single;break;
+    case Qt::Key_A: numSteps = single;break;
+    case Qt::Key_P: numSteps = -single;break;
+    case Qt::Key_L: numSteps = single;break;
 
     case Qt::Key_PageUp: numSteps = -page;break;
     case Qt::Key_PageDown: numSteps = page;break;
+    case Qt::Key_W: numSteps = -page;break;
+    case Qt::Key_S: numSteps = page;break;
+    case Qt::Key_O: numSteps = -page;break;
+    case Qt::Key_K: numSteps = page;break;
 
     case Qt::Key_Right: numSteps = -(max-min);break;
     case Qt::Key_Left: numSteps = max-min;break;
+    case Qt::Key_E: numSteps = -(max-min);break;
+    case Qt::Key_D: numSteps = max-min;break;
+    case Qt::Key_I: numSteps = -(max-min);break;
+    case Qt::Key_J: numSteps = max-min;break;
     };
 
     if (numSteps!=0)
@@ -217,6 +244,7 @@ void customDial::keyPressEvent(QKeyEvent *event)
         setOffset(_newValue);
         emitValue(_newValue);
     };
+    event->accept();
 }
 
 void customDial::emitValue(double value)

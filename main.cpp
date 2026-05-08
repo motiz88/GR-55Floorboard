@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -25,87 +25,127 @@
 #include "mainWindow.h"
 #include "Preferences.h"
 #include "MidiTable.h"
-#include "SysxIO.h"
-#include "sysxWriter.h"
 #include "customSplashScreen.h"
 
 int main(int argc, char *argv[])
 {
-    qputenv ("QT_AUTO_SCREEN_SCALE_FACTOR", QByteArray("1"));
     QApplication app(argc, argv);
     app.setOrganizationName("Gumtown");
     app.setApplicationName("GR-55FloorBoard");
-    app.setAttribute(Qt::AA_UseHighDpiPixmaps, false);
 
+
+#ifdef Q_OS_ANDROID
+   //AndroidAskReadWriteRights(); // before creating the log file
+
+   QDir().setCurrent(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+   //QDir().setCurrent("./GR55FloorBoard");
+#endif
+
+#ifdef Q_OS_WIN
+    QDir().setCurrent(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
+#endif
+
+#ifdef Q_OS_IOS
+    QDir().setCurrent(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
+    //QDir().setCurrent("./GR55FloorBoard");
+#endif
 
 #ifdef Q_OS_MAC
-    QDir().setCurrent(QCoreApplication::applicationDirPath());
-    QDir().setCurrent("../../../");
+    QDir().setCurrent(QStandardPaths::writableLocation(QStandardPaths::HomeLocation));
+    QDir().setCurrent("../Shared/GR55FloorBoard");
 #endif
 
     Preferences *preferences = Preferences::Instance(); // Load the preferences.
+    preferences->loadPreferences(":preferences.xml.dist");
+
+    QString buildVersion = preferences->getPreferences("General", "Application", "version");
+
+    if(!QFile("preferences.xml").exists())
+    {
+        preferences->loadPreferences(":preferences.xml.dist");
+    }
+    else
+    {
+        preferences->loadPreferences("preferences.xml");
+        if(preferences->getPreferences("General", "Application", "version")!=buildVersion)
+        {
+            preferences->loadPreferences(":preferences.xml.dist");
+        };
+    };
     QString lang = preferences->getPreferences("Language", "Locale", "select");
     bool ok;
     int choice = lang.toInt(&ok, 16);
     // Loading translation
     QTranslator translator;
 
-    if (choice == 6)     {translator.load(":language_ch.qm");  }
-    else if (choice ==5) {translator.load(":language_jp.qm"); }
-    else if (choice ==4) {translator.load(":language_es.qm"); }
-    else if (choice ==3) {translator.load(":language_pt.qm"); }
-    else if (choice ==2) {translator.load(":language_ge.qm"); }
-    else if (choice ==1) {translator.load(":language_fr.qm"); }
+    if (choice == 6)     {if(translator.load(":language_ch.qm")==true){}; }
+    else if (choice ==5) {if(translator.load(":language_jp.qm")==true){}; }
+    else if (choice ==4) {if(translator.load(":language_es.qm")==true){}; }
+    else if (choice ==3) {if(translator.load(":language_pt.qm")==true){}; }
+    else if (choice ==2) {if(translator.load(":language_ge.qm")==true){}; }
+    else if (choice ==1) {if(translator.load(":language_fr.qm")==true){}; }
     else { };
 
     app.installTranslator(&translator);
 
+
+    int windowWidth;
+    if(preferences->getPreferences("Window", "Collapsed", "width").isEmpty())
+    {
+        windowWidth = preferences->getPreferences("Window", "Collapsed", "defaultwidth").toInt(&ok, 10);
+    }
+    else
+    {
+        windowWidth = preferences->getPreferences("Window", "Collapsed", "width").toInt(&ok, 10);
+    };
+    QRect screen = QGuiApplication::primaryScreen()->availableGeometry();
+    int screenWidth = screen.width();                    // returns available screen width
+    int screenHeight = screen.height();                  // returns available screen height
+    double resolution = screenHeight;//screenWidth;
+    if(screenHeight>screenWidth) {resolution = screenWidth*0.7;};//screenHeight; };   // if is a tablet on it's side initially
+    resolution = resolution/(windowWidth/1.65);
+    QString scaleRatio = QString::number(resolution,'f',2);
+    double dpi = QGuiApplication::primaryScreen()->logicalDotsPerInch();
+    //double dpi2 = dpi;
+    double os = 1;
+#ifdef Q_OS_MAC
+    os = 0.8;
+#endif
+    double pointSize = QApplication::font().pointSize();
+    dpi=((96*pointSize)/(dpi*pointSize))*(resolution)*os; // ratio 1:1 at 96dpi
+    QString dpiRatio = QString::number(dpi,'f',2);
+
+
+    //qDebug() << "dpiRatio =" << dpiRatio << " dpi=" << dpi << " dpi2=" << dpi2<< " point size=" << pointSize;
+
     if(preferences->getPreferences("Window", "AutoScale", "bool")=="true")
-     {
-        int windowWidth;
-        if(preferences->getPreferences("Window", "Collapsed", "width").isEmpty())
-        {
-            windowWidth = preferences->getPreferences("Window", "Collapsed", "defaultwidth").toInt(&ok, 10);
-        }
-        else
-        {
-            windowWidth = preferences->getPreferences("Window", "Collapsed", "width").toInt(&ok, 10);
-        };
-        QDesktopWidget *desktop = new QDesktopWidget;
-        QRect screen = desktop->availableGeometry(desktop->primaryScreen());
-        int screenWidth = screen.width();                    // returns available screen width
-        int screenHeight = screen.height();                  // returns available screen height
-        double resolution = screenWidth;
-        if(screenHeight>screenWidth) {resolution = screenHeight; };   // if is a tablet on it's side initially
-        resolution = resolution/(windowWidth+15);
-        QString scaleRatio = QString::number(resolution,'f',2);
+    {
+        preferences->setPreferences("Window", "Font", "ratio", dpiRatio);
         preferences->setPreferences("Window", "Scale", "ratio", scaleRatio);
         preferences->setPreferences("Window", "Position", "x", "1");
         preferences->setPreferences("Window", "Position", "y", "1");
         preferences->savePreferences();
-     };
+    };
 
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-    QFont Wfont( "Arial", 9*ratio);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+    QFont Wfont( "Arial", 9*fratio);
     QApplication::setFont(Wfont);
 
     // Splash Screen setup uses subclassed QSplashScreen for message position control.
     QPixmap splashImage(":images/splash.png");
     QPixmap splashMask(":images/splashmask.png");
-    splashImage = splashImage.scaled(429*ratio, 269*ratio);
-    splashMask = splashMask.scaled(429*ratio, 269*ratio);
+    splashImage = splashImage.scaled(429*ratio, 269*ratio, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    splashMask = splashMask.scaled(429*ratio, 269*ratio, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 
     customSplashScreen *splash = new customSplashScreen(splashImage);
     splash->setMessageRect(QRect(7*ratio, 253*ratio, 415*ratio, 14*ratio), Qt::AlignCenter); // Setting the message position.
 
-    QFont splashFont;
-    splashFont.setFamily("Arial");
-    splashFont.setBold(true);
-    splashFont.setPixelSize(9*ratio);
-    splashFont.setStretch(125);
+    QFont splashFont( "Arial", 9*fratio, QFont::Normal);
+    splashFont.setStretch(90);
     splash->setFont(splashFont);
-    splash->setMask(splashMask);
-    splash->setWindowFlags(Qt::WindowStaysOnTopHint | Qt::SplashScreen);
+    //splash->setMask(splashMask);
+    //splash->setWindowFlags(Qt::WindowStaysOnTopHint | Qt::SplashScreen);
 
     if(preferences->getPreferences("Window", "Splash", "bool")=="true")
     {
@@ -120,10 +160,10 @@ int main(int argc, char *argv[])
 
     QObject::connect( &window, SIGNAL(closed()), &app, SLOT(quit()) );
 
-    app.processEvents();
-
     splash->showStatusMessage(QObject::tr("Checking license file..."));
     splash->progressBar->setValue(25);
+    app.processEvents();
+
     if(!QFile("license.txt").exists())
     {
         QFile file(":license.txt" );
@@ -131,33 +171,27 @@ int main(int argc, char *argv[])
         file.close();
     };
 
-    app.processEvents();
-
     splash->showStatusMessage(QObject::tr("Loading midi mapping..."));
     splash->progressBar->setValue(40);
+    app.processEvents();
     MidiTable *midiTable = MidiTable::Instance();
     midiTable->loadMidiMap();
 
-    app.processEvents();
-
     splash->showStatusMessage(QObject::tr("Initializing main window..."));
     splash->progressBar->setValue(60);
+    app.processEvents();
     window.setWindowFlags(
-                            Qt::WindowTitleHint
-                            | Qt::WindowMinimizeButtonHint
-                            | Qt::WindowCloseButtonHint
-                            //| Qt::MSWindowsFixedSizeDialogHint
+                Qt::WindowTitleHint
+                | Qt::WindowMinimizeButtonHint
+                | Qt::WindowCloseButtonHint
+                //| Qt::MSWindowsFixedSizeDialogHint
                 );
     window.setWindowIcon(QIcon(":/images/windowicon.png"));
 
-
-    //app.processEvents();
-
-    //bool ok;
     QString x_str = preferences->getPreferences("Window", "Position", "x");
     QString y_str = preferences->getPreferences("Window", "Position", "y");
 
-    int windowWidth, windowHeight;
+    int windowHeight;
     if(preferences->getPreferences("Window", "Collapsed", "bool")=="true" &&
             preferences->getPreferences("Window", "Restore", "sidepanel")=="true")
     {
@@ -181,10 +215,7 @@ int main(int argc, char *argv[])
         {
             windowWidth = preferences->getPreferences("Window", "Size", "width").toInt(&ok, 10);
         };
-    }
-
-    app.processEvents();
-
+    };
 
     if(preferences->getPreferences("Window", "Restore", "window")=="true" && !x_str.isEmpty())
     {
@@ -199,9 +230,9 @@ int main(int argc, char *argv[])
         };
 
 
-        if(windowHeight>6600) { windowHeight=6600; };
+        //if(windowHeight>6600) { windowHeight=6600; };
         if(windowHeight<369) { windowHeight=369; };
-        if(windowWidth>12300) { windowWidth=12300; };
+        //if(windowWidth>12300) { windowWidth=12300; };
         if(windowWidth<623) { windowWidth=623; };
         //if(windowHeight>windowWidth*0.7) { windowHeight=windowWidth*0.7; };
         window.resize(QSize(windowWidth*ratio, windowHeight*ratio));
@@ -211,8 +242,9 @@ int main(int argc, char *argv[])
     {
         splash->showStatusMessage(QObject::tr("Centering main window..."));
         splash->progressBar->setValue(80);
-        QDesktopWidget *desktop = new QDesktopWidget;
-        QRect screen = desktop->availableGeometry(desktop->primaryScreen());
+        app.processEvents();
+
+        QRect screen = QGuiApplication::primaryScreen()->availableGeometry();
         int screenWidth = screen.width();                    // returns available screen width
         int screenHeight = screen.height();                  // returns available screen height
 
@@ -223,12 +255,11 @@ int main(int argc, char *argv[])
         window.setGeometry(x, y, window.width(), window.height());
     };
 
-    app.processEvents();
-
     splash->showStatusMessage(QObject::tr("Finished Initializing..."));
     splash->progressBar->setValue(100);
-    window.show();
-   splash->finish(&window);
+    app.processEvents();
 
+    window.show();
+    splash->finish(&window);
     return app.exec();
-}
+};

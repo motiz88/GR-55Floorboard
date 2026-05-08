@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -31,10 +31,11 @@ customSwitch::customSwitch(bool active, QWidget *parent, QString hex1, QString h
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    invert = false;
     this->hex1 = hex1;
     if(hex2 == "INVERT") {
+        invert = true;
         this->hex2 = "00";
         this->imagePath = ":/images/switch_invert.png";
     } else {
@@ -46,9 +47,8 @@ customSwitch::customSwitch(bool active, QWidget *parent, QString hex1, QString h
     this->active = active;
 
     QSize imageSize = QPixmap(imagePath).size();
-    this->switchSize = QSize(imageSize.width(), imageSize.height()/2);
+    this->switchSize = QSize(imageSize.width(), imageSize.height()/3);
     this->imageRange = 1;
-    this->switchPos = switchPos;
     this->setOffset(0);
     this->setFixedSize(switchSize*ratio);
 
@@ -60,13 +60,14 @@ void customSwitch::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QRectF target(0.0 , 0.0, switchSize.width()*ratio, switchSize.height()*ratio);
     QRectF source(0.0, yOffset, switchSize.width(), switchSize.height());
     QPixmap image(imagePath);
 
     QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawPixmap(target, image, source);
 }
 
@@ -82,6 +83,8 @@ void customSwitch::mousePressEvent(QMouseEvent *event)
     {
         this->dragStartPosition = event->pos();
         setFocus();
+        setOffset(2);
+        event->accept();
     };
 }
 
@@ -100,6 +103,26 @@ void customSwitch::mouseReleaseEvent(QMouseEvent *event)
             emitValue(true);
         };
         clearFocus();
+        event->accept();
+    };
+}
+
+void customSwitch::wheelEvent(QWheelEvent *event)
+{
+    if (!event->angleDelta().isNull())
+    {
+        if(active)
+        {
+            if(invert){setOffset(1);}else{setOffset(0);};
+            emitValue(false);
+        }
+        else
+        {
+            if(invert){setOffset(0);}else{setOffset(1);};
+            emitValue(true);
+        };
+        clearFocus();
+        event->accept();
     };
 }
 
@@ -114,6 +137,7 @@ void customSwitch::mouseMoveEvent(QMouseEvent *event)
 {
     if (!(event->buttons() == Qt::LeftButton) && (event->pos() - dragStartPosition).manhattanLength() < QApplication::startDragDistance())
     {
+        event->accept();
         return;
     };
 }

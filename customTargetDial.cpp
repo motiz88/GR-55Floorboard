@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55B FloorBoard".
@@ -24,7 +24,7 @@
 #include <QtWidgets>
 #include "customTargetDial.h"
 #include "MidiTable.h"
-#include "SysxIO.h"
+//#include "SysxIO.h"
 #include "Preferences.h"
 
 customTargetDial::customTargetDial(double value, double min, double max, double single, double page, 
@@ -34,7 +34,7 @@ customTargetDial::customTargetDial(double value, double min, double max, double 
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok)/3*1.5;
 
 	this->hex1 = hex1;
 	this->hex2 = hex2;
@@ -66,7 +66,7 @@ void customTargetDial::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok)/3;
 
     QRectF target(0.0 , 0.0, dialSize.width()*ratio, dialSize.height()*ratio);
 	QRectF source(xOffset, 0.0, dialSize.width(), dialSize.height());
@@ -74,7 +74,7 @@ void customTargetDial::paintEvent(QPaintEvent *)
 	//image.setMask(image.mask());
 
 	QPainter painter(this);
-	painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
 	painter.drawPixmap(target, image, source);
 }
 
@@ -146,25 +146,26 @@ void customTargetDial::mouseMoveEvent(QMouseEvent *event)
 
 void customTargetDial::wheelEvent(QWheelEvent *event)
 {
-    double numDegrees = (double)(event->delta() / 8);
-    double numSteps = numDegrees / 15;
+    QPoint numDegrees = event->angleDelta() / 8;
+    double numSteps = (numDegrees.ry() / 15);
 
-    if (event->orientation() == Qt::Vertical) 
-	{
-		this->_lastValue = value;
-		
-		double _newValue = _lastValue + (numSteps * single);
+    if (!event->angleDelta().isNull())
+    {
+        this->_lastValue = value;
 
-		if(_newValue < min)
-		{
-			_newValue = min;
-		}
-		else if(_newValue > max)
-		{
-			_newValue = max;
-		};
-		setOffset(_newValue);
-		emitValue(_newValue);
+        double _newValue = _lastValue + (numSteps * single);
+
+        if(_newValue < min)
+        {
+            _newValue = min;
+        }
+        else if(_newValue > max)
+        {
+            _newValue = max;
+        };
+        setOffset(_newValue);
+        emitValue(_newValue);
+        event->accept();
     };
 }
 
@@ -207,7 +208,8 @@ void customTargetDial::keyPressEvent(QKeyEvent *event)
 
 void customTargetDial::emitValue(double value)
 {
-    if (value != m_value) {                                          // continuous update
+    if (value != m_value)
+    {                                          // continuous update
         this->m_value = value;
     };
         emit valueChanged((int)value, this->hex1, this->hex2, this->hex3);
@@ -220,10 +222,12 @@ void customTargetDial::setValue(int value)
 
 void customTargetDial::knobSignal(QString hex1, QString hex2, QString hex3)
 {
+    Q_UNUSED(hex1);
+    Q_UNUSED(hex2);
 if (this->background != "target")
   {
     MidiTable *midiTable = MidiTable::Instance();
-    this->max = midiTable->getRange("Tables", "00", "00", hex3);
-    this->min = midiTable->getRangeMinimum("Tables", "00", "00", hex3);
+    this->max = midiTable->getRange("Tables", "00", hex1, hex3);
+    this->min = midiTable->getRangeMinimum("Tables", "00", hex1, hex3);
   };
 }

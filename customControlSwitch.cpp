@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -33,7 +33,7 @@ customControlSwitch::customControlSwitch(QWidget *parent,
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->label = new customControlLabel(this);
     this->hex1 = hex1;
@@ -67,7 +67,7 @@ customControlSwitch::customControlSwitch(QWidget *parent,
     {
         this->label->setAlignment(Qt::AlignCenter);
         QVBoxLayout *mainLayout = new QVBoxLayout;
-        mainLayout->setMargin(0);
+        mainLayout->setContentsMargins(0,0,0,0);
         mainLayout->setSpacing(5*ratio);
         mainLayout->addWidget(this->label, 0, Qt::AlignCenter);
         mainLayout->addWidget(this->switchbutton, 0, Qt::AlignCenter);
@@ -81,7 +81,7 @@ customControlSwitch::customControlSwitch(QWidget *parent,
         this->label->setAlignment(Qt::AlignCenter);
 
         QVBoxLayout *mainLayout = new QVBoxLayout;
-        mainLayout->setMargin(0);
+        mainLayout->setContentsMargins(0,0,0,0);
         mainLayout->setSpacing(0);
         mainLayout->addStretch(0);
         mainLayout->addWidget(this->label, 0, Qt::AlignCenter);

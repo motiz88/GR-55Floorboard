@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -30,12 +30,12 @@ renameDialog::renameDialog(QWidget *parent)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
 	SysxIO *sysxIO = SysxIO::Instance();
 
-	QRegExp rx( QString::fromUtf8( "[\x20-\x7F\xe2\x86\x92\xe2\x86\x90]{1,16}" ) );
-	QValidator *validator = new QRegExpValidator(rx, this);
+	QRegularExpression rx( QString::fromUtf8( "[\x20-\x7F\xe2\x86\x92\xe2\x86\x90]{1,16}" ) );
+	QValidator *validator = new QRegularExpressionValidator(rx, this);
 	
 	nameLabel = new QLabel(tr("Name:"));
 	nameEdit = new QLineEdit(sysxIO->getCurrentPatchName());

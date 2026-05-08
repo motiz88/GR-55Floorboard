@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -33,23 +33,31 @@
 #include "globalVariables.h"
 #include <QTimer>
 
+// Platform-dependent sleep routines.
+#ifdef Q_OS_WIN
+#include <windows.h>
+#define SLEEP( milliseconds ) Sleep( (DWORD) milliseconds )
+#else // Unix variants
+#include <unistd.h>
+#define SLEEP( milliseconds ) usleep( (unsigned long) (milliseconds * 1000.0) )
+#endif
 
 bankTreeList::bankTreeList(QWidget *parent)
     : QWidget(parent)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
-    QFont font( "Arial", 9*ratio, QFont::Bold);
+    QFont font( "Arial", 12*ratio, QFont::Bold);
     font.setStretch(90);
+    QSize iSize(20*ratio,20*ratio);
     this->treeList = newTreeList();
     this->treeList->setObjectName("banklist");
+    emit this->treeList->iconSizeChanged(iSize);
     this->treeList->setFont(font);
 
     QObject::connect(treeList, SIGNAL(itemExpanded(QTreeWidgetItem*)), this, SLOT(setOpenItems(QTreeWidgetItem*)));
-
-    QObject::connect(treeList, SIGNAL(itemCollapsed(QTreeWidgetItem*)), this, SLOT(setClosedItems(QTreeWidgetItem*)));
 
     QObject::connect(treeList, SIGNAL(itemClicked(QTreeWidgetItem*, int)), this, SLOT(setItemClicked(QTreeWidgetItem*, int)));
 
@@ -63,8 +71,6 @@ bankTreeList::bankTreeList(QWidget *parent)
 
     QObject::connect(treeListBass, SIGNAL(itemExpanded(QTreeWidgetItem*)), this, SLOT(setOpenItems(QTreeWidgetItem*)));
 
-    QObject::connect(treeListBass, SIGNAL(itemCollapsed(QTreeWidgetItem*)), this, SLOT(setClosedItems(QTreeWidgetItem*)));
-
     QObject::connect(treeListBass, SIGNAL(itemClicked(QTreeWidgetItem*, int)), this, SLOT(setItemClicked(QTreeWidgetItem*, int)));
 
     QObject::connect(treeListBass, SIGNAL(itemDoubleClicked(QTreeWidgetItem*, int)), this, SLOT(setItemDoubleClicked(QTreeWidgetItem*, int)));
@@ -74,7 +80,7 @@ bankTreeList::bankTreeList(QWidget *parent)
     QVBoxLayout *treeListLayout = new QVBoxLayout;
     treeListLayout->addWidget(treeList);
     treeListLayout->addWidget(treeListBass);
-    treeListLayout->setMargin(0);
+    treeListLayout->setContentsMargins(0,0,0,0);
     treeListLayout->setSpacing(0);
     setLayout(treeListLayout);
 
@@ -85,7 +91,13 @@ bankTreeList::bankTreeList(QWidget *parent)
 
     QObject::connect(this, SIGNAL(setStatusMessage(QString)), sysxIO, SIGNAL(setStatusMessage(QString)));
 
-    QObject::connect(this, SIGNAL(notConnectedSignal()), sysxIO, SIGNAL(notConnectedSignal()));
+    QObject::connect(sysxIO, SIGNAL(connectedSignal()), this, SLOT(connectedSignal()));
+
+    QObject::connect(sysxIO, SIGNAL(updateNameSignal(QString, int, int)), this, SLOT(updateNameSignal(QString, int, int)));
+
+    QObject::connect(sysxIO, SIGNAL(updateCurrent()), this, SLOT(updateCurrent()));
+
+    QObject::connect(sysxIO, SIGNAL(updateTreePatch()), this, SLOT(updateTreePatch()));
 
     this->systemRequested=false;
 }
@@ -97,286 +109,59 @@ void bankTreeList::updateSize(QRect newrect)
 
 void bankTreeList::setClosedItems(QTreeWidgetItem *item)
 {
-    if(item->childCount() == patchPerBank)
-    {
-        int index = openPatchTreeItems.indexOf(item);
-        openPatchTreeItems.removeAt(index);
-    }
-    else if(item->childCount() == 9)
-    {
-        int index = openBankTreeItems.indexOf(item);
-        openBankTreeItems.removeAt(index);
-        closeChildren(item);
-    }
-    else
-    {
-        closeChildren(item);
-    };
+    Q_UNUSED(item);
 }
 
 void bankTreeList::closeChildren(QTreeWidgetItem *item)
 {
-    for(int i=0;i<item->childCount();++i)
-    {
-        for(int n=0;n<item->child(i)->childCount();++n)
-        {
-            item->child(i)->child(n)->setExpanded(false);
-        };
-        item->child(i)->setExpanded(false);
-    };
+    Q_UNUSED(item);
 }
 
 void bankTreeList::setOpenItems(QTreeWidgetItem *item)
 {
-  /*  QString type = "root";
-    if(item->childCount() == patchPerBank)
-    {
-        openPatchTreeItems.append(item);
-        updateTree(item);
-        type = "patch";
-    }
-    else if(item->childCount() == 9)
-    {
-        openBankTreeItems.append(item);
-        type = "bank";
-    };
-
-    int c = openPatchTreeItems.size();
-    int b = openBankTreeItems.size();
-    int a = 0;
-    if(treeList->isExpanded(treeList->model()->index(1, 0)) &&
-            treeList->isExpanded(treeList->model()->index(2, 0)))
-    {
-        a = 2;
-    }
-    else if(treeList->isExpanded(treeList->model()->index(1, 0)) ||
-            treeList->isExpanded(treeList->model()->index(2, 0)))
-    {
-        a = 1;
-    };
-
-    if(treeListBass->isExpanded(treeListBass->model()->index(1, 0)) &&
-            treeListBass->isExpanded(treeListBass->model()->index(2, 0)))
-    {
-        a = 2;
-    }
-    else if(treeListBass->isExpanded(treeListBass->model()->index(1, 0)) ||
-            treeListBass->isExpanded(treeListBass->model()->index(2, 0)))
-    {
-        a = 1;
-    };
-
-    int userBankCount = 0;
-    for(int i=0;i<openBankTreeItems.size();++i)
-    {
-        if(openBankTreeItems.at(i)->parent()->text(0).contains("User"))
-        {
-            userBankCount++;
-        };
-    };
-
-
-    if(type == "root")
-    {
-        if(a > 1)
-        {
-            int maxExpandedItems = 1;
-            while(c > 3)
-            {
-                openPatchTreeItems.first()->setExpanded(false);
-                c = openPatchTreeItems.size();
-            };
-            switch(c)
-            {
-            case 0: maxExpandedItems = 3; break;
-            case 1: maxExpandedItems = 2; break;
-            case 2: maxExpandedItems = 1; break;
-            case 3: maxExpandedItems = 1; break;
-            };
-
-            while(b > maxExpandedItems)
-            {
-                openBankTreeItems.first()->setExpanded(false);;
-                b = openBankTreeItems.size();
-            };
-        };
-    }
-    else if(type == "bank")
-    {
-        int maxExpandedItems = 1;
-        if(a > 1)
-        {
-            switch(c)
-            {
-            case 0: maxExpandedItems = 3; break;
-            case 1: maxExpandedItems = 2; break;
-            case 2: maxExpandedItems = 1; break;
-            case 3: maxExpandedItems = 1; break;
-            };
-        }
-        else
-        {
-            if(treeList->isExpanded(treeList->model()->index(0, 0)) || treeListBass->isExpanded(treeListBass->model()->index(0, 0)))
-            {
-                switch(c)
-                {
-                case 0: maxExpandedItems = 5; break;
-                case 1: maxExpandedItems = 4; break;
-                case 2: maxExpandedItems = 3; break;
-                case 3: maxExpandedItems = 3; break;
-                case 4: maxExpandedItems = 2; break;
-                case 5: maxExpandedItems = 1; break;
-                };
-            }
-            else
-            {
-                switch(c)
-                {
-                case 0: maxExpandedItems = 4; break;
-                case 1: maxExpandedItems = 4; break;
-                case 2: maxExpandedItems = 3; break;
-                case 3: maxExpandedItems = 3; break;
-                case 4: maxExpandedItems = 1; break;
-                case 5: maxExpandedItems = 1; break;
-                };
-            };
-        };
-
-        if(maxExpandedItems == 1)
-        {
-            openPatchTreeItems.first()->setExpanded(false);
-            if(treeList->isExpanded(treeList->model()->index(1, 0)) || treeListBass->isExpanded(treeListBass->model()->index(1, 0)))
-            {
-                openPatchTreeItems.first()->setExpanded(false);
-            }
-            maxExpandedItems = 2;
-        };
-        if(b > maxExpandedItems)
-        {
-            openBankTreeItems.first()->setExpanded(false);;
-        };
-    }
-    else if(type == "patch")
-    {
-        for(int i=0;i<openBankTreeItems.size();++i)
-        {
-            bool allCollapsed = true;
-            for(int n=0;n<openBankTreeItems.at(i)->childCount();++n)
-            {
-                if(openBankTreeItems.at(i)->child(n)->isExpanded())
-                {
-                    allCollapsed = false;
-                };
-            };
-            if(allCollapsed)
-            {
-                openBankTreeItems.at(i)->setExpanded(false);
-                b = openBankTreeItems.size();
-                break;
-            };
-        };
-
-        int maxExpandedItems = 1;
-        if(a > 1)
-        {
-            switch(b)
-            {
-            case 1: maxExpandedItems = 3; break;
-            case 2: maxExpandedItems = 1; break;
-            case 3: maxExpandedItems = 0; break;
-            };
-        }
-        else
-        {
-            if(treeList->isExpanded(treeList->model()->index(0, 0)) || treeListBass->isExpanded(treeListBass->model()->index(0, 0)))
-            {
-                switch(b)
-                {
-                case 1: maxExpandedItems = 5; break;
-                case 2: maxExpandedItems = 4; break;
-                case 3: maxExpandedItems = 3; break;
-                case 4: maxExpandedItems = 1; break;
-                };
-            }
-            else
-            {
-                switch(b)
-                {
-                case 1: maxExpandedItems = 4; break;
-                case 2: maxExpandedItems = 3; break;
-                case 3: maxExpandedItems = 3; break;
-                case 4: maxExpandedItems = 1; break;
-                };
-            };
-        };
-
-        if(maxExpandedItems == 0)
-        {
-            openBankTreeItems.first()->setExpanded(true);//false);
-            maxExpandedItems = 1;
-        };
-        if(c > maxExpandedItems)
-        {
-            openPatchTreeItems.first()->setExpanded(true);//false);
-        };
-    };*/
+    Q_UNUSED(item);
 }
 
 QTreeWidget* bankTreeList::newTreeList()
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
-    QFont Tfont( "Arial", 11*ratio, QFont::Bold);
-    QFont Lfont( "Arial", 9*ratio, QFont::Bold);
+    QFont Tfont( "Arial", 13*ratio, QFont::Bold);
+    Tfont.setUnderline(true);
+    QFont Lfont( "Arial", 11*ratio, QFont::Normal);
 
     QTreeWidget *newTreeList = new QTreeWidget();
     newTreeList->setColumnCount(1);
     newTreeList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     newTreeList->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    newTreeList->header()->setFont(Lfont);
 
     QStringList headers;
-    headers << QObject::tr("Double-click tree item to load patch");
+    headers << QObject::tr("Select item to read from GR-55");
     newTreeList->setHeaderLabels(headers);
 
-    QTreeWidgetItem *temp = new QTreeWidgetItem(newTreeList);
-    temp->setFont(0, Tfont);
-    temp->setText(0, "Temp (current patch)");
-    temp->setWhatsThis(0, tr("Temporary Buffer.<br>a single mouse click will set the Write/Sync button to send to the buffer only,<br>a double click will load the current GR-55 patch data."));
-
-    QTreeWidgetItem *user = new QTreeWidgetItem(newTreeList);
-    user->setText(0, "User");
+    user = new QTreeWidgetItem(newTreeList);
+    user->setText(0, "USER");
     user->setFont(0, Tfont);
-    user->setWhatsThis(0, tr("User Banks.<br>expand the Bank to view a section of Banks."));
+    user->setWhatsThis(0, tr("User Patches.<br>expand the USER Bank to view a section of Patches."));
 
-    QList<QTreeWidgetItem *> userBankRanges;
-    for (int a=1; a<=bankTotalUser; a++)
+    b=1;
+    p=1;
+    for (int c=1; c<=297; c++)
     {
-        QTreeWidgetItem* bankRange = new QTreeWidgetItem; // don't pass a parent here!
-        bankRange->setFont(0, Lfont);
-        bankRange->setText(0, QString("Bank U").append(QString::number(a, 10)).append("-U").append(QString::number(a+8, 10)) );
-        bankRange->setWhatsThis(0, tr("User Banks.<br>expand the Bank to view a section of Patch Banks"));
-
-        for (int b=a; b<=(a+8); b++)
-        {
-            QTreeWidgetItem* bank = new QTreeWidgetItem(bankRange);
-            bank->setFont(0, Lfont);
-            bank->setText(0, QString("Bank ").append(QString::number(b, 10)));
-            bank->setWhatsThis(0, tr("User Bank.<br>expand the Bank to view the Patches"));
-
-            for (int c=1; c<=3; c++)
-            {
-                QTreeWidgetItem* patch = new QTreeWidgetItem(bank);
-                patch->setFont(0, Lfont);
-                patch->setText(0, QString("Patch ").append(QString::number(c, 10)));
-                patch->setWhatsThis(0, tr("User Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
-            };
-        };
-        userBankRanges << bankRange;
-        a += 8;
+        patch = new QTreeWidgetItem(user);
+        if(p==3){Lfont.setUnderline(true);}else{Lfont.setUnderline(false);};
+        patch->setFont(0, Lfont);
+        QString bnum = QString::number(b, 10);
+        if(bnum.size()<2){bnum.prepend("0");};
+        QString pnum = QString::number(p, 10);
+        p++;
+        if(p>3){p=1; b++;};
+        patch->setText(0, ("U " + bnum + ":" + pnum + " init patch"));
+        patch->setWhatsThis(0, tr("User Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
     };
-    user->addChildren(userBankRanges);
 
     int x = 0;
     QList< QString > list;
@@ -384,130 +169,93 @@ QTreeWidget* bankTreeList::newTreeList()
     Midi items;
     items = midiTable->getMidiMap("Tables", "00", "00", "1D", "00"); // read LEAD preset names list.
     for(int itemcount=0;itemcount<120;itemcount++ )
-       {
+    {
         QString item = items.level.at(itemcount).desc;
         list.append(item);
-       };
-    QTreeWidgetItem *lead = new QTreeWidgetItem(newTreeList);
+    };
+    lead = new QTreeWidgetItem(newTreeList);
     lead->setFont(0, Tfont);
-    lead->setText(0, "Lead");
+    lead->setText(0, "LEAD");
     lead->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Banks."));
 
-    QList<QTreeWidgetItem *> leadBankRanges;
-    for (int a=(bankTotalUser+1); a<=bankTotalUser+40; a++)
+
+    b=1;
+    p=1;
+    for (int c=1; c<=120; c++)
     {
-        QTreeWidgetItem* bankRange = new QTreeWidgetItem; // don't pass a parent here!
-        bankRange->setFont(0, Lfont);
-        bankRange->setText(0, QString("Bank P").append(QString::number(a-99, 10)).append("-P").append(QString::number(a-90, 10)) );
-        bankRange->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Patch Banks"));
-
-        for (int b=a; b<=(a+9); b++)
-        {
-            QTreeWidgetItem* bank = new QTreeWidgetItem(bankRange);
-            bank->setFont(0, Lfont);
-            bank->setText(0, QString("Bank ").append(QString::number(b-99, 10)));
-            bank->setWhatsThis(0, tr("Preset Bank.<br>expand the Bank to view the Patches"));
-
-            for (int c=1; c<=3; c++)
-            {
-                QTreeWidgetItem* patch = new QTreeWidgetItem(bank);
-                patch->setFont(0, Lfont);
-                patch->setText(0, QString(list.at(x)));
-                patch->setWhatsThis(0, tr("Preset Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
-                ++x;
-           };
-        };
-        leadBankRanges << bankRange;
-        a += 9;
+        patch = new QTreeWidgetItem(lead);
+        if(p==3){Lfont.setUnderline(true);}else{Lfont.setUnderline(false);};
+        patch->setFont(0, Lfont);
+        QString bnum = QString::number(b, 10);
+        if(bnum.size()<2){bnum.prepend("0");};
+        QString pnum = QString::number(p, 10);
+        p++;
+        if(p>3){p=1; b++;};
+        patch->setText(0, ("L " + bnum + ":" + pnum + " " + QString(list.at(x))));
+        patch->setWhatsThis(0, tr("Lead Preset Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
+        x++;
     };
-    lead->addChildren(leadBankRanges);
 
     list.clear();
     items = midiTable->getMidiMap("Tables", "00", "00", "1D", "01"); // read RHYTHM preset names list.
     for(int itemcount=0;itemcount<120;itemcount++ )
-       {
+    {
         QString item = items.level.at(itemcount).desc;
         list.append(item);
-       };
-    x=0;
-    QTreeWidgetItem *rhythm = new QTreeWidgetItem(newTreeList);
-    rhythm->setFont(0, Tfont);
-    rhythm->setText(0, "Rhythm");
-    rhythm->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Banks."));
-    QList<QTreeWidgetItem *> rhythmBankRanges;
-    for (int a=(bankTotalUser+1); a<=bankTotalUser+40; a++)
-    {
-        QTreeWidgetItem* bankRange = new QTreeWidgetItem; // don't pass a parent here!
-        bankRange->setFont(0, Lfont);
-        bankRange->setText(0, QString("Bank P").append(QString::number(a-99, 10)).append("-P").append(QString::number(a-90, 10)) );
-        bankRange->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Patch Banks"));
-
-        for (int b=a; b<=(a+9); b++)
-        {
-            QTreeWidgetItem* bank = new QTreeWidgetItem(bankRange);
-            bank->setFont(0, Lfont);
-            bank->setText(0, QString("Bank ").append(QString::number(b-99, 10)));
-            bank->setWhatsThis(0, tr("Preset Bank.<br>expand the Bank to view the Patches"));
-
-            for (int c=1; c<=3; c++)
-            {
-                QTreeWidgetItem* patch = new QTreeWidgetItem(bank);
-                patch->setFont(0, Lfont);
-                patch->setText(0, QString(list.at(x)));
-                patch->setWhatsThis(0, tr("Preset Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
-                ++x;
-            };
-        };
-        rhythmBankRanges << bankRange;
-        a += 9;
     };
-    rhythm->addChildren(rhythmBankRanges);
+    x=0;
+    rhythm = new QTreeWidgetItem(newTreeList);
+    rhythm->setFont(0, Tfont);
+    rhythm->setText(0, "RHYTHM");
+    rhythm->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Banks."));
+
+    b=1;
+    p=1;
+    for (int c=1; c<=120; c++)
+    {
+        patch = new QTreeWidgetItem(rhythm);
+        if(p==3){Lfont.setUnderline(true);}else{Lfont.setUnderline(false);};
+        patch->setFont(0, Lfont);
+        QString bnum = QString::number(b, 10);
+        if(bnum.size()<2){bnum.prepend("0");};
+        QString pnum = QString::number(p, 10);
+        p++;
+        if(p>3){p=1; b++;};
+        patch->setText(0, ("R " + bnum + ":" + pnum + " " + QString(list.at(x))));
+        patch->setWhatsThis(0, tr("Rhythm Preset Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
+        x++;
+    };
 
     list.clear();
     items = midiTable->getMidiMap("Tables", "00", "00", "1D", "02"); // read OTHER preset names list.
     for(int itemcount=0;itemcount<120;itemcount++ )
-       {
+    {
         QString item = items.level.at(itemcount).desc;
         list.append(item);
-       };
-    x=0;
-    QTreeWidgetItem *other = new QTreeWidgetItem(newTreeList);
-    other->setFont(0, Tfont);
-    other->setText(0, "Other");
-    other->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Banks."));
-    QList<QTreeWidgetItem *> otherBankRanges;
-    for (int a=(bankTotalUser+1); a<=bankTotalUser+40; a++)
-    {
-        QTreeWidgetItem* bankRange = new QTreeWidgetItem; // don't pass a parent here!
-        bankRange->setFont(0, Lfont);
-        bankRange->setText(0, QString("Bank P").append(QString::number(a-99, 10)).append("-P").append(QString::number(a-90, 10)) );
-        bankRange->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Patch Banks"));
-
-        for (int b=a; b<=(a+9); b++)
-        {
-            QTreeWidgetItem* bank = new QTreeWidgetItem(bankRange);
-            bank->setFont(0, Lfont);
-            bank->setText(0, QString("Bank ").append(QString::number(b-99, 10)));
-            bank->setWhatsThis(0, tr("Preset Bank.<br>expand the Bank to view the Patches"));
-
-            for (int c=1; c<=3; c++)
-            {
-                QTreeWidgetItem* patch = new QTreeWidgetItem(bank);
-                patch->setFont(0, Lfont);
-                patch->setText(0, QString(list.at(x)));
-                patch->setWhatsThis(0, tr("Preset Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
-                ++x;
-            };
-        };
-        otherBankRanges << bankRange;
-        a += 9;
     };
-    other->addChildren(otherBankRanges);
+    x=0;
+    other = new QTreeWidgetItem(newTreeList);
+    other->setFont(0, Tfont);
+    other->setText(0, "OTHER");
+    other->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Banks."));
 
-    newTreeList->setExpanded(newTreeList->model()->index(1, 0), true);
-    newTreeList->setExpanded(newTreeList->model()->index(2, 0), true);
-    newTreeList->setExpanded(newTreeList->model()->index(3, 0), true);
-    newTreeList->setExpanded(newTreeList->model()->index(4, 0), true);
+    b=1;
+    p=1;
+    for (int c=1; c<=120; c++)
+    {
+        patch = new QTreeWidgetItem(other);
+        if(p==3){Lfont.setUnderline(true);}else{Lfont.setUnderline(false);};
+        patch->setFont(0, Lfont);
+        QString bnum = QString::number(b, 10);
+        if(bnum.size()<2){bnum.prepend("0");};
+        QString pnum = QString::number(p, 10);
+        p++;
+        if(p>3){p=1; b++;};
+        patch->setText(0, ("O " + bnum + ":" + pnum + " " + QString(list.at(x))));
+        patch->setWhatsThis(0, tr("Other Preset Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
+        x++;
+    };
+
     newTreeList->expandAll();
     return newTreeList;
 }
@@ -516,10 +264,10 @@ QTreeWidget* bankTreeList::newTreeList_Bass()
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
-    QFont Tfont( "Arial", 11*ratio, QFont::Bold);
-    QFont Lfont( "Arial", 9*ratio, QFont::Bold);
+    QFont Tfont( "Arial", 13*ratio, QFont::Bold);
+    QFont Lfont( "Arial", 11*ratio, QFont::Normal);
 
     QTreeWidget *newTreeList_Bass = new QTreeWidget();
     newTreeList_Bass->setColumnCount(1);
@@ -527,46 +275,29 @@ QTreeWidget* bankTreeList::newTreeList_Bass()
     newTreeList_Bass->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
     QStringList headers;
-    headers << QObject::tr("Double-click tree item to load patch");
+    headers << QObject::tr("Select item to load from GR-55");
     newTreeList_Bass->setHeaderLabels(headers);
 
-    QTreeWidgetItem *temp = new QTreeWidgetItem(newTreeList_Bass);
-    temp->setFont(0, Tfont);
-    temp->setText(0, "Temp (current patch)");
-    temp->setWhatsThis(0, tr("Temporary Buffer.<br>a single mouse click will set the Write/Sync button to send to the buffer only,<br>a double click will load the current GR-55 patch data."));
+    user_bass = new QTreeWidgetItem(newTreeList_Bass);
+    user_bass->setFont(0, Tfont);
+    user_bass->setText(0, "USER");
+    user_bass->setWhatsThis(0, tr("User Banks.<br>expand the Bank to view a section of Banks."));
 
-    QTreeWidgetItem *user = new QTreeWidgetItem(newTreeList_Bass);
-    user->setFont(0, Tfont);
-    user->setText(0, "User");
-    user->setWhatsThis(0, tr("User Banks.<br>expand the Bank to view a section of Banks."));
-
-    QList<QTreeWidgetItem *> userBankRanges;
-    for (int a=1; a<=bankTotalUser; a++)
+    int b=1;
+    int p=1;
+    for (int c=1; c<=297; c++)
     {
-        QTreeWidgetItem* bankRange = new QTreeWidgetItem; // don't pass a parent here!
-        bankRange->setFont(0, Lfont);
-        bankRange->setText(0, QString("Bank U").append(QString::number(a, 10)).append("-U").append(QString::number(a+8, 10)) );
-        bankRange->setWhatsThis(0, tr("User Banks.<br>expand the Bank to view a section of Patch Banks"));
-
-        for (int b=a; b<=(a+8); b++)
-        {
-            QTreeWidgetItem* bank = new QTreeWidgetItem(bankRange);
-            bank->setFont(0, Lfont);
-            bank->setText(0, QString("Bank ").append(QString::number(b, 10)));
-            bank->setWhatsThis(0, tr("User Bank.<br>expand the Bank to view the Patches"));
-
-            for (int c=1; c<=3; c++)
-            {
-                QTreeWidgetItem* patch = new QTreeWidgetItem(bank);
-                patch->setFont(0, Lfont);
-                patch->setText(0, QString("Patch ").append(QString::number(c, 10)));
-                patch->setWhatsThis(0, tr("User Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
-            };
-        };
-        userBankRanges << bankRange;
-        a += 8;
+        patch = new QTreeWidgetItem(user_bass);
+        if(p==3){Lfont.setUnderline(true);}else{Lfont.setUnderline(false);};
+        patch->setFont(0, Lfont);
+        QString bnum = QString::number(b, 10);
+        if(bnum.size()<2){bnum.prepend("0");};
+        QString pnum = QString::number(p, 10);
+        p++;
+        if(p>3){p=1; b++;};
+        patch->setText(0, ("U " + bnum + ":" + pnum + " init patch"));
+        patch->setWhatsThis(0, tr("User Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
     };
-    user->addChildren(userBankRanges);
 
     int x = 0;
     QList< QString > list;
@@ -574,131 +305,94 @@ QTreeWidget* bankTreeList::newTreeList_Bass()
     Midi items;
     items = midiTable->getMidiMap("Tables", "00", "00", "1D", "00"); // read LEAD preset names list.
     for(int itemcount=0;itemcount<36;itemcount++ )
-       {
+    {
         QString item = items.level.at(itemcount).customdesc;
         list.append(item);
-       };
-    QTreeWidgetItem *lead = new QTreeWidgetItem(newTreeList_Bass);
-    lead->setFont(0, Tfont);
-    lead->setText(0, "Lead");
-    lead->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Banks."));
-
-    QList<QTreeWidgetItem *> leadBankRanges;
-    for (int a=(bankTotalUser+1); a<=bankTotalUser+12; a++)
-    {
-        QTreeWidgetItem* bankRange = new QTreeWidgetItem; // don't pass a parent here!
-        bankRange->setFont(0, Lfont);
-        bankRange->setText(0, QString("Bank P").append(QString::number(a-99, 10)).append("-P").append(QString::number(a-94, 10)) );
-        bankRange->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Patch Banks"));
-
-        for (int b=a; b<=(a+5); b++)
-        {
-            QTreeWidgetItem* bank = new QTreeWidgetItem(bankRange);
-            bank->setFont(0, Lfont);
-            bank->setText(0, QString("Bank ").append(QString::number(b-99, 10)));
-            bank->setWhatsThis(0, tr("Preset Bank.<br>expand the Bank to view the Patches"));
-
-            for (int c=1; c<=3; c++)
-            {
-                QTreeWidgetItem* patch = new QTreeWidgetItem(bank);
-                patch->setFont(0, Lfont);
-                patch->setText(0, QString(list.at(x)));
-                patch->setWhatsThis(0, tr("Preset Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
-            ++x;
-            };
-        };
-        leadBankRanges << bankRange;
-        a += 5;
     };
-    lead->addChildren(leadBankRanges);
+    lead_bass = new QTreeWidgetItem(newTreeList_Bass);
+    lead_bass->setFont(0, Tfont);
+    lead_bass->setText(0, "LEAD");
+    lead_bass->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Banks."));
+
+    b=1;
+    p=1;
+    for (int c=1; c<=36; c++)
+    {
+        patch = new QTreeWidgetItem(lead_bass);
+        if(p==3){Lfont.setUnderline(true);}else{Lfont.setUnderline(false);};
+        patch->setFont(0, Lfont);
+        QString bnum = QString::number(b, 10);
+        if(bnum.size()<2){bnum.prepend("0");};
+        QString pnum = QString::number(p, 10);
+        p++;
+        if(p>3){p=1; b++;};
+        patch->setText(0, ("L " + bnum + ":" + pnum + " " + QString(list.at(x))));
+        patch->setWhatsThis(0, tr("Lead Preset Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
+        x++;
+    };
 
     list.clear();
     items = midiTable->getMidiMap("Tables", "00", "00", "1D", "01"); // read RHYTHM preset names list.
     for(int itemcount=0;itemcount<36;itemcount++ )
-       {
+    {
         QString item = items.level.at(itemcount).customdesc;
         list.append(item);
-       };
-    x=0;
-    QTreeWidgetItem *rhythm = new QTreeWidgetItem(newTreeList_Bass);
-    rhythm->setFont(0, Tfont);
-    rhythm->setText(0, "Rhythm");
-    rhythm->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Banks."));
-    QList<QTreeWidgetItem *> rhythmBankRanges;
-    for (int a=(bankTotalUser+1); a<=bankTotalUser+12; a++)
-    {
-        QTreeWidgetItem* bankRange = new QTreeWidgetItem; // don't pass a parent here!
-        bankRange->setFont(0, Lfont);
-        bankRange->setText(0, QString("Bank P").append(QString::number(a-99, 10)).append("-P").append(QString::number(a-94, 10)) );
-        bankRange->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Patch Banks"));
-
-        for (int b=a; b<=(a+5); b++)
-        {
-            QTreeWidgetItem* bank = new QTreeWidgetItem(bankRange);
-            bank->setFont(0, Lfont);
-            bank->setText(0, QString("Bank ").append(QString::number(b-99, 10)));
-            bank->setWhatsThis(0, tr("Preset Bank.<br>expand the Bank to view the Patches"));
-
-            for (int c=1; c<=3; c++)
-            {
-                QTreeWidgetItem* patch = new QTreeWidgetItem(bank);
-                patch->setFont(0, Lfont);
-                patch->setText(0, QString(list.at(x)));
-                patch->setWhatsThis(0, tr("Preset Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
-            ++x;
-            };
-        };
-        rhythmBankRanges << bankRange;
-        a += 5;
     };
-    rhythm->addChildren(rhythmBankRanges);
+    x=0;
+    rhythm_bass = new QTreeWidgetItem(newTreeList_Bass);
+    rhythm_bass->setFont(0, Tfont);
+    rhythm_bass->setText(0, "RHYTHM");
+    rhythm_bass->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Banks."));
+
+    b=1;
+    p=1;
+    for (int c=1; c<=36; c++)
+    {
+        patch = new QTreeWidgetItem(rhythm_bass);
+        if(p==3){Lfont.setUnderline(true);}else{Lfont.setUnderline(false);};
+        patch->setFont(0, Lfont);
+        QString bnum = QString::number(b, 10);
+        if(bnum.size()<2){bnum.prepend("0");};
+        QString pnum = QString::number(p, 10);
+        p++;
+        if(p>3){p=1; b++;};
+        patch->setText(0, ("R " + bnum + ":" + pnum + " " + QString(list.at(x))));
+        patch->setWhatsThis(0, tr("Rhythm Preset Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
+        x++;
+    };
 
 
     list.clear();
     items = midiTable->getMidiMap("Tables", "00", "00", "1D", "02"); // read OTHER preset names list.
     for(int itemcount=0;itemcount<36;itemcount++ )
-       {
+    {
         QString item = items.level.at(itemcount).customdesc;
         list.append(item);
-       };
-    x=0;
-    QTreeWidgetItem *other = new QTreeWidgetItem(newTreeList_Bass);
-    other->setFont(0, Tfont);
-    other->setText(0, "Other");
-    other->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Banks."));
-    QList<QTreeWidgetItem *> otherBankRanges;
-    for (int a=(bankTotalUser+1); a<=bankTotalUser+12; a++)
-    {
-        QTreeWidgetItem* bankRange = new QTreeWidgetItem; // don't pass a parent here!
-        bankRange->setFont(0, Lfont);
-        bankRange->setText(0, QString("Bank P").append(QString::number(a-99, 10)).append("-P").append(QString::number(a-94, 10)) );
-        bankRange->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Patch Banks"));
-
-        for (int b=a; b<=(a+5); b++)
-        {
-            QTreeWidgetItem* bank = new QTreeWidgetItem(bankRange);
-            bank->setFont(0, Lfont);
-            bank->setText(0, QString("Bank ").append(QString::number(b-99, 10)));
-            bank->setWhatsThis(0, tr("Preset Bank.<br>expand the Bank to view the Patches"));
-
-            for (int c=1; c<=3; c++)
-            {
-                QTreeWidgetItem* patch = new QTreeWidgetItem(bank);
-                patch->setFont(0, Lfont);
-                patch->setText(0, QString(list.at(x)));
-                patch->setWhatsThis(0, tr("Preset Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
-                ++x;
-            };
-        };
-        otherBankRanges << bankRange;
-        a += 5;
     };
-    other->addChildren(otherBankRanges);
+    x=0;
+    other_bass = new QTreeWidgetItem(newTreeList_Bass);
+    other_bass->setFont(0, Tfont);
+    other_bass->setText(0, "OTHER");
+    other_bass->setWhatsThis(0, tr("Preset Banks.<br>expand the Bank to view a section of Banks."));
 
-    newTreeList_Bass->setExpanded(newTreeList_Bass->model()->index(1, 0), true);
-    newTreeList_Bass->setExpanded(newTreeList_Bass->model()->index(2, 0), true);
-    newTreeList_Bass->setExpanded(newTreeList_Bass->model()->index(3, 0), true);
-    newTreeList_Bass->setExpanded(newTreeList_Bass->model()->index(4, 0), true);
+    b=1;
+    p=1;
+    for (int c=1; c<=36; c++)
+    {
+        patch = new QTreeWidgetItem(other_bass);
+        if(p==3){Lfont.setUnderline(true);}else{Lfont.setUnderline(false);};
+        patch->setFont(0, Lfont);
+        QString bnum = QString::number(b, 10);
+        if(bnum.size()<2){bnum.prepend("0");};
+        QString pnum = QString::number(p, 10);
+        p++;
+        if(p>3){p=1; b++;};
+        patch->setText(0, ("O " + bnum + ":" + pnum + " " + QString(list.at(x))));
+        patch->setWhatsThis(0, tr("Other Preset Patches.<br>a single mouse click will only change patch<br>a double mouse click will load the select patch from the GR-55."));
+        x++;
+    };
+    Lfont.setUnderline(false);
+    newTreeList_Bass->expandAll();
     return newTreeList_Bass;
 }
 
@@ -707,42 +401,47 @@ QTreeWidget* bankTreeList::newTreeList_Bass()
  ****************************************************************************/
 void bankTreeList::setItemClicked(QTreeWidgetItem *item, int column)
 {
+    Q_UNUSED(column);
     int bank = 0;
     int patch = 0;
     SysxIO *sysxIO = SysxIO::Instance();
-    if(item->childCount() != 0 && !item->text(0).contains("Temp"))
+    if(item->childCount() == 0 && sysxIO->deviceReady() && sysxIO->isConnected())
+    // Make sure it's a patch (Patches are the last in line so no children).
     {
-        if(item->isExpanded())
+        emit setStatusSymbol(2);
+        emit setStatusMessage(tr("Patch request"));
+
+        //sysxIO->setDeviceReady(false);
+        sysxIO->setRequestName(item->text(0));	// Set the name of the patch we are going to load, so we can check if we have loaded the correct patch at the end.
+        int index = item->parent()->indexOfChild(item);
+        bank = (index/3)+1;
+        patch = (index-((index/3)*3))+1;							// and the patch number.
+        QString preset = item->parent()->text(0);
+        if (preset.contains("LEAD")) { bank = bank + 99; };
+        int mode_check = sysxIO->getSourceValue("System", "02", "00", "1A");     //check for guitar mode
+        if(mode_check > 0)
         {
-            item->setExpanded(false);
+            if (preset.contains("RHYTHM")) { bank = bank + 111; };
+            if (preset.contains("OTHER")) { bank = bank + 123; };
         }
         else
         {
-            item->setExpanded(true);
+            if (preset.contains("RHYTHM")) { bank = bank + 139; };
+            if (preset.contains("OTHER")) { bank = bank + 179; };
         };
-    }
-    else if (item->childCount() == 0 && sysxIO->isConnected() && sysxIO->deviceReady())
-    {
-        if (!item->text(0).contains("Temp"))
+
+        sysxIO->patchRequestLoop = 0;
+        if(bank<100)
         {
-            bool ok;
-            bank = item->parent()->text(0).section(" ", 1, 1).trimmed().toInt(&ok, 10);
-            patch = item->parent()->indexOfChild(item) + 1;
-            QString preset = item->parent()->parent()->parent()->text(0);
-            if (preset.contains("Lead")) { bank = bank + 99; };
-            int mode_check = sysxIO->getSourceValue("Structure", "00", "00", "00");     //check for guitar mode
-            if(mode_check > 0)
-            {
-                if (preset.contains("Rhythm")) { bank = bank + 111; };
-                if (preset.contains("Other")) { bank = bank + 123; };
-            }
-            else
-            {
-                if (preset.contains("Rhythm")) { bank = bank + 139; };
-                if (preset.contains("Other")) { bank = bank + 179; };
-            };
             sysxIO->requestPatchChange(bank, patch);
+            QTimer::singleShot(500, this, SLOT(requestPatch()));
         }
+        else
+        {
+            sysxIO->requestPatchChange(bank, patch);
+            QTimer::singleShot(1000, this, SLOT(requestPatch()));
+        };
+
         emit patchSelectSignal(bank, patch);
     };
 }
@@ -753,50 +452,8 @@ void bankTreeList::setItemClicked(QTreeWidgetItem *item, int column)
  ****************************************************************************/
 void bankTreeList::setItemDoubleClicked(QTreeWidgetItem *item, int column)
 {
-    int bank = 0;
-    int patch = 0;
-    SysxIO *sysxIO = SysxIO::Instance();
-    if(item->childCount() == 0 && sysxIO->deviceReady() && sysxIO->isConnected())
-        // Make sure it's a patch (Patches are the last in line so no children).
-    {
-        emit setStatusSymbol(2);
-        emit setStatusMessage(tr("Patch request"));
-
-        sysxIO->setDeviceReady(false);
-        sysxIO->setRequestName(item->text(0));	// Set the name of the patch we are going to load, so we can check if we have loaded the correct patch at the end.
-        if (!item->text(0).contains("Temp"))
-        {
-            bool ok;
-            bank = item->parent()->text(0).section(" ", 1, 1).trimmed().toInt(&ok, 10); // Get the bank
-            patch = item->parent()->indexOfChild(item) + 1;								// and the patch number.
-            QString preset = item->parent()->parent()->parent()->text(0);
-            if (preset.contains("Lead")) { bank = bank + 99; };
-            int mode_check = sysxIO->getSourceValue("Structure", "00", "00", "00");     //check for guitar mode
-            if(mode_check > 0)
-            {
-                if (preset.contains("Rhythm")) { bank = bank + 111; };
-                if (preset.contains("Other")) { bank = bank + 123; };
-            }
-            else
-            {
-                if (preset.contains("Rhythm")) { bank = bank + 139; };
-                if (preset.contains("Other")) { bank = bank + 179; };
-            };
-
-            requestPatch(bank, patch);
-
-        }
-        else if(item->text(0).contains("Temp"))
-        {
-            requestPatch();
-        }
-        else
-        {
-            patch = item->parent()->indexOfChild(item) + 1;
-        };
-
-        emit patchSelectSignal(bank, patch);
-    };
+    Q_UNUSED(item);
+    Q_UNUSED(column);
 }
 /*********************** requestPatch() *******************************
  * Does the actual requesting of the patch data and hands the
@@ -822,6 +479,8 @@ void bankTreeList::requestPatch()
 
 void bankTreeList::requestPatch(int bank, int patch)
 {
+    reqBank = bank;
+    reqPatch = patch;
     SysxIO *sysxIO = SysxIO::Instance();
     if(sysxIO->isConnected())
     {
@@ -847,125 +506,163 @@ void bankTreeList::updatePatch(QString replyMsg)
 
     QObject::disconnect(sysxIO, SIGNAL(sysxReply(QString)),
                         this, SLOT(updatePatch(QString)));
-    QString isPatch = "false";
 
-    replyMsg = replyMsg.remove(" ").toUpper();       /* TRANSLATE SYSX MESSAGE FORMAT to 128 byte data blocks */
-    if (replyMsg.size()/2 == patchReplySize){
-        QString header = "F0411000005312";
-        QString footer ="00F7";
-        QString addressMsb = replyMsg.mid(14,4);    //  copy patch address MSB.
-        QString part1 = replyMsg.mid(22, 256);      //  copy 128 bytes of address 00 data .
-        part1.prepend("0000").prepend(addressMsb).prepend(header).append(footer);   //add LSB + MSB address, header and footer.
-        QString part2 = replyMsg.mid(278, 256);     // copy 114 bytes of address 01 data.
-        part2.prepend("0100").prepend(addressMsb).prepend(header).append(footer); //add LSB + MSB address, header and footer.
-        QString part3 = replyMsg.mid(534, 156);     //  copy 78 bytes of address 02 data .
-        part3.prepend("0200").prepend(addressMsb).prepend(header).append(footer);  //add LSB + MSB address, header and footer.
-        QString part4 = replyMsg.mid(716, 256);    //  copy 128 bytes of address 03 data .
-        part4.prepend("0300").prepend(addressMsb).prepend(header).append(footer);  //add LSB + MSB address, header and footer.
-        QString part5 = replyMsg.mid(972, 256);    // copy 114 bytes of address 04 data.
-        part5.prepend("0400").prepend(addressMsb).prepend(header).append(footer); //add LSB + MSB address, header and footer.
-        QString part6 = replyMsg.mid(1228, 36);    // copy 18 bytes of address 05 data.
-        part6.prepend("0500").prepend(addressMsb).prepend(header).append(footer); //add LSB + MSB address, header and footer.
-        QString part7 = replyMsg.mid(1290, 60);    // copy 30 bytes of address 06 data.
-        part7.prepend("0600").prepend(addressMsb).prepend(header).append(footer); //add LSB + MSB address, header and footer.
-        QString part8 = replyMsg.mid(1376, 250);   //  copy 125 bytes of address 07 data .
-        part8.prepend("0700").prepend(addressMsb).prepend(header).append(footer); //add LSB + MSB address, header and footer.
-        QString part9 = replyMsg.mid(1652, 256);   //  copy 128 bytes of address 10 data .
-        part9.prepend("1000").prepend(addressMsb).prepend(header).append(footer); //add LSB + MSB address, header and footer.
-        QString part10 = replyMsg.mid(1908,172);   //  copy 86 bytes of address 11 data .
-        part10.prepend("1100").prepend(addressMsb).prepend(header).append(footer); //add LSB + MSB address, header and footer.
-        QString part11 = replyMsg.mid(2106, 70);    //  copy 35 bytes of address 20 data .
-        part11.prepend("2000").prepend(addressMsb).prepend(header).append(footer); //add LSB + MSB address, header and footer.
-        QString part12 = replyMsg.mid(2202, 70);    //  copy 35 bytes of address 21 data .
-        part12.prepend("2100").prepend(addressMsb).prepend(header).append(footer); //add LSB + MSB address, header and footer.
-        QString part13 = replyMsg.mid(2298, 104);   //  copy 52 bytes of address 30 data .
-        part13.prepend("3000").prepend(addressMsb).prepend(header).append(footer);  //add LSB + MSB address, header and footer.
-        QString part14 = replyMsg.mid(2428, 104);   //  copy 52 bytes of address 31 data .
-        part14.prepend("3100").prepend(addressMsb).prepend(header).append(footer); //add LSB + MSB address, header and footer.
-        
-        replyMsg = "";
-        replyMsg.append(part1).append(part2).append(part3).append(part4).append(part5).append(part6).append(part7)
-                .append(part8).append(part9).append(part10).append(part11).append(part12).append(part13).append(part14);
 
-        QString reBuild = "";       /* Add correct checksum to patch strings */
-        QString sysxEOF = "";
-        QString hex = "";
-        int msgLength = replyMsg.length()/2;
-        for(int i=0;i<msgLength*2;++i)
+    Preferences *preferences = Preferences::Instance();
+    if(preferences->getPreferences("Midi", "Source", "device") != "0")
+    {
+        newPatch.append(replyMsg);
+        if(sysxIO->patchRequestLoop<14)
         {
-            hex.append(replyMsg.mid(i*2, 2));
-            sysxEOF = (replyMsg.mid((i*2)+4, 2));
-            if (sysxEOF == "F7")
+            QObject::connect(sysxIO, SIGNAL(sysxReply(QString)),
+                             this, SLOT(updatePatch(QString)));
+            if(sysxIO->patchRequestLoop==0){newPatch.clear();};
+            requestPatch(reqBank, reqPatch);
+        }else
+        {
+            newPatch.replace(292*2, 2, "00");
+            newPatch.insert(293*2, newPatch.mid(280*2, 4));
+            newPatch.remove(280*2, 4);
+            //emit setStatusMessage(tr("Ready"));
+            if(newPatch.size()/2==1333)
             {
-                int dataSize = 0; bool ok;
-                for(int h=checksumOffset;h<hex.size()-1;++h)
-                { dataSize += hex.mid(h*2, 2).toInt(&ok, 16); };
-                QString base = "80";                       // checksum calculate.
-                unsigned int sum = dataSize % base.toInt(&ok, 16);
-                if(sum!=0) { sum = base.toInt(&ok, 16) - sum; };
-                QString checksum = QString::number(sum, 16).toUpper();
-                if(checksum.length()<2) {checksum.prepend("0");};
-                hex.append(checksum);
-                hex.append("F7");
-                reBuild.append(hex);
-
-                hex = "";
-                sysxEOF = "";
-                i=i+2;
+                sysxIO->setFileSource("Structure", newPatch);
+                sysxIO->setFileName(tr("Patch from ") + deviceType);	// Set the file name to GR-55 patch for the display.
+                sysxIO->setDevice(true);				// Patch received from the device so this is set to true.
+                sysxIO->setSyncStatus(true);			// We can't be more in sync than right now! :)
+                sysxIO->setLoadedBank(sysxIO->getBank());
+                sysxIO->setLoadedPatch(sysxIO->getPatch());
+                emit updateSignal();
+                newPatch.clear();
+                sysxIO->patchRequestLoop = 0;
             };
         };
-        replyMsg = reBuild.simplified().toUpper().remove("0X").remove(" ");
-
-        emit setStatusMessage(tr("Ready"));
-        QString area = "Structure";
-        sysxIO->setFileSource(area, replyMsg);		// Set the source to the data received.
-        sysxIO->setFileName(tr("Patch from ") + deviceType);	// Set the file name to GR-55 patch for the display.
-        sysxIO->setDevice(true);				// Patch received from the device so this is set to true.
-        sysxIO->setSyncStatus(true);			// We can't be more in sync than right now! :)
-
-        sysxIO->setLoadedBank(sysxIO->getBank());
-        sysxIO->setLoadedPatch(sysxIO->getPatch());
-
-        emit updateSignal();
-        if(this->systemRequested==false) {QTimer::singleShot(2000, this, SLOT(systemRequest())); };
-        
-    };
-    Preferences *preferences = Preferences::Instance(); // Load the preferences.
-    if(!replyMsg.isEmpty() && replyMsg.size()/2 != fullPatchSize)
+    }
+    else
     {
-        //emit notConnectedSignal();				// No message returned so connection must be lost.
-        /* NO-REPLY WARNING */
-        QMessageBox *msgBox = new QMessageBox();
-        msgBox->setWindowTitle(QObject::tr("Warning - Patch data received is incorrect!")+(QString::number(replyMsg.size()/2, 10)));
-        msgBox->setIcon(QMessageBox::Warning);
-        msgBox->setTextFormat(Qt::RichText);
-        QString msgText;
-        msgText.append("<font size='+1'><b>");
-        msgText.append(QObject::tr("Patch data transfer wrong size or data error"));
-        msgText.append("<b></font><br>");
-        msgText.append(QObject::tr("Please make sure the ") + deviceType + QObject::tr(" is connected correctly and re-try."));
-        msgBox->setText(msgText);
-        msgBox->show();
-        QTimer::singleShot(3000, msgBox, SLOT(deleteLater()));
-        /* END WARNING */
-    };
-    if(replyMsg.isEmpty() && preferences->getPreferences("Midi", "DBug", "bool")!="true")
-    {
-        //emit notConnectedSignal();				// No message returned so connection must be lost.
-        /* NO-REPLY WARNING */
-        QMessageBox *msgBox = new QMessageBox();
-        msgBox->setWindowTitle(QObject::tr("Warning - Patch data not received!"));
-        msgBox->setIcon(QMessageBox::Warning);
-        msgBox->setTextFormat(Qt::RichText);
-        QString msgText;
-        msgText.append("<font size='+1'><b>");
-        msgText.append(QObject::tr("Patch data transfer failed, are the correct midi ports selected?"));
-        msgText.append("<b></font><br>");
-        msgText.append(QObject::tr("Please make sure the ") + deviceType + QObject::tr(" is connected correctly and re-try."));
-        msgBox->setText(msgText);
-        msgBox->show();
-        QTimer::singleShot(3000, msgBox, SLOT(deleteLater()));
-        /* END WARNING */
+        //replyMsg = replyMsg.remove(" ").toUpper();       /* TRANSLATE SYSX MESSAGE FORMAT to 128 byte data blocks */
+        if (replyMsg.size()/2 == patchReplySize){
+            QString header = "F0411000005312";
+            QString footer ="00F7";
+            QString addressMsb = replyMsg.mid(14,4);    //  copy patch address MSB (word).
+            QString part1 = replyMsg.mid(22, 256);      //  copy 128 bytes of address 00 data .
+            part1.prepend("0000").prepend(addressMsb).prepend(header).append(footer);
+            QString part2 = replyMsg.mid(278, 256);     // copy 114 bytes of address 01 data.
+            part2.prepend("0100").prepend(addressMsb).prepend(header).append(footer);
+            QString part3 = replyMsg.mid(534, 156);     //  copy 78 bytes of address 02 data .
+            part3.prepend("0200").prepend(addressMsb).prepend(header).append(footer);
+            QString part4 = replyMsg.mid(716, 256);    //  copy 128 bytes of address 03 data .
+            part4.prepend("0300").prepend(addressMsb).prepend(header).append(footer);
+            QString part5 = replyMsg.mid(972, 256);    // copy 114 bytes of address 04 data.
+            part5.prepend("0400").prepend(addressMsb).prepend(header).append(footer);
+            QString part6 = replyMsg.mid(1228, 36);    // copy 18 bytes of address 05 data.
+            part6.prepend("0500").prepend(addressMsb).prepend(header).append(footer);
+            QString part7 = replyMsg.mid(1290, 60);    // copy 30 bytes of address 06 data.
+            part7.prepend("0600").prepend(addressMsb).prepend(header).append(footer);
+            QString part8 = replyMsg.mid(1376, 250);   //  copy 125 bytes of address 07 data .
+            part8.prepend("0700").prepend(addressMsb).prepend(header).append(footer);
+            QString part9 = replyMsg.mid(1652, 256);   //  copy 128 bytes of address 10 data .
+            part9.prepend("1000").prepend(addressMsb).prepend(header).append(footer);
+            QString part10 = replyMsg.mid(1908,172);   //  copy 86 bytes of address 11 data .
+            part10.prepend("1100").prepend(addressMsb).prepend(header).append(footer);
+            QString part11 = replyMsg.mid(2106, 70);    //  copy 35 bytes of address 20 data .
+            part11.prepend("2000").prepend(addressMsb).prepend(header).append(footer);
+            QString part12 = replyMsg.mid(2202, 70);    //  copy 35 bytes of address 21 data .
+            part12.prepend("2100").prepend(addressMsb).prepend(header).append(footer);
+            QString part13 = replyMsg.mid(2298, 104);   //  copy 52 bytes of address 30 data .
+            part13.prepend("3000").prepend(addressMsb).prepend(header).append(footer);
+            QString part14 = replyMsg.mid(2428, 104);   //  copy 52 bytes of address 31 data .
+            part14.prepend("3100").prepend(addressMsb).prepend(header).append(footer);
+
+            replyMsg.clear();
+            replyMsg.append(part1).append(part2).append(part3).append(part4).append(part5).append(part6).append(part7)
+                .append(part8).append(part9).append(part10).append(part11).append(part12).append(part13).append(part14);
+
+            QString reBuild;       /* Add correct checksum to patch strings */
+            QString sysxEOF;
+            QString hex;
+            for(int i=0;i<replyMsg.length();++i)
+            {
+                hex.append(replyMsg.mid(i*2, 2));
+                sysxEOF = (replyMsg.mid((i*2)+4, 2));
+                if (sysxEOF == "F7")
+                {
+                    int dataSize = 0; bool ok;
+                    for(int h=checksumOffset;h<hex.size()-1;++h)
+                    { dataSize += hex.mid(h*2, 2).toInt(&ok, 16); };
+                    QString base = "80";                       // checksum calculate.
+                    int sum = dataSize % base.toInt(&ok, 16);
+                    if(sum!=0) { sum = base.toInt(&ok, 16) - sum; };
+                    QString checksum = QString::number(sum, 16).toUpper();
+                    if(checksum.length()<2) {checksum.prepend("0");};
+                    hex.append(checksum);
+                    hex.append("F7");
+                    reBuild.append(hex);
+                    hex.clear();
+                    sysxEOF.clear();
+                    i=i+2;
+                };
+            };
+            replyMsg = reBuild.toUpper();
+
+            emit setStatusMessage(tr("Ready"));
+            QString area = "Structure";
+            sysxIO->setFileSource(area, replyMsg);		// Replace the source with the data received.
+            sysxIO->setFileName(tr("Patch from ") + deviceType);	// Set the file name to GR-55 patch for the display.
+            sysxIO->setDevice(true);				// Patch received from the device so this is set to true.
+            sysxIO->setSyncStatus(true);			// We can't be more in sync than right now! :)
+
+            sysxIO->setLoadedBank(sysxIO->getBank());
+            sysxIO->setLoadedPatch(sysxIO->getPatch());
+
+
+            if(this->systemRequested==false)
+            {
+                systemRequest();    //QTimer::singleShot(1000, this, SLOT(systemRequest()));};
+            }
+            else
+            {
+                emit updateSignal();
+            };
+
+        };
+        Preferences *preferences = Preferences::Instance(); // Load the preferences.
+        if(!replyMsg.isEmpty() && replyMsg.size()/2 != fullPatchSize)
+        {
+            //emit notConnectedSignal();				// No message returned so connection must be lost.
+            /* NO-REPLY WARNING */
+            QMessageBox *msgBox = new QMessageBox();
+            msgBox->setWindowTitle(QObject::tr("Warning - Patch data received is incorrect!")+(QString::number(replyMsg.size()/2, 10)));
+            msgBox->setIcon(QMessageBox::Warning);
+            msgBox->setTextFormat(Qt::RichText);
+            QString msgText;
+            msgText.append("<font size='+1'><b>");
+            msgText.append(QObject::tr("Patch data transfer wrong size or data error"));
+            msgText.append("<b></font><br>");
+            msgText.append(QObject::tr("Please make sure the ") + deviceType + QObject::tr(" is connected correctly and re-try."));
+            msgBox->setText(msgText);
+            msgBox->show();
+            QTimer::singleShot(3000, msgBox, SLOT(deleteLater()));
+            /* END WARNING */
+        };
+        if(replyMsg.isEmpty() && preferences->getPreferences("Midi", "DBug", "bool")!="true")
+        {
+            //emit notConnectedSignal();				// No message returned so connection must be lost.
+            /* NO-REPLY WARNING */
+            QMessageBox *msgBox = new QMessageBox();
+            msgBox->setWindowTitle(QObject::tr("Warning - Patch data not received!"));
+            msgBox->setIcon(QMessageBox::Warning);
+            msgBox->setTextFormat(Qt::RichText);
+            QString msgText;
+            msgText.append("<font size='+1'><b>");
+            msgText.append(QObject::tr("Patch data transfer failed, are the correct midi ports selected?"));
+            msgText.append("<b></font><br>");
+            msgText.append(QObject::tr("Please make sure the ") + deviceType + QObject::tr(" is connected correctly and re-try."));
+            msgBox->setText(msgText);
+            msgBox->show();
+            QTimer::singleShot(3000, msgBox, SLOT(deleteLater()));
+            /* END WARNING */
+        };
     };
     emit setStatusProgress(0);
 }
@@ -976,12 +673,11 @@ void bankTreeList::updatePatch(QString replyMsg)
 *********************************************************************************/
 void bankTreeList::connectedSignal()
 {
-    //requestPatch(); //load the current temp buffer
+    this->systemRequested=false;
     SysxIO *sysxIO = SysxIO::Instance();
-    if(this->openPatchTreeItems.size() != 0 && sysxIO->deviceReady() && sysxIO->isConnected())
+    if(sysxIO->deviceReady() && sysxIO->isConnected())
     {
         sysxIO->setDeviceReady(false);
-
         this->listIndex = 0;
         this->itemIndex = 0;
 
@@ -993,10 +689,13 @@ void bankTreeList::connectedSignal()
         this->currentPatchTreeItems.clear();
         this->currentPatchTreeItems = this->openPatchTreeItems;
         this->updatePatchNames("");
-    }
+        /*}
     else if (sysxIO->deviceReady() && sysxIO->isConnected())
-    { requestPatch(); };
-    this->systemRequested=false;
+    {
+        this->systemRequested=false;
+        requestPatch();*/
+    };
+
 }
 
 /********************************** updateTree() ********************************
@@ -1018,10 +717,6 @@ void bankTreeList::updateTree(QTreeWidgetItem *item)
         QObject::connect(sysxIO, SIGNAL(patchName(QString)),
                          this, SLOT(updatePatchNames(QString)));
 
-        this->currentPatchTreeItems.append(item);  //3 lines of mods added below
-        this->currentPatchTreeItems.clear();
-        this->currentPatchTreeItems = this->openPatchTreeItems;
-        qSort(this->currentPatchTreeItems);
         this->updatePatchNames("");
     }
     else
@@ -1037,67 +732,91 @@ void bankTreeList::updateTree(QTreeWidgetItem *item)
 void bankTreeList::updatePatchNames(QString name)
 {
     SysxIO *sysxIO = SysxIO::Instance();
-    qApp->setOverrideCursor(Qt::WaitCursor);
-    qApp->processEvents();
-        if(!name.isEmpty() && sysxIO->isConnected()) //  If not empty we can assume that we did receive a patch name.
+    if(listIndex==0)
+    {
+        qApp->setOverrideCursor(Qt::WaitCursor);
+        b=1;
+        p=1;
+        sysxIO->namesList.clear();
+    };
+    if(!name.isEmpty() && sysxIO->isConnected()) //  If not empty we can assume that we did receive a patch name.
+    {
+        sysxIO->namesList.append(name);
+        QString bnum = QString::number(b, 10);
+        if(bnum.size()<2){bnum.prepend("0");};
+        QString pnum = QString::number(p, 10);
+        p++;
+        if(p>3)
         {
-            this->currentPatchTreeItems.at(listIndex)->child(itemIndex)->setText(0, name); // Set the patch name of the item in the tree list.
-            if(itemIndex >= patchPerBank - 1) // If we reach the last patch in this bank we need to increment the bank and restart at patch 1.
-            {
-                this->listIndex++;
-                this->itemIndex = 0;
-            }
-            else
-            {
-                this->itemIndex++;
-            };
+            p=1;
+            b++;
         };
+        this->user_bass->child(listIndex)->setText(0, "U " + bnum + ":" + pnum + " " + name);
+        this->user->child(listIndex)->setText(0, "U " + bnum + ":" + pnum + " " + name);   // Set the patch name of the item in the tree list.
+        this->listIndex++;
+        if(name=="no reply" || name=="bad data")
+        {
+            listIndex=297;                      // if offline, skip requesting all names.
+            qApp->restoreOverrideCursor();
+        };
+    };
 
-            if(listIndex < currentPatchTreeItems.size()) // As long as we have items in the list we continue, duh! :)
-            {
-                bool ok;
-                int bank = this->currentPatchTreeItems.at(listIndex)->text(0).section(" ", 1, 1).trimmed().toInt(&ok, 10);
-                int patch = itemIndex + 1 ;
-                QString preset = this->currentPatchTreeItems.at(listIndex)->parent()->parent()->text(0);          
+    if(listIndex < 297) //7 As long as we have items in the list we continue, duh! :)
+    {
+        int bank = (listIndex/3)+1;
+        int patch = (listIndex-((listIndex/3)*3))+1;
+        if(sysxIO->isConnected() )//&& !preset.contains("LEAD") && !preset.contains("RHYTHM") && !preset.contains("OTHER"))
+        {
+            emit setStatusSymbol(3);
+            emit setStatusMessage(tr("Reading names"));
+            sysxIO->requestPatchName(bank, patch); // The patch name request.
+        }
+        else
+        {
+            qApp->restoreOverrideCursor();
+            qApp->processEvents();
 
-                if(sysxIO->isConnected() && !preset.contains("Lead") && !preset.contains("Rhythm") && !preset.contains("Other"))
-                {
-                    emit setStatusSymbol(3);
-                    emit setStatusMessage(tr("Reading names"));
-                    sysxIO->requestPatchName(bank, patch); // The patch name request.
-                }
-                else
-                {
-                    sysxIO->setDeviceReady(true);
+            sysxIO->setDeviceReady(true);
+            this->listIndex = 0;
+            emit setStatusSymbol(1);
+            emit setStatusMessage(tr("Ready"));
+            emit setStatusProgress(0);
 
-                    this->currentPatchTreeItems.clear(); // We are done so we can safely reset items that need to be named.
-                    this->listIndex = 0;
-                    this->itemIndex = 0;
+            QObject::disconnect(sysxIO, SIGNAL(patchName(QString)),
+                                this, SLOT(updatePatchNames(QString)));
+        };
+    }
+    else
+    {
+        SysxIO *sysxIO = SysxIO::Instance();
+        sysxIO->setDeviceReady(true);
+        emit setStatusSymbol(1);
+        emit setStatusMessage(tr("Ready"));
 
-                    emit setStatusSymbol(1);
-                    emit setStatusMessage(tr("Ready"));
-                    emit setStatusProgress(0);
+        QObject::disconnect(sysxIO, SIGNAL(patchName(QString)),
+                            this, SLOT(updatePatchNames(QString)));
+        sysxIO->patchRequestLoop = 0;
+        requestPatch();
+    };
+    if(listIndex >= 294) qApp->restoreOverrideCursor();
+}
 
-                    QObject::disconnect(sysxIO, SIGNAL(patchName(QString)),
-                                        this, SLOT(updatePatchNames(QString)));
-                };
-            }
-            else {SysxIO *sysxIO = SysxIO::Instance();
-                sysxIO->setDeviceReady(true);
-                emit setStatusSymbol(1);
-                emit setStatusMessage(tr("Ready"));
+void bankTreeList::updateNameSignal(QString name, int bank, int patch)
+{
+    int index = ((bank-1)*3)+patch-1;
+    int bnk = (index/3)+1;
+    QString pnum = QString::number(index-((bnk-1)*3)+1, 10);
+    QString bnum = QString::number(bnk, 10);
+    if(bnum.size()<2){bnum.prepend("0");};
 
-                QObject::disconnect(sysxIO, SIGNAL(patchName(QString)),
-                                    this, SLOT(updatePatchNames(QString)));
-                if(this->systemRequested==false) {QTimer::singleShot(2000, this, SLOT(systemRequest())); };
-            };
-   qApp->restoreOverrideCursor ();
+    this->user_bass->child(index)->setText(0, "U " + bnum + ":" + pnum + " " + name);
+    this->user->child(index)->setText(0, "U " + bnum + ":" + pnum + " " + name);      // Set the patch name of the item in the tree list.
 }
 
 void bankTreeList::updateTreeMode()
 {
     SysxIO *sysxIO = SysxIO::Instance();
-    int mode_check = sysxIO->getSourceValue("Structure", "00", "00", "00");     //check for guitar mode
+    int mode_check = sysxIO->getSourceValue("System", "02", "00", "1A");     //check for guitar mode
     if(mode_check < 1)
     {
         this->treeList->show();
@@ -1107,7 +826,7 @@ void bankTreeList::updateTreeMode()
     {
         this->treeList->hide();
         this->treeListBass->show();
-    }
+    };
 }
 
 void bankTreeList::systemRequest()
@@ -1115,5 +834,158 @@ void bankTreeList::systemRequest()
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->systemDataRequest();
     this->systemRequested=true;
+    //QTimer::singleShot(3000, this, SLOT(updateTreePatch()));
 }
 
+void bankTreeList::updateTreePatch()
+{
+    SysxIO *sysxIO = SysxIO::Instance();
+    int mode_check = sysxIO->getSourceValue("System", "02", "00", "1A");     //check for guitar mode
+    int disp = 0;
+    this->index = ((sysxIO->getBank()-1)*3) + sysxIO->getPatch()-1;
+    if(sysxIO->getSourceValue("System", "01", "00", "00") != index)
+    {
+        index = sysxIO->getSourceValue("System", "01", "00", "00");
+    };
+
+    if(mode_check < 1)
+    {
+        this->treeList->hasAutoScroll();
+        for(int x=0; x<297; x++){this->user->child(x)->setSelected(false);}; // clear patchtree selections
+        for(int x=0; x<120; x++){this->lead->child(x)->setSelected(false);};
+        for(int x=0; x<120; x++){this->rhythm->child(x)->setSelected(false);};
+        for(int x=0; x<120; x++){this->other->child(x)->setSelected(false);};
+
+        if(index<297)
+        {
+            disp = index;
+            this->user->child(index)->setSelected(true);
+            int scroll = index + 16;
+            if(scroll>296) scroll = 296;
+            if(index < last_index)
+            {
+                scroll = index - 18;
+                if(scroll<1) scroll = 0;
+            };
+            this->treeList->scrollToItem(this->user->child(scroll));
+        }
+        else if(index<2168)
+        {
+            index = index-2048;
+            disp = index + 297;
+            this->lead->child(index)->setSelected(true);
+            int scroll = index + 16;
+            if(scroll>119) scroll = 119;
+            if(index < last_index)
+            {
+                scroll = index - 18;
+                if(scroll<1) scroll = 0;
+            };
+            this->treeList->scrollToItem(this->lead->child(scroll));
+        }
+        else if(index<2288)
+        {
+            index = index-2168;
+            disp = index + 417;
+            this->rhythm->child(index)->setSelected(true);
+            uint scroll = index + 16;
+            if(scroll>119) scroll = 119;
+            if(index < last_index)
+            {
+                scroll = index - 18;
+                if(scroll<1) scroll = 0;
+            };
+            this->treeList->scrollToItem(this->rhythm->child(scroll));
+        }
+        else if(index>2287)
+        {
+            index = index-2288;
+            disp = index + 537;
+            this->other->child(index)->setSelected(true);
+            uint scroll = index + 16;
+            if(scroll>119) scroll = 119;
+            if(index < last_index)
+            {
+                scroll = index - 18;
+                if(scroll<1) scroll = 0;
+            };
+            this->treeList->scrollToItem(this->other->child(scroll));
+        };
+    }
+    else  // bass mode
+    {
+        this->treeListBass->hasAutoScroll();
+        for(int x=0; x<297; x++){this->user_bass->child(x)->setSelected(false);};
+        for(int x=0; x<36; x++){this->lead_bass->child(x)->setSelected(false);};
+        for(int x=0; x<36; x++){this->rhythm_bass->child(x)->setSelected(false);};
+        for(int x=0; x<36; x++){this->other_bass->child(x)->setSelected(false);};
+
+        if(index<298)
+        {
+            disp = index;
+            this->user_bass->child(index)->setSelected(true);
+            int scroll = index + 16;
+            if(scroll>296) scroll = 296;
+            if(index < last_index)
+            {
+                scroll = index - 18;
+                if(scroll<1) scroll = 0;
+            };
+            this->treeListBass->scrollToItem(this->user->child(scroll));
+        }
+        else if(index<2084)
+        {
+            index = index-2048;
+            disp = index + 297;
+            this->lead_bass->child(index)->setSelected(true);
+            uint scroll = index + 16;
+            if(scroll>39) scroll = 39;
+            if(index < last_index)
+            {
+                scroll = index - 18;
+                if(scroll<1) scroll = 0;
+            };
+            this->treeListBass->scrollToItem(this->lead_bass->child(scroll));
+        }
+        else if(index<2120)
+        {
+            index = index-2084;
+            disp = index + 333;
+            this->rhythm_bass->child(index)->setSelected(true);
+            uint scroll = index + 16;
+            if(scroll>39) scroll = 39;
+            if(index < last_index)
+            {
+                scroll = index - 18;
+                if(scroll<1) scroll = 0;
+            };
+            this->treeListBass->scrollToItem(this->rhythm_bass->child(scroll));
+        }
+        else if(index>2119)
+        {
+            index = index-2120;
+            disp = index + 369;
+            this->other_bass->child(index)->setSelected(true);
+            uint scroll = index + 16;
+            if(scroll>39) scroll = 39;
+            if(index < last_index)
+            {
+                scroll = index - 18;
+                if(scroll<1) scroll = 0;
+            };
+            this->treeListBass->scrollToItem(this->other_bass->child(scroll));
+        };
+    };
+
+    last_index = index;
+    sysxIO->setBank((disp/3)+1);
+    sysxIO->setPatch((disp-((disp/3)*3))+1);
+    emit patchSelectSignal((disp/3)+1, (disp-((disp/3)*3))+1);
+    emit updateSignal();
+}
+
+void bankTreeList::updateCurrent()
+{
+    this->systemRequested=false;
+    requestPatch();
+}

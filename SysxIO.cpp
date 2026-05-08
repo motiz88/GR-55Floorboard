@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -25,7 +25,6 @@
 #include <QMessageBox>
 #include "SysxIO.h"
 #include "SysxIODestroyer.h"
-#include "midiIO.h"
 #include "Preferences.h"
 #include "sysxWriter.h"
 #include "MidiTable.h"
@@ -54,6 +53,18 @@ SysxIO::SysxIO()
     this->setLoadedBank(0);
     this->setLoadedPatch(0);
     this->changeCount = 0;
+    this->readyTimer = new QTimer;
+    QObject::connect(this->readyTimer, SIGNAL(timeout()), this, SLOT(setReady()));
+    this->patchDelay = new QTimer;
+    QObject::connect(this->patchDelay, SIGNAL(timeout()), this, SLOT(updateCurrentPatch()));
+    this->historyTimer = new QTimer(this);
+    this->historyTimer->setInterval(500);
+    this->historyTimer->start();
+    QObject::connect(historyTimer, SIGNAL(timeout()), this, SLOT(historyTimeOut()));
+    undo = 0;
+    redo = 0;
+    historyHold = true;
+    timerCount = 4;
 }
 
 SysxIO* SysxIO::_instance = 0;// initialize pointer
@@ -278,21 +289,25 @@ void SysxIO::setFileSource(QString area, QString hex1, QString hex2, QString hex
 
     QString sysxMsg = midiTable->dataChange(area, hex1, hex2, hex3, hex4);
 
-    if(this->isConnected() && this->deviceReady() )
+    if(sysxMsg != last_syx)
     {
-        this->setDeviceReady(false);
+        last_syx = sysxMsg;
+        if(this->isConnected() && this->deviceReady() )
+        {
+            this->setDeviceReady(false);
 
-        emit setStatusSymbol(2);
-        emit setStatusMessage(tr("Sending"));
+            emit setStatusSymbol(2);
+            emit setStatusMessage(tr("Sending"));
 
-        QObject::connect(this, SIGNAL(sysxReply(QString)),
-                         this, SLOT(resetDevice(QString)));
+            QObject::connect(this, SIGNAL(sysxReply(QString)),
+                             this, SLOT(resetDevice(QString)));
 
-        this->sendSysx(sysxMsg);
-    }
-    else if(this->isConnected())
-    {
-        this->sendSpooler.append(sysxMsg);
+            this->sendSysx(sysxMsg);
+        }
+        else if(this->isConnected())
+        {
+            this->sendSpooler.append(sysxMsg);
+        };
     };
 }
 
@@ -339,21 +354,25 @@ void SysxIO::setFileSource(QString area, QString hex1, QString hex2, QString hex
 
     QString sysxMsg = midiTable->dataChange(area, hex1, hex2, hex3, hex4, hex5);
 
-    if(this->isConnected() && this->deviceReady() )
+    if(sysxMsg != last_syx)
     {
-        this->setDeviceReady(false);
+        last_syx = sysxMsg;
+        if(this->isConnected() && this->deviceReady() )
+        {
+            this->setDeviceReady(false);
 
-        emit setStatusSymbol(2);
-        emit setStatusMessage(tr("Sending"));
+            emit setStatusSymbol(2);
+            emit setStatusMessage(tr("Sending"));
 
-        QObject::connect(this, SIGNAL(sysxReply(QString)),
-                         this, SLOT(resetDevice(QString)));
+            QObject::connect(this, SIGNAL(sysxReply(QString)),
+                             this, SLOT(resetDevice(QString)));
 
-        this->sendSysx(sysxMsg);
-    }
-    else if(this->isConnected())
-    {
-        this->sendSpooler.append(sysxMsg);
+            this->sendSysx(sysxMsg);
+        }
+        else if(this->isConnected())
+        {
+            this->sendSpooler.append(sysxMsg);
+        };
     };
 }
 
@@ -361,30 +380,31 @@ void SysxIO::setFileSource(QString area, QString hex1, QString hex2, QString hex
 {
     QString sysxMsg;
     bool ok;
-
     QString address;
     address.append(hex1);
     address.append(hex2);
+    int hex3Index = hex3.toInt(&ok, 16);
 
-    int pointerOffset2 = hex3.toInt(&ok, 16);
     if (area != "System")
     {
         QList<QString> sysxList = this->fileSource.hex.at(this->fileSource.address.indexOf(address));
         int x = 0;
         for(int i=0; i<hexData.size();++i)
         {
-            if((i + sysxDataOffset + pointerOffset2) > (sysxDataOffset + 127))  // if data string crosses page boundry limit >127
+            if((i + sysxDataOffset + hex3Index) == (sysxDataOffset + 128))  // if data string crosses page boundry limit >127
             {
-                pointerOffset2 = 0;
+                hex3Index = 0;
                 x=0;
                 this->fileSource.hex.replace(this->fileSource.address.indexOf(address), sysxList);                         // save the data and start a sysxList with a new address
+                address = QString::number(hex1.toInt(&ok, 16)+1, 16); if(address.size()<2){ address.prepend("0"); }; address.append(hex2);                                                // increment the address number to the next 128 byte block.
                 sysxList = this->fileSource.hex.at(this->fileSource.address.indexOf(address));
             };
-            sysxList.replace(x + (sysxDataOffset + pointerOffset2), hexData.at(i));
+
+            sysxList.replace(x + (sysxDataOffset + hex3Index), hexData.at(i));
             x=x+1;
         };
-        this->fileSource.hex.replace(this->fileSource.address.indexOf(address), sysxList);
 
+        this->fileSource.hex.replace(this->fileSource.address.indexOf(address), sysxList);
         sysxMsg = "F04110000053121800";
         sysxMsg.append(hex1);
         sysxMsg.append(hex3);
@@ -392,44 +412,54 @@ void SysxIO::setFileSource(QString area, QString hex1, QString hex2, QString hex
     else
     {
         QList<QString> sysxList = this->systemSource.hex.at(this->systemSource.address.indexOf(address));
+
         for(int i=0; i<hexData.size();++i)
         {
-            sysxList.replace(i + (sysxDataOffset + pointerOffset2), hexData.at(i));
+            sysxList.replace(i + (sysxDataOffset + hex3Index), hexData.at(i));
 
         };
-        this->systemSource.hex.replace(this->systemSource.address.indexOf(address), sysxList);
 
+        this->systemSource.hex.replace(this->systemSource.address.indexOf(address), sysxList);
         sysxMsg = "F0411000005312";
         sysxMsg.append(hex1);
         sysxMsg.append("00");
         sysxMsg.append(hex2);
         sysxMsg.append(hex3);
     };
+
     for(int i=0;i<hexData.size();++i)
     {
         sysxMsg.append(hexData.at(i));
     };
+
     int dataSize = 0;
+
     for(int i=checksumOffset; i<sysxMsg.size()-1;i++)
-    {dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+    {
+        dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16);
+    };
+
     sysxMsg.append(getCheckSum(dataSize));
     sysxMsg.append("F7");
 
-    if(this->isConnected() && this->deviceReady() /*&& this->getSyncStatus()*/)
+    if(sysxMsg != last_syx)
     {
-        this->setDeviceReady(false);
+        last_syx = sysxMsg;
+        if(this->isConnected() && this->deviceReady())
+        {
+            this->setDeviceReady(false);
+            emit setStatusSymbol(2);
+            emit setStatusMessage(tr("Sending"));
 
-        emit setStatusSymbol(2);
-        emit setStatusMessage(tr("Sending"));
+            QObject::connect(this, SIGNAL(sysxReply(QString)),
+                             this, SLOT(resetDevice(QString)));
 
-        QObject::connect(this, SIGNAL(sysxReply(QString)),
-                         this, SLOT(resetDevice(QString)));
-
-        this->sendSysx(sysxMsg);
-    }
-    else if(this->isConnected())
-    {
-        this->sendSpooler.append(sysxMsg);
+            this->sendSysx(sysxMsg);
+        }
+        else if(this->isConnected())
+        {
+            this->sendSpooler.append(sysxMsg);
+        };
     };
 }
 
@@ -455,8 +485,7 @@ int SysxIO::getSourceValue(QString area, QString hex1, QString hex2, QString hex
     }
     else
     {
-        if (area != "System")  { area = "Structure"; };
-
+        if(area != "System"){area = "Structure";};
 
         QList<QString> items = this->getSourceItems(area, hex1, hex2);
         if(midiTable->isData(area, hex1, hex2, hex3))
@@ -481,6 +510,7 @@ int SysxIO::getSourceValue(QString area, QString hex1, QString hex2, QString hex
 **********************************************************************/
 void SysxIO::resetDevice(QString replyMsg)
 {
+    Q_UNUSED(replyMsg);
     if(this->sendSpooler.size() == 0)
     {
         QObject::disconnect(this, SIGNAL(sysxReply(QString)),
@@ -500,25 +530,24 @@ void SysxIO::resetDevice(QString replyMsg)
 **********************************************************************/
 void SysxIO::processSpooler()
 {
+    QObject::disconnect(this, SIGNAL(sysxReply(QString)),
+                        this, SLOT(resetDevice(QString)));
     QString sysxMsg;
-    for(int i=0; i<this->sendSpooler.size(); ++i)
+
+    if(sendSpooler.size()>0)
     {
-        if(i + 1 < this->sendSpooler.size())
-        {
-            QString currentMsg = this->sendSpooler.at(i).left(2 * 3);
-            QString nextMsg = this->sendSpooler.at(i + 1).left(2 * 3);
-            if(currentMsg != nextMsg)
-            {
-                sysxMsg.append(this->sendSpooler.at(i));
-            };
-        }
-        else
-        {
-            sysxMsg.append(this->sendSpooler.at(i));
-        };
+        sysxMsg = sendSpooler.at(0);
+        sendSpooler.removeFirst();
+    }
+
+    if(sysxMsg.size()>0)
+    {
+        QObject::connect(this, SIGNAL(sysxReply(QString)),
+                            this, SLOT(resetDevice(QString)));
+
+        this->sendSysx(sysxMsg);
+        this->sendSpooler.clear();
     };
-    this->sendSysx(sysxMsg);
-    this->sendSpooler.clear();
 }
 
 void SysxIO::setFileName(QString fileName)
@@ -586,8 +615,8 @@ QString SysxIO::getCheckSum(int dataSize)
 
 QList<QString> SysxIO::correctSysxMsg(QList<QString> sysxMsg)
 {
-    QString address1 = sysxMsg.at(sysxAddressOffset + 2);
-    QString address2 = sysxMsg.at(sysxAddressOffset + 3);
+    // QString address1 = sysxMsg.at(sysxAddressOffset + 2);
+    // QString address2 = sysxMsg.at(sysxAddressOffset + 3);
 
     bool ok;
     int dataSize = 0;
@@ -712,25 +741,18 @@ QString SysxIO::getRequestName()
 *************************************************************************/
 QString SysxIO::getPatchChangeMsg(int bank, int patch)
 {
-    if(bank>99) {bank +=584; patch-=1;};
-    int bankOffset = ((bank - 1) * patchPerBank) + (patch - 1);
-    int bankSize = 128;
-    int bankMsbNum = (int)(bankOffset / bankSize);
-    int programChangeNum = bankOffset - (bankSize * bankMsbNum);
-    QString bankMsb = QString::number(bankMsbNum, 16).toUpper();
-    QString programChange = QString::number(programChangeNum, 16).toUpper();
-
-    if (bankMsb.length() < 2) bankMsb.prepend("0");
-    if (programChange.length() < 2) programChange.prepend("0");
-    Preferences *preferences = Preferences::Instance();
-    bool ok;
-    int midiTxCh = preferences->getPreferences("Midi", "TxCh", "set").toInt(&ok, 10);
-    QString TxCh = QString::number(midiTxCh-1, 16).toUpper();
-
-    QString midiMsg ="";                     // universal bank change method
-    midiMsg.append("B"+TxCh+"00"+bankMsb);
-    midiMsg.append("B"+TxCh+"2000");
-    midiMsg.append("C"+TxCh+programChange);
+    if(bank>99)
+    {
+        bank +=584; patch-=1;
+    };
+    int offset = ((bank - 1) * patchPerBank) + (patch - 1);
+    int bnk = offset/128;
+    int pch = offset - (bnk*128);
+    QString msb= QString::number(bnk,16);
+    if(msb.size()<2) msb.prepend("0");
+    QString lsb= QString::number(pch,16);
+    if(lsb.size()<2) lsb.prepend("0");
+    QString midiMsg = msb + lsb;
     return midiMsg;
 }
 
@@ -741,26 +763,11 @@ void SysxIO::sendMidi(QString midiMsg)
 {
     if(isConnected())
     {
-        Preferences *preferences = Preferences::Instance(); bool ok;
-        int midiOutPort = preferences->getPreferences("Midi", "MidiOut", "device").toInt(&ok, 10);	// Get midi out device from preferences.
-
-        midiIO *midi = new midiIO();
-        if(preferences->getPreferences("Midi", "Device", "bool")=="true")
+        Preferences *preferences = Preferences::Instance();
+        if(preferences->getPreferences("Midi", "Source", "device") == "0")
         {
-            QList<QString> midiOutDevices = midi->getMidiOutDevices();
-            if ( midiOutDevices.contains("GR-55") )
-            {
-                midiOutPort = midiOutDevices.indexOf("GR-55");
-            };
+            emit rtSendMidi(midiMsg);}else{emit btSendMidi(midiMsg);
         };
-        midi->sendMidi(midiMsg, midiOutPort);
-        /*DeBugGING OUTPUT */
-        if(preferences->getPreferences("Midi", "DBug", "bool")=="true")
-        {
-            QString dBug =("      ");
-            dBug.append(midiMsg);
-            emit setStatusdBugMessage(dBug);
-        }
     };
 }
 
@@ -772,6 +779,11 @@ void SysxIO::finishedSending()
     emit isFinished();
     emit setStatusSymbol(1);
     emit setStatusProgress(0);
+    this->readyTimer->start(1000);
+}
+
+void SysxIO::setReady()
+{
     emit setStatusMessage(tr("Ready"));
 }
 
@@ -780,13 +792,11 @@ void SysxIO::finishedSending()
 ****************************************************************************/
 void SysxIO::requestPatchChange(int bank, int patch)
 {
-
     this->bankChange = bank;
     this->patchChange = patch;
-
-    QString midiMsg = getPatchChangeMsg(bank, patch);
+    QString midiMsg = getPatchChangeMsg(bank, patch).toUpper();
     emit setStatusMessage(tr("Patch change"));
-    this->sendMidi(midiMsg);
+    setFileSource("System", "01", "00", "00", midiMsg.mid(0,2), midiMsg.mid(2,2));
 }
 
 /***************************** namePatchChange() *************************
@@ -809,6 +819,7 @@ void SysxIO::namePatchChange()
 ****************************************************************************/
 void SysxIO::checkPatchChange(QString name)
 {
+    Q_UNUSED(name);
     QObject::disconnect(this, SIGNAL(patchName(QString)),
                         this, SLOT(checkPatchChange(QString)));
 
@@ -821,25 +832,15 @@ void SysxIO::checkPatchChange(QString name)
 *****************************************************************************/
 void SysxIO::sendSysx(QString sysxMsg)
 {
-    Preferences *preferences = Preferences::Instance();  bool ok;
-    int midiOutPort = preferences->getPreferences("Midi", "MidiOut", "device").toInt(&ok, 10);	// Get midi out device from preferences.
-    int midiInPort = preferences->getPreferences("Midi", "MidiIn", "device").toInt(&ok, 10);	// Get midi in device from preferences.
-
-    midiIO *midi = new midiIO();
-    if(preferences->getPreferences("Midi", "Device", "bool")=="true")
+    Preferences *preferences = Preferences::Instance();
+    if(preferences->getPreferences("Midi", "Source", "device") == "0")
     {
-        QList<QString> midiInDevices = midi->getMidiInDevices();
-        QList<QString> midiOutDevices = midi->getMidiOutDevices();
-        if ( midiInDevices.contains("GR-55") )
-        {
-            midiInPort = midiInDevices.indexOf("GR-55");
-        };
-        if ( midiOutDevices.contains("GR-55") )
-        {
-            midiOutPort = midiOutDevices.indexOf("GR-55");
-        };
+        emit rtSendSysx(sysxMsg);
+    }
+    else
+    {
+        emit btSendSysx(sysxMsg);
     };
-    midi->sendSysxMsg(sysxMsg, midiOutPort, midiInPort);
 }
 
 /***************************** receiveSysx() *******************************
@@ -897,12 +898,12 @@ void SysxIO::returnPatchName(QString sysxMsg)
                 name.append( (char)(hexStr.toInt(&ok, 16)) );
             };
 
-            i++;
+            i=i+1;
         };
     }
     else if (sysxMsg.size()/2 > 0 && sysxMsg.size()/2 != 29)
-    {name = tr("bad data");}
-    else {name = tr("no reply"); };
+    {name = "bad data";}
+    else {name = "no reply"; };
     emit patchName(name);
 }
 
@@ -911,10 +912,20 @@ void SysxIO::returnPatchName(QString sysxMsg)
 ****************************************************************************/
 void SysxIO::requestPatch(int bank, int patch)
 {
-    /* Patch request. */
-    MidiTable *midiTable = MidiTable::Instance();
-    QString sysxMsg = midiTable->patchRequest(bank, patch);
-    sendSysx(sysxMsg);
+    Preferences *preferences = Preferences::Instance();
+    if(preferences->getPreferences("Midi", "Source", "device") == "0") // if using USB, request large patch block
+    {
+        MidiTable *midiTable = MidiTable::Instance();
+        QString sysxMsg = midiTable->patchRequest(bank, patch, 0);
+        sendSysx(sysxMsg);
+    }
+    else
+    {
+        MidiTable *midiTable = MidiTable::Instance();
+        QString sysxMsg = midiTable->patchRequest(bank, patch, patchRequestLoop);
+        patchRequestLoop++;
+        sendSysx(sysxMsg);
+    };
 }
 
 /***************************** errorSignal() ******************************
@@ -1047,11 +1058,11 @@ void SysxIO::systemReply(QString replyMsg)
             part1.append("7FF7");
             QString part2 = replyMsg.mid(412, 1934);
             part2.prepend("F041100000531202000300");
-            replyMsg = "";
+            replyMsg.clear();
             replyMsg.append(part1).append(part2);
-            QString reBuild = "";       // Add correct checksum to patch strings
-            QString sysxEOF = "";
-            QString hex = "";
+            QString reBuild;       // Add correct checksum to patch strings
+            QString sysxEOF;
+            QString hex;
             int msgLength = replyMsg.length()/2;
             for(int i=0;i<msgLength*2;++i)
             {
@@ -1063,25 +1074,25 @@ void SysxIO::systemReply(QString replyMsg)
                     for(int h=checksumOffset;h<hex.size()-1;++h)
                     { dataSize += hex.mid(h*2, 2).toInt(&ok, 16); };
                     QString base = "80";                       // checksum calculate.
-                    unsigned int sum = dataSize % base.toInt(&ok, 16);
+                    uint sum = dataSize % base.toInt(&ok, 16);
                     if(sum!=0) { sum = base.toInt(&ok, 16) - sum; };
                     QString checksum = QString::number(sum, 16).toUpper();
                     if(checksum.length()<2) {checksum.prepend("0");};
                     hex.append(checksum);
                     hex.append("F7");
                     reBuild.append(hex);
-                    hex = "";
-                    sysxEOF = "";
+                    hex.clear();
+                    sysxEOF.clear();
                     i=i+2;
                 };
             };
-            replyMsg = reBuild.simplified().toUpper().remove("0X").remove(" ");
-
+            replyMsg = reBuild.toUpper();
             QString area = "System";
             setFileSource(area, replyMsg);		// Set the source to the data received.
             setFileName(tr("System Data from ") + deviceType);	// Set the file name to GR-55B system for the display.
             setDevice(true);				// Patch received from the device so this is set to true.
             setSyncStatus(true);			// We can't be more in sync than right now! :)
+            emit updateTreePatch();
         }
         else
         {
@@ -1100,7 +1111,8 @@ void SysxIO::systemReply(QString replyMsg)
             QTimer::singleShot(3000, msgBox, SLOT(deleteLater()));
         };
     };
-    emit setStatusMessage(tr("Ready"));
+    //emit setStatusMessage(tr("Ready"));
+    this->readyTimer->start(1000);
 }
 
 void SysxIO::writeToBuffer()
@@ -1143,7 +1155,7 @@ void SysxIO::writeToBuffer()
     QObject::connect(this, SIGNAL(sysxReply(QString)),	// Connect the result signal
                      this, SLOT(resetDevice(QString)));					// to a slot that will reset the device after sending.
     sendSysx(sysxMsg);	// Send the data.
-
+    setDeviceReady(true);
     emit setStatusProgress(33); // time wasting sinusidal statusbar progress
     SLEEP(50);
     emit setStatusProgress(66);
@@ -1154,13 +1166,54 @@ void SysxIO::writeToBuffer()
     SLEEP(150);
     emit setStatusProgress(42);
     SLEEP(50);
-    emit setStatusMessage(tr("Ready"));
-    setDeviceReady(true);
+    //emit setStatusMessage(tr("Ready"));
+    this->readyTimer->start(1000);
 }
 
 void SysxIO::relayUpdateSignal()
 {
     emit updateSignal();
+}
+
+void SysxIO::errorEvent()
+{
+    this->setConnected(false);
+    this->setSyncStatus(false);
+    this->setDeviceReady(true);	// Free the device after finishing interaction.
+
+    emit setStatusSymbol(0);
+    emit setStatusProgress(0);
+    emit setStatusMessage(tr("Not connected"));
+}
+
+void SysxIO::receiveEvent(QString rxData)
+{
+    if(rxData.mid(0,1)==QString("B") && rxData.mid(2,2)=="00") {bchange = true;};
+    if(rxData.mid(0,1)==QString("B") && rxData.mid(2,2)=="20") {cchange = true;};
+    if(rxData.mid(0,1)==QString("C") && bchange && cchange)
+    {
+        bchange = false;
+        cchange = false;
+        patchDelay->start(500);   // delay timer restarts if patch change jog wheel is still spinning, and only request patch if stationary for > 500ms.
+    };
+
+    for(int x=rxData.size()-1; x>2; x--)
+    {
+        x=x-1;
+        rxData.insert(x, " ");
+    };
+    //qDebug() << "receiveEvent:" << rxData;
+    emitStatusdBugMessage("receive event:" + rxData);
+}
+
+void SysxIO::updateCurrentPatch()
+{
+    patchDelay->stop();
+    if(!bchange && !cchange)
+    {
+        emit updateCurrent();
+    };
+
 }
 
 /*QList<QString> SysxIO::getMPTitems(QString hex1, QString hex2, QString hex3)
@@ -1210,7 +1263,209 @@ void SysxIO::MPTReply(QString replyMsg)
             };
         };
     };
-    emit setStatusMessage(tr("Ready"));
     //return items;
 }
 */
+
+void SysxIO::btDeviceList(QList<QString> list)
+{
+    btDevices = list;
+}
+
+void SysxIO::history(QString type)
+{
+    QString sysxMsg;
+    if(type.contains("add"))
+    {
+        QList< QList<QString>> patchData = this->getFileSource().hex; // Get the loaded patch data.
+        for(int i=0;i<patchData.size();++i)
+        {
+            QList<QString> data = patchData.at(i);
+            for(int x=0;x<data.size();++x)
+            {
+                QString hex = data.at(x);
+                if (hex.length() < 2) hex.prepend("0");
+                sysxMsg.append(hex);
+            };
+        };
+        if( sysxMsg.size()/2 == patchSize)
+        {
+            undo++;
+            patchHistory.append(sysxMsg);
+            if(patchHistory.count()>100)
+            {
+                patchHistory.removeAt(1);
+                undo--;
+            };
+            if(patchHistory.count()>100)
+            {
+                patchHistory.removeAt(1);
+                undo--;
+            };
+        };
+        emit undo_Display_Signal(QString::number(undo-1, 10)+" steps");
+        emit redo_Display_Signal(QString::number(patchHistory.count()-undo+1, 10)+" steps");
+    };
+    if(type.contains("revert"))
+    {
+        sysxMsg.append(patchHistory.at(0));
+        setFileSource("patch", sysxMsg);
+        patchHistory.clear();
+        patchHistory.append(sysxMsg);
+        undo = 1;
+        redo = 1;
+        if(isConnected() && !type.contains("noSend"))
+        {
+            writeToBuffer();
+        };
+        emit undo_Display_Signal(QString::number(undo-1, 10)+" steps");
+        emit redo_Display_Signal(QString::number(redo-1, 10)+" steps");
+        relayUpdateSignal();
+    };
+    if(type.contains("clear"))
+    {
+        patchHistory.clear();
+        undo = 1;
+        redo = 1;
+        emit undo_Display_Signal(QString::number(undo-1, 10)+" steps");
+        emit redo_Display_Signal(QString::number(redo-1, 10)+" steps");
+
+        relayUpdateSignal();
+    };
+    if(type.contains("undo"))
+    {
+        if(patchHistory.count()>1)
+        {
+            historyHold = true;
+            timerCount = 2;
+            undo--;
+            if(undo<1)
+            {
+                undo = 1;
+            };
+            sysxMsg.append(patchHistory.at(undo-1));
+            setFileSource("patch", sysxMsg);
+            emit undo_Display_Signal(QString::number(undo-1, 10)+" steps");
+            emit redo_Display_Signal(QString::number(patchHistory.count()-undo, 10)+" steps");
+            if(isConnected())
+            {
+                writeToBuffer();
+            };
+            relayUpdateSignal();
+        };
+    };
+    if(type.contains("redo"))
+    {
+        if(patchHistory.count()>1 && undo<patchHistory.count())
+        {
+            historyHold = true;
+            timerCount = 2;
+            undo++;
+            sysxMsg.append(patchHistory.at(undo-1));
+            setFileSource("patch", sysxMsg);
+            emit undo_Display_Signal(QString::number(undo-1, 10)+" steps");
+            emit redo_Display_Signal(QString::number(patchHistory.count()-undo, 10)+" steps");
+            if(isConnected())
+            {
+                writeToBuffer();
+            };
+            relayUpdateSignal();
+        };
+    };
+    if(type.contains("initialise"))
+    {
+        undo = 1;
+        redo = 1;
+        emit undo_Display_Signal(QString::number(undo-1, 10)+" steps");
+        emit redo_Display_Signal(QString::number(redo-1, 10)+" steps");
+        sysxWriter file;
+        file.setFile(":default.syx");  // Read the default sysex file so whe don't start empty handed.
+        if(file.readFile())
+        {
+            setFileSource("Structure", file.getFileSource());
+        };
+        if(isConnected())
+        {
+            writeToBuffer();
+        };
+        relayUpdateSignal();
+        patchHistory.clear();
+        historyTimeOut();
+    };
+}
+
+void SysxIO::historyTimeOut() // after each timer period, this function is called to check if the current data matches the previous copy snapshot,
+{                             // and add to the undo history list.
+    if(historyHold != previous_historyHold)
+    {
+        //qDebug() << "historyHold==" << historyHold;
+        previous_historyHold = historyHold;
+    };
+
+    if(!historyHold)
+    {
+        QString sysxMsg;
+        QList<QList<QString>> patchData = this->getFileSource().hex; // Get the loaded patch data, a string for each 128 byte address range.
+        for(int i=0;i<patchData.size();++i)
+        {
+            QList<QString> data = patchData.at(i); // convert string lists to a single string.
+            for(int x=0;x<data.size();++x)
+            {
+                QString hex = data.at(x);
+                if (hex.length() < 2) hex.prepend("0");
+                sysxMsg.append(hex);
+            };
+        };
+
+        uint match=0;
+        for(int f=0; f<patchHistory.count(); f++)
+        {
+            if(sysxMsg == patchHistory.at(f))
+            {
+                //qDebug() << " history match at" << f << " patchHistory.count()=" << patchHistory.count() << " undo=" << undo;
+                match = f;
+            };
+        };
+
+        if( sysxMsg.size()/2 == patchSize)  // continue if the patch data is the correct size.
+        {
+            if(patchHistory.isEmpty()) // if the first copy, will be the "revert" data, add to the list and clear the steps displays.
+            {
+                history("add");
+                history("revert_noSend");
+            }
+            else if(sysxMsg != patchHistory.at(match))//patchHistory.last())  // if current patch data does not equal the previous history capture.
+            {
+                if(undo>patchHistory.count()-1)  // while we are not in an undo step.
+                {
+                    history("add");
+                }
+                else
+                {
+                    for(int x=undo-1; x<patchHistory.count(); x++ )
+                    {
+                        if(!patchHistory.isEmpty()) // don't remove any more if list is empty.
+                        {
+                            //qDebug() << "undo=" << undo << " x=" << x << " patchHistory.count()=" << patchHistory.count();
+                            patchHistory.removeLast();
+                        };
+                    };
+                    redo = 1;
+                    history("add");
+                };
+            };
+        };
+    }
+    else
+    {
+        if(timerCount>0)
+        {
+            timerCount--;
+        };
+
+        if(timerCount<1)
+        {
+            historyHold = false;
+        };
+    };
+}

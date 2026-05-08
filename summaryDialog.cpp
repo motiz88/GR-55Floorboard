@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
 **
@@ -26,18 +26,23 @@
 #include "Preferences.h"
 #include "SysxIO.h"
 #include "MidiTable.h"
-#include "globalVariables.h"
 
 summaryDialog::summaryDialog(QWidget *parent)
     : QWidget(parent)
 {
+    Preferences *preferences = Preferences::Instance();
+    bool ok;
+    double ratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+    //QRect screen = QGuiApplication::primaryScreen()->availableGeometry();
+    //int screenHeight = screen.height()*0.9;                  // returns available screen height
+
     this->mode = "Compact";
     this->filter = "off";
     this->textDialog = new QTextEdit(parent);
     textDialog->setReadOnly(true);
-    //textDialog->setWordWrapMode(QTextOption::NoWrap);
+    textDialog->setWordWrapMode(QTextOption::NoWrap);
     textDialog->setDocumentTitle("GR-55 Patch settings");
-    textDialog->setMinimumHeight(600);
+    //textDialog->setMinimumHeight(screenHeight);
 
     SysxIO *sysxIO = SysxIO::Instance();
     QString sysxMsg;
@@ -79,8 +84,14 @@ summaryDialog::summaryDialog(QWidget *parent)
     text.append(midiTable->getValue("Structure", "00", "00", "00", valueHex) );
 
     int mode_value = sysxIO->getSourceValue("Structure", "02", "00", "2C");
-    if(mode_value == 0) {text.append("<br><br><b>Structure Type = </b>[1]"); }
-    else {text.append("<br><br><b><u>Structure Type = [2]</b></u>"); };
+    if(mode_value == 0)
+    {
+        text.append("<br><br><b>Structure Type = </b>[1]");
+    }
+    else
+    {
+        text.append("<br><br><b><u>Structure Type = [2]</b></u>");
+    };
 
     small_text.append(text);
     large_text.append(text);
@@ -91,7 +102,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 17;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>Noise Suppressor***********</b></u>";
@@ -100,7 +114,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 93;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>Chorus***********</b></u>";
@@ -109,7 +126,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 5;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>Delay***********</b></u>";
@@ -118,7 +138,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 12;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>Reverb***********</b></u>";
@@ -127,7 +150,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 17;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>Equalizer***********</b></u>";
@@ -136,7 +162,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 30;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>PCM Synth A***********</b></u>";
@@ -149,7 +178,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish =40;
     makeList();
     large_text.append(text);
-    if(effect == "off") { small_text.append(text); };
+    if(effect == "off")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>PCM Synth B***********</b></u>";
@@ -162,11 +194,15 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish =40;
     makeList();
     large_text.append(text);
-    if(effect == "off") { small_text.append(text); };
+    if(effect == "off")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     mode_value = sysxIO->getSourceValue("Structure", "00", "00", "00");
-    if(mode_value != 0) {
+    if(mode_value != 0)
+    {
         text = "<br><br><b><u>Bass Mode Modeling***********</b></u>";
         address= "10";
         start = 9;
@@ -180,7 +216,9 @@ summaryDialog::summaryDialog(QWidget *parent)
         start = 16;
         finish = 74;
         makeList();
-    } else {
+    }
+    else
+    {
         text = "<br><br><b><u>Guitar Mode Modeling***********</b></u>";
         address= "10";
         start = 9;
@@ -193,10 +231,14 @@ summaryDialog::summaryDialog(QWidget *parent)
         address = "10";
         start = 46;
         finish = 115;
-        makeList();  };
+        makeList();
+    };
 
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>MOD***********</b></u>";
@@ -210,9 +252,11 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 20;
     makeList();
     large_text.append(text2);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
     this->filter = "off";
-
     this->effect = "off";
     text = "<br><br><b><u>MFX***********</b></u>";
     text2 = text;
@@ -229,7 +273,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 3;
     makeList();
     large_text.append(text2);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
     this->filter = "off";
 
     this->effect = "on";
@@ -261,7 +308,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 31;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>Assign 2***********</b></u>";
@@ -270,7 +320,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 50;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>Assign 3***********</b></u>";
@@ -279,7 +332,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 69;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>Assign 4***********</b></u>";
@@ -288,7 +344,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 88;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>Assign 5***********</b></u>";
@@ -297,7 +356,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 107;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>Assign 6***********</b></u>";
@@ -306,7 +368,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 126;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>Assign 7***********</b></u>";
@@ -319,7 +384,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 17;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     this->effect = "off";
     text = "<br><br><b><u>Assign 8***********</b></u>";
@@ -328,9 +396,10 @@ summaryDialog::summaryDialog(QWidget *parent)
     finish = 36;
     makeList();
     large_text.append(text);
-    if(effect == "on") { small_text.append(text); };
-
-
+    if(effect == "on")
+    {
+        small_text.append(text);
+    };
 
     text = "<br><br><b><u>Patch Data***********</b></u><br>";
     text.append(sysxMsg);
@@ -366,20 +435,20 @@ summaryDialog::summaryDialog(QWidget *parent)
     QHBoxLayout *buttonsLayout = new QHBoxLayout;
     buttonsLayout->addStretch(1);
     //buttonsLayout->addWidget(printPreviewButton);
-    //buttonsLayout->addSpacing(12);
+    //buttonsLayout->addSpacing(12*ratio);
     buttonsLayout->addWidget(printButton);
-    buttonsLayout->addSpacing(12);
+    buttonsLayout->addSpacing(12*ratio);
     buttonsLayout->addWidget(saveAsButton);
-    buttonsLayout->addSpacing(12);
+    buttonsLayout->addSpacing(12*ratio);
     buttonsLayout->addWidget(viewButton);
-    buttonsLayout->addSpacing(12);
+    buttonsLayout->addSpacing(12*ratio);
     buttonsLayout->addWidget(cancelButton);
 
     QVBoxLayout *mainLayout = new QVBoxLayout;
-    mainLayout->addLayout(horizontalLayout);
-    mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
     mainLayout->addLayout(buttonsLayout);
+    //mainLayout->addStretch(1);
+    //mainLayout->addSpacing(12*ratio);
+    mainLayout->addLayout(horizontalLayout);
     setLayout(mainLayout);
 
     setWindowTitle(tr("GR-55 Patch Summary of ")+ patchName);
@@ -397,6 +466,7 @@ void summaryDialog::makeList()
         QString pos2;
         QString pos3;
         QString address2 = address;
+        QString address3 = address;
         int pos_int = i;
 
         QString pos = QString::number(pos_int, 16).toUpper();
@@ -408,8 +478,8 @@ void summaryDialog::makeList()
         pos2 = QString::number(pos_int, 16).toUpper();
         if(pos2.size()<2){ pos2.prepend("0"); };
 
-        pos_int = i+2; if(pos_int > 127){pos_int=pos_int-128; address2 = QString::number(address.toInt(&ok, 16)+1).toUpper(); };
-        if (address2.size()<2){address2.prepend("0"); };
+        pos_int = i+2; if(pos_int > 127){pos_int=pos_int-128; address3 = QString::number(address.toInt(&ok, 16)+1).toUpper(); };
+        if (address3.size()<2){address3.prepend("0"); };
         pos3 = QString::number(pos_int, 16).toUpper();
         if(pos3.size()<2){ pos3.prepend("0"); };
 
@@ -418,10 +488,16 @@ void summaryDialog::makeList()
             QString pretxt =  midiTable->getMidiMap("Structure", address, "00", pos).desc;
             int value = sysxIO->getSourceValue("Structure", address, "00", pos);
             QString valueHex = QString::number(value, 16).toUpper();
-            if(valueHex.length() < 2) {valueHex.prepend("0"); };
+            if(valueHex.length() < 2)
+            {
+                valueHex.prepend("0");
+            };
             temp.append("<br>");
             temp.append("[");
-            if(!pretxt.isEmpty() && txt != "") { temp.append(pretxt + " "); };
+            if(!pretxt.isEmpty() && txt != "")
+            {
+                temp.append(pretxt + " ");
+            };
             temp.append(txt);
             temp.append("] = ");
             QString x;
@@ -431,7 +507,7 @@ void summaryDialog::makeList()
                 valueHex = QString::number(value, 16).toUpper();
                 value = sysxIO->getSourceValue("Structure", address2, "00", pos2);
                 QString valueHex2 = QString::number(value, 16).toUpper();
-                value = sysxIO->getSourceValue("Structure", address2, "00", pos3);
+                value = sysxIO->getSourceValue("Structure", address3, "00", pos3);
                 QString valueHex3 = QString::number(value, 16).toUpper();
                 valueHex.append(valueHex2).append(valueHex3);
                 int maxRange = 256;
@@ -443,11 +519,14 @@ void summaryDialog::makeList()
                 if(valueHex2.length() < 2) valueHex2.prepend("0");
                 QString hex4 = valueHex1;
                 QString hex5 = valueHex2;
-                QString mode_hex = "00";
-                int mode_value = sysxIO->getSourceValue("Structure", "00", "00", "00");     //check for guitar mode
-                if(mode_value != 0) {mode_hex = "0D"; };
+                QString mode_hex = "00";  // guitar mode assign table
+                int mode_value = sysxIO->getSourceValue("Structure", "00", "00", "00");     //check for guitar/bass mode
+                if(mode_value != 0)
+                {
+                    mode_hex = "0D";   // bass mode assign table
+                };
+
                 Midi items = midiTable->getMidiMap("Tables", "00", "00", mode_hex, hex4, hex5);
-                assign_desc = items.desc;
                 assign_customdesc = items.customdesc;
                 temp.append( items.name);
             }
@@ -455,17 +534,32 @@ void summaryDialog::makeList()
             {
                 value = sysxIO->getSourceValue("Structure", address, "00", pos);
                 valueHex = QString::number(value, 16).toUpper();
-                value = sysxIO->getSourceValue("Structure", address, "00", pos2);
+                value = sysxIO->getSourceValue("Structure", address2, "00", pos2);
                 QString valueHex2 = QString::number(value, 16).toUpper();
-                value = sysxIO->getSourceValue("Structure", address, "00", pos3);
+                value = sysxIO->getSourceValue("Structure", address3, "00", pos3);
                 QString valueHex3 = QString::number(value, 16).toUpper();
                 valueHex.append(valueHex2).append(valueHex3);
                 value = (valueHex.toInt(&ok, 16));
                 valueHex = QString::number(value, 16).toUpper();
                 if(valueHex.length() < 2) valueHex.prepend("0");
-                temp.append(midiTable->getValue("Tables", assign_desc, "00", assign_customdesc, valueHex));
-                //temp.append("<br>"+assign_desc+" "+assign_customdesc+" - "+valueHex);
 
+                int val = valueHex.toInt(&ok, 16);
+                int range = midiTable->getRange("Tables", "00", "00", assign_customdesc);  // check the assign value does not exceed maximum range
+                if(val>range)
+                {
+                    valueHex = "000" + QString::number(range, 16);  // make the exceeded value within range
+                    valueHex = valueHex.mid(valueHex.size()-3, 3);
+                };
+
+                val = valueHex.toInt(&ok, 16);
+                int rangeMin = midiTable->getRangeMinimum("Tables", "00", "00", assign_customdesc);   // check the assign value does not exceed minimum range
+                if(val<rangeMin)
+                {
+                    valueHex = "000" + QString::number(rangeMin, 16);  // make the exceeded value within range
+                    valueHex = valueHex.mid(valueHex.size()-3, 3);
+                };
+
+                temp.append(midiTable->getValue("Tables", "00", "00", assign_customdesc, valueHex));
             }
             else
             {
@@ -475,11 +569,23 @@ void summaryDialog::makeList()
 
             if (this->filter != "off")
             {
-                if (pretxt == this->filter) { text.append(temp); };
-            } else if(!pretxt.contains("Custom:")){text.append(temp); };
-            if((i == start || i == start+1 || i == start+2) && x == "On") { this->effect = "on"; }; // first byte is usually the effect on/off switch
+                if (pretxt == this->filter)
+                {
+                    text.append(temp);
+                };
+            }
+            else if(!pretxt.contains("Custom:"))
+            {
+                text.append(temp);
+            };
+            if((i == start || i == start+1 || i == start+2) && x == "On")
+            {
+                this->effect = "on";     // first byte is usually the effect on/off switch
+            };
             if((pretxt == "MOD:" || pretxt == "MFX:") && (txt == "Type"))
-            {this->filter = midiTable->getMidiMap("Structure", address, "00", pos, valueHex).desc;};
+            {
+                this->filter = midiTable->getMidiMap("Structure", address, "00", pos, valueHex).desc;
+            };
         };
     };
 }
@@ -510,8 +616,8 @@ void summaryDialog::cancel()
 
 void summaryDialog::printFile()
 {
- //#ifdef  Q_PROCESSOR_ARM
- //#elif QT_NO_PRINTER
+    //#ifdef  Q_PROCESSOR_ARM
+    //#elif QT_NO_PRINTER
     QPrinter printer;
     QPrintDialog *dialog = new QPrintDialog(&printer, this);
     //QPrintPreviewDialog *dialog = new QPrintPreviewDialog(&printer, this);
@@ -519,7 +625,7 @@ void summaryDialog::printFile()
     if (dialog->exec() != QDialog::Accepted) { return; }
     else { textDialog->print(&printer); };
     dialog->deleteLater();
-//#endif
+    //#endif
 }
 
 void summaryDialog::printPreview()
@@ -544,10 +650,10 @@ void summaryDialog::saveAs()
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
     QString fileName = QFileDialog::getSaveFileName(
-                this,
-                tr("Save As"),
-                dir,
-                tr("Text Document (*.txt)"));
+        this,
+        tr("Save As"),
+        dir,
+        tr("Text Document (*.txt)"));
     if (!fileName.isEmpty())
     {
         if(!fileName.contains(".txt"))
@@ -571,7 +677,7 @@ void summaryDialog::saveAs()
         for (unsigned int x=0; x<size; x++)
         {
             QString str(text.at(x));
-            out.append(str);
+            out.append(str.toLatin1());
         };
 
         if (file.open(QIODevice::WriteOnly))

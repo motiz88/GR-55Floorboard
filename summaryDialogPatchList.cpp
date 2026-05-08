@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
 **
@@ -25,7 +25,7 @@
 #include "summaryDialogPatchList.h"
 #include "Preferences.h"
 #include "SysxIO.h"
-#include "MidiTable.h"
+//#include "MidiTable.h"
 #include "globalVariables.h"
 
 // Platform-dependent sleep routines.
@@ -40,6 +40,10 @@
 summaryDialogPatchList::summaryDialogPatchList(QWidget *parent)
     : QWidget(parent)
 {
+    Preferences *preferences = Preferences::Instance();
+    bool ok;
+    double ratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+
     SysxIO *sysxIO = SysxIO::Instance();
     QObject::connect(this, SIGNAL(setStatusSymbol(int)), sysxIO, SIGNAL(setStatusSymbol(int)));
     QObject::connect(this, SIGNAL(setStatusProgress(int)), sysxIO, SIGNAL(setStatusProgress(int)));
@@ -48,7 +52,6 @@ summaryDialogPatchList::summaryDialogPatchList(QWidget *parent)
     this->textDialog = new QTextEdit(parent);
     textDialog->setReadOnly(true);
     textDialog->setDocumentTitle(deviceType + tr(" Patch List"));
-    textDialog->setMinimumHeight(600);
     this->bank = 1;
     this->patch = 1;
     
@@ -70,16 +73,16 @@ summaryDialogPatchList::summaryDialogPatchList(QWidget *parent)
     QHBoxLayout *buttonsLayout = new QHBoxLayout;
     buttonsLayout->addStretch(1);
     buttonsLayout->addWidget(printButton);
-    buttonsLayout->addSpacing(12);
+    buttonsLayout->addSpacing(12*ratio);
     buttonsLayout->addWidget(saveAsButton);
-    buttonsLayout->addSpacing(12);
+    buttonsLayout->addSpacing(12*ratio);
     buttonsLayout->addWidget(cancelButton);
 
     QVBoxLayout *mainLayout = new QVBoxLayout;
-    mainLayout->addLayout(horizontalLayout);
-    mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
     mainLayout->addLayout(buttonsLayout);
+    //mainLayout->addStretch(1);
+    //mainLayout->addSpacing(12*ratio);
+    mainLayout->addLayout(horizontalLayout);
     setLayout(mainLayout);
 
     setWindowTitle(deviceType + tr(" Patch List Summary"));
@@ -240,10 +243,7 @@ void summaryDialogPatchList::saveAs()
         {
 
             QString str(patchList.at(x));
-            //bool ok;
-            //unsigned int n = str.toInt(&ok, 16);
-            //out[count] = (char)n;
-            out.append(str);
+            out.append(str.toLatin1());
 
         };
 

@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -23,14 +23,14 @@
 
 #ifndef MIDIIO_H
 #define MIDIIO_H
-//#include <vector>
 #include <QThread>
 #include <QString>
 #include <QStringList>
 #include <QList>
+#include <QDebug>
+#include <QTimer>
 
-
-class midiIODestroyer;
+//class midiIODestroyer;
 
 class midiIO: public QThread
 {
@@ -38,39 +38,46 @@ class midiIO: public QThread
 
 public:
     midiIO();
-    static midiIO* Instance();
-    void sendSysxMsg(QString sysxOutMsg, int midiOutport, int midiInPort);
-    void sendMidi(QString midiMsg, int midiOutport);
-    void callbackMsg(QString rxData);
+    ~midiIO();
+    //static midiIO* Instance();
+    void sendSysx(QString sysxOutMsg);
+    void sendMidiMsg(QString sysxOutMsg);
     QList<QString> getMidiOutDevices();
     QList<QString> getMidiInDevices();
     static QString sysxBuffer;
 
 protected :
-    friend class midiIODestroyer;
-    virtual ~midiIO() { }
+    //friend class midiIODestroyer;
+    //virtual ~midiIO() { }
 
 signals:
     void errorSignal(QString windowTitle, QString errorMsg);
     void replyMsg(QString sysxInMsg);
     void midiFinished();
-    void started();
     void setStatusSymbol(int value);
     void setStatusProgress(int value);
     void setStatusMessage(QString message);
     void setStatusdBugMessage(QString dBug);
+    void errorEvent();
+    void midiData(QString message);
+    void timerSignal(bool tmr);
+
+public slots:
+    void sendSysxMsg(QString sysxOutMsg);
+    void sendMidi(QString midiMsg);
+    void getData();
+    void timerOp(bool tmr);
+    void closePorts();
+    void timerOn();
 
 private:
-    static midiIO* _instance;
-    static midiIODestroyer _destroyer;
+    void getMsg();
     void queryMidiInDevices();
     void queryMidiOutDevices();
-    void sendSyxMsg(QString sysxOutMsg, int midiOutport);
-    void sendMidiMsg(QString sysxOutMsg, int midiOutport);
     QList<QString> midiOutDevices;
     QList<QString> midiInDevices;
     void run();
-    void receiveMsg(int midiInPort);
+    void receiveMsg();
     static QString msgType;
     static bool dataReceive;
     static int bytesTotal;
@@ -86,6 +93,9 @@ private:
     QString hex;
     bool midi;
     int count;
+    void setPorts();
+    QTimer* timer;
+    QTimer* delay;
 };
 
 #endif // MIDIIO_H

@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -31,8 +31,12 @@
 #include "SysxIO.h"
 
 
-bulkEditDialog::bulkEditDialog(int partStart, int partLength, QString partHex1, QString partHex3)
+bulkEditDialog::bulkEditDialog(QList<int> partStart, QList<int> partLength, QList<QString> partHex1, QList<QString> partHex3)
 { 
+    Preferences *preferences = Preferences::Instance();
+    bool ok;
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+
     this->partialStart = partStart;
     this->partialLength = partLength;
     this->hex1 = partHex1;
@@ -40,14 +44,16 @@ bulkEditDialog::bulkEditDialog(int partStart, int partLength, QString partHex1, 
     failed = true;
     QLabel *startListLabel = new QLabel(tr("Starting from"));
     this->startPatchCombo = new QComboBox(this);
+    this->startPatchCombo->setObjectName("smallcombo");
     QLabel *finishListLabel = new QLabel(tr("Finishing at"));
     this->finishPatchCombo = new QComboBox(this);
+    this->finishPatchCombo->setObjectName("smallcombo");
 
     QVBoxLayout *comboBoxLayout = new QVBoxLayout;
     comboBoxLayout->addWidget(startListLabel);
     comboBoxLayout->addWidget(startPatchCombo);
     comboBoxLayout->addStretch(1);
-    comboBoxLayout->addSpacing(12);
+    comboBoxLayout->addSpacing(12*ratio);
     comboBoxLayout->addWidget(finishListLabel);
     comboBoxLayout->addWidget(finishPatchCombo);
 
@@ -61,11 +67,11 @@ bulkEditDialog::bulkEditDialog(int partStart, int partLength, QString partHex1, 
     this->completedButton = new QPushButton(this);
     this->completedButton->setText(tr("DATA TRANSFER COMPLETED"));
     this->completedButton->hide();
-    connect(completedButton, SIGNAL(clicked()), this, SLOT(close()));
+    connect(completedButton, SIGNAL(clicked()), this, SLOT(pageClose()));
 
     this->cancelButton = new QPushButton(this);
     this->cancelButton->setText(tr("Cancel"));
-    connect(cancelButton, SIGNAL(clicked()), this, SLOT(close()));
+    connect(cancelButton, SIGNAL(clicked()), this, SLOT(pageClose()));
 
     this->progressLabel = new QLabel(this);
     this->progressLabel->setText(tr("WARNING!!: Existing Patch data will be over-written"));
@@ -78,12 +84,12 @@ bulkEditDialog::bulkEditDialog(int partStart, int partLength, QString partHex1, 
     this->progressBar->setValue(0);
 
     QHBoxLayout *buttonsLayout = new QHBoxLayout;
-    buttonsLayout->addSpacing(40);
+    buttonsLayout->addSpacing(40*ratio);
     buttonsLayout->addWidget(startButton);
     buttonsLayout->addStretch(1);
-    buttonsLayout->addSpacing(20);
+    buttonsLayout->addSpacing(20*ratio);
     buttonsLayout->addWidget(cancelButton);
-    buttonsLayout->addSpacing(40);
+    buttonsLayout->addSpacing(40*ratio);
 
     QHBoxLayout *progressBarLayout = new QHBoxLayout;
     progressBarLayout->addWidget(progressBar);
@@ -91,18 +97,18 @@ bulkEditDialog::bulkEditDialog(int partStart, int partLength, QString partHex1, 
     QVBoxLayout *mainLayout = new QVBoxLayout;
     mainLayout->addWidget(patchListGroup, Qt::AlignCenter);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addLayout(buttonsLayout, Qt::AlignCenter);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addWidget(progressLabel, Qt::AlignCenter);
 
     mainLayout->addWidget(bytesLabel, Qt::AlignCenter);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addWidget(completedButton);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addLayout(progressBarLayout, Qt::AlignCenter);
     setLayout(mainLayout);
 
@@ -114,8 +120,6 @@ bulkEditDialog::bulkEditDialog(int partStart, int partLength, QString partHex1, 
     QObject::connect(this, SIGNAL(setStatusMessage(QString)), sysxIO, SIGNAL(setStatusMessage(QString)));
     QObject::connect(this, SIGNAL(setdeBugStatusMessage(QString)), sysxIO, SIGNAL(setStatusdBugMessage(QString)));
 
-    Preferences *preferences = Preferences::Instance();
-    bool ok;
     this->start = (preferences->getPreferences("Midi", "BulkStart", "patch").toInt(&ok, 10))-1;
     this->finish = (preferences->getPreferences("Midi", "BulkFinish", "patch").toInt(&ok, 10))-1;
     int p = 1;
@@ -126,18 +130,17 @@ bulkEditDialog::bulkEditDialog(int partStart, int partLength, QString partHex1, 
         text.prepend("U");
         text.append(":");
         text.append(QString::number(p, 10).toUpper());
+        text.append("  " + sysxIO->namesList[b]);
         p++;
         if (p>3) {p=1;};
         patchList.append(text);
     };
     this->startPatchCombo->addItems(patchList);            // add patch names to the combobox lists.
-    this->finishPatchCombo->addItems(patchList);
+    this->startPatchCombo->view()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     this->startPatchCombo->setCurrentIndex(this->start);
+    this->finishPatchCombo->addItems(patchList);
+    this->finishPatchCombo->view()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     this->finishPatchCombo->setCurrentIndex(this->finish);
-
-    failed = false;
-    if (failed == true)
-    { this->startButton->hide(); };
 
     QObject::connect(startPatchCombo, SIGNAL(currentIndexChanged(int)), this, SLOT(comboValueChanged(int)));
     QObject::connect(finishPatchCombo, SIGNAL(currentIndexChanged(int)), this, SLOT(comboValueChanged(int)));
@@ -147,10 +150,12 @@ bulkEditDialog::bulkEditDialog(int partStart, int partLength, QString partHex1, 
 
 bulkEditDialog::~bulkEditDialog()
 {
+
 }
 
 void bulkEditDialog::comboValueChanged(int value)
 {
+    Q_UNUSED(value);
     Preferences *preferences = Preferences::Instance();
     this->start = this->startPatchCombo->currentIndex();
     this->finish = this->finishPatchCombo->currentIndex();
@@ -172,7 +177,6 @@ void bulkEditDialog::comboValueChanged(int value)
 void bulkEditDialog::sendData() 
 {	 
     startButton->hide();
-    //cancelButton->hide();
     progress = 0;
     patch = 1;
     range = (297)/((finish-start)+1);
@@ -195,11 +199,11 @@ void bulkEditDialog::sendPatch(QString data)
 
 void bulkEditDialog::sendSequence(QString value)
 { 
+    Q_UNUSED(value);
     SysxIO *sysxIO = SysxIO::Instance();
     QObject::disconnect(sysxIO, SIGNAL(sysxReply(QString)), this, SLOT(sendSequence(QString)));
     sysxIO->setDeviceReady(true); // Free the device after finishing interaction.
     /************* Replace the default address with the correct write address *****/
-    QString q;
     QString address;
     QString msg = partialData;
     QString v;
@@ -216,9 +220,9 @@ void bulkEditDialog::sendSequence(QString value)
     };
     replyMsg.append(msg);
     /************ Replace the checksum *********/
-    QString reBuild = "";       // Add correct checksum to patch strings
-    QString sysxEOF = "";
-    QString hex = "";
+    QString reBuild;       // Add correct checksum to patch strings
+    QString sysxEOF;
+    QString hex;
     int msgLength = replyMsg.length()/2;
     for(int i=0;i<msgLength*2;++i)
     {
@@ -251,18 +255,20 @@ void bulkEditDialog::sendSequence(QString value)
     {
         QString patchNumber;
         QString patchText = "'" + this->patchName + tr("' effect data pasted");
-        int bf = (finish-start);
-        if(steps>(bf-1))
+        int bf = (finish-start)-1;
+        if(steps>bf)
         {
             this->completedButton->show();
             this->progressLabel->setText(tr("Bulk data transfer completed!!"));
-            this->progress=297;
-        } else {
-        patchNumber = QString::number((bank/patchPerBank)+1, 10).toUpper();
-        patchNumber.prepend(tr( "User Patch U" ));
-        patchNumber.append("-");
-        patchNumber.append( QString::number(patch, 10).toUpper() );
-        patchNumber.append("     ");
+            this->progress = 297;
+        }
+        else
+        {
+            patchNumber = QString::number((bank/patchPerBank)+1, 10).toUpper();
+            patchNumber.prepend(tr( "User Patch U" ));
+            patchNumber.append("-");
+            patchNumber.append( QString::number(patch, 10).toUpper() );
+            patchNumber.append("     ");
         };
         patchNumber.append(patchText);
         patchText=patchNumber;
@@ -278,12 +284,14 @@ void bulkEditDialog::sendSequence(QString value)
         ++patchRange;
         if(patch>patchPerBank) {patch=1; bank=bank+patchPerBank;};	  // increment patch.
         sendPatch(msg);                                 //request the next patch.
-        setStatusMessage(tr("Sending Data"));
-    } else {
+        emit setStatusMessage(tr("Sending Data"));
+    }
+    else
+    {
         QObject::disconnect(sysxIO, SIGNAL(sysxReply(QString)), this, SLOT(sendSequence(QString)));
         sysxIO->setDeviceReady(true); // Free the device after finishing interaction.
-        setStatusMessage(tr("Ready"));
-        close();
+        emit setStatusMessage(tr("Ready"));
+        pageClose();
     };
 }
 
@@ -304,12 +312,17 @@ void bulkEditDialog::prepareData()
             sysxMsg.append(hex);
         };
     };
-    if( partialStart>0 && partialLength>0)
+    if(!partialStart.isEmpty() && !partialLength.isEmpty())
     {
         this->patchName = sysxIO->getCurrentPatchName();
-        QString temp = sysxMsg.mid(this->partialStart, this->partialLength);
-        this->partialData = "F04110000053122000" + this->hex1 + this->hex3 + temp + "00F7";
-    } else {
+        for(int z=0; z<this->partialStart.count(); z++)
+        {
+            QString temp = sysxMsg.mid(this->partialStart[0], this->partialLength[0]);
+            this->partialData.append(QString("F04110000053122000" + this->hex1[0] + this->hex3[0] + temp + "00F7"));
+        };
+    }
+    else
+    {
         QApplication::beep();
         QString size = QString::number(sysxMsg.size()/2, 10);
         sysxIO->emitStatusdBugMessage(tr("in-consistant patch data detected ") + size + tr("bytes: re-save or re-load file to correct"));
@@ -324,14 +337,18 @@ void bulkEditDialog::bulkStatusProgress(int value)
     this->progressBar->setValue(value);
 }
 
-void bulkEditDialog::close()
+void bulkEditDialog::pageClose()
 {
+    this->partialData.clear();
+    this->partialStart.clear();
+    this->partialLength.clear();
+    this->hex1.clear();
+    this->hex3.clear();
     steps = 300;
     SysxIO *sysxIO = SysxIO::Instance();
-    QObject::disconnect(sysxIO, SIGNAL(sysxReply(QString)), this, SLOT(sendSequence(QString)));
     sysxIO->setDeviceReady(true); // Free the device after finishing interaction.
-    setStatusMessage(tr("Ready"));
-    this->deleteLater();
+    emit setStatusMessage(tr("Ready"));
+    QTimer::singleShot(3000, this, SLOT(deleteLater()));
 }
 
 

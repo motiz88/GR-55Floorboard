@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55B FloorBoard".
@@ -33,13 +33,14 @@ customTargetListMenu::customTargetListMenu(QWidget *parent,
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-
-    QFont Sfont( "Arial", 9*ratio, QFont::Bold);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok)*1.5;
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+    QFont Sfont( "Arial", 9*fratio, QFont::Normal);
 
     this->controlListComboBox = new customComboBox(this);
     this->controlListComboBox->setObjectName("smallcombo");
     this->controlListComboBox->setFont(Sfont);
+    this->controlListComboBox->view()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     this->hex1 = hex1;
     this->hex2 = hex2;
     this->hex3 = hex3;
@@ -75,25 +76,25 @@ customTargetListMenu::customTargetListMenu(QWidget *parent,
     else if(direction == "bottom")
     {
         QVBoxLayout *mainLayout = new QVBoxLayout;
-        mainLayout->setMargin(0);
+        mainLayout->setContentsMargins(0,0,0,0);
         mainLayout->setSpacing(0);
         mainLayout->addStretch(0);
         mainLayout->addWidget(this->controlListComboBox, 0, Qt::AlignCenter);
 
         this->setLayout(mainLayout);
-        this->setFixedHeight(15*ratio);
+        this->setFixedHeight(16*ratio);
 
     }
     else
     {
         QVBoxLayout *mainLayout = new QVBoxLayout;
-        mainLayout->setMargin(0);
+        mainLayout->setContentsMargins(0,0,0,0);
         mainLayout->setSpacing(0);
         mainLayout->addStretch(0);
         mainLayout->addWidget(this->controlListComboBox, 0, Qt::AlignCenter);
 
         this->setLayout(mainLayout);
-        this->setFixedHeight(15*ratio);
+        this->setFixedHeight(16*ratio);
 
     };
 
@@ -111,11 +112,7 @@ void customTargetListMenu::setComboBox()
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-
-    this->hex1 = hex1;
-    this->hex2 = hex2;
-    this->hex3 = hex3;
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     SysxIO *sysxIO = SysxIO::Instance();
     QString mode_hex = "00";
@@ -191,8 +188,8 @@ void customTargetListMenu::setComboBox()
     };
 
     itemTotal = itemTotal + itemcount;
-    this->controlListComboBox->setFixedWidth(300*ratio);
-    this->controlListComboBox->setFixedHeight(15*ratio);
+    this->controlListComboBox->setFixedWidth(350*ratio);
+    this->controlListComboBox->setFixedHeight(18*ratio*1.5);
     this->controlListComboBox->setEditable(false);
     this->controlListComboBox->setFrame(false);
     this->controlListComboBox->setMaxVisibleItems(itemTotal);
@@ -229,14 +226,14 @@ void customTargetListMenu::valueChanged(int index)
     QString lsb_c = valueHex.at(2);
     lsb_c.prepend("0");
     valueString.append(lsb_c);
-    if(this->hex3=="7F")
+   /* if(this->hex3=="7F")
     {
         sysxIO->setFileSource(this->area, this->hex1, this->hex2, this->hex3, lsb_a);
         QList<QString> byte; byte.append(lsb_b); byte.append(lsb_c);
         sysxIO->setFileSource(this->area, "02", "00", "00", byte);
-    }else{
+    }else{*/
         sysxIO->setFileSource(this->area, this->hex1, this->hex2, this->hex3, valueString);
-    };
+   // };
 
     bool ok;
     QString hex3_msb = QString::number((hex3.toInt(&ok, 16) + 1), 16).toUpper();                // go forward 1 to select target MSB address

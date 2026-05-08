@@ -1,41 +1,44 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Preferences of the GR-55 FloorBoard application. -->
-<Preferences>
+<Preferences xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="file:///C:/Qt/grfloorboard_ble/preferences.xsd">
 	<General>
-		<Application version="20170409"/>
+		<Application version="20260508"/>
 		<Donate url=""/>
 		<Files dir=""/>
 		<Help url="http:GR-55-Help-HTML/GR-55_HTML_Help.html"/>
 		<Language code="en"/>
-		<Manual url="http://www.roland.com/products/en/_support/om.cfm?PRODUCT=GR-55"/>
-		<Upload url="http://www.vguitarforums.com/smf/index.php"/>
-		<Webpage url="http://sourceforge.net/projects/grfloorboard/"/>
+		<Manual url="https://www.roland.com/global/support/by_product/gr-55/owners_manuals/"/>
+		<Upload url="https://www.vguitarforums.com/smf/index.php"/>
+		<Webpage url="https://sourceforge.net/projects/grfloorboard/"/>
 	</General>
 	<Language>
 		<Locale select="0"/>
 	</Language>
 	<Midi>
+		<Bluetooth device="bt"/>
 		<BulkFinish patch="297"/>
 		<BulkStart patch="1"/>
 		<DBug bool="false"/>
-    <Device bool="true"/>
+		<Device bool="true"/>
 		<Delay set="20"/>
-		<MidiIn device="0"/>
-		<MidiOut device="0"/>
+		<MidiIn device="0" name="GR-55"/>
+		<MidiOut device="0" name="GR-55"/>
+		<Source device="0"/>
 		<TxCh set="1"/>
 	</Midi>
 	<Scheme>
 		<Colour select="0"/>
-		<Style select="1"/>
+		<Style select="0"/>
 	</Scheme>
 	<Window>
-		<Collapsed width="1235" defaultwidth="1235" bool="true"/>
-		<Position x="-8" y="14"/>
-		<Scale ratio="1.0"/>
+		<Collapsed width="1250" defaultwidth="1250" bool="true"/>
+		<Position x="1" y="1"/>
+		<Scale ratio="1.3"/>
+		<Font ratio="1.3"/>
 		<Restore sidepanel="true" window="true"/>
 		<Single bool="true"/>
-		<Size height="690" width="1235" minwidth="1014" minheight="690"/>
+		<Size height="690" width="1250" minwidth="1050" minheight="690"/>
 		<Splash bool="true"/>
-		<AutoScale bool="false"/>
+		<AutoScale bool="true"/>
 	</Window>
 </Preferences>

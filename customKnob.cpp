@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -28,9 +28,14 @@
 
 customKnob::customKnob(QWidget *parent, QString hex1, QString hex2, QString hex3, QString background, QString direction) : QWidget(parent)
 {
+    double multiplier = 1;
+    if(background.contains("ratio1.25")){multiplier = 1.25;};
+    if(background.contains("ratio1.5")){multiplier = 1.5;};
+    if(background.contains("ratio1.75")){multiplier = 1.75;};
+    if(background.contains("ratio2")){multiplier = 2;};
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok)*multiplier;
 
     this->hex1 = hex1;
     this->hex2 = hex2;
@@ -41,37 +46,41 @@ customKnob::customKnob(QWidget *parent, QString hex1, QString hex2, QString hex3
     int range = midiTable->getRange(this->area, hex1, hex2, hex3);
     int rangeMin = midiTable->getRangeMinimum(this->area, hex1, hex2, hex3);
 
-    QPoint bgPos = QPoint((5*ratio)-(6*ratio), (4*ratio)-(7*ratio)); // Correction needed y-3.
-    QPoint knobPos = QPoint(5*ratio, 4*ratio); // Correction needed y+1 x-1.
+    QPoint bgPos = QPoint((-1*ratio), (-3*ratio)); // Correction needed y-3.
+    QPoint knobPos = QPoint(6*ratio, 5*ratio); // Correction needed y+1 x-1.
 
     QLabel *newBackGround = new QLabel(this);
-    if (background == "normal" || background == "System")
+    if (background.contains("normal") || background.contains("System"))
     {
-        newBackGround->setPixmap(QPixmap(":/images/knobbgn.png").scaled(49*ratio,50*ratio));
+        newBackGround->setPixmap(QPixmap(":/images/knobbgn.png").scaled(50*ratio,50*ratio, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     }
-    else if (background == "turbo")
+    else if (background.contains("turbo"))
     {
-        newBackGround->setPixmap(QPixmap(":/images/knobbgt.png").scaled(49*ratio,50*ratio));
+        newBackGround->setPixmap(QPixmap(":/images/knobbgt.png").scaled(50*ratio,50*ratio, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     }
-    else if (background == "slider")
+    else if (background.contains("slider"))
     {
-        newBackGround->setPixmap(QPixmap(":/images/slider_knobbg.png").scaled(49*ratio,50*ratio));
+        newBackGround->setPixmap(QPixmap(":/images/slider_knobbg.png").scaled(50*ratio,50*ratio, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     }
     else
     {
-        newBackGround->setPixmap(QPixmap(":/images/knobbg.png").scaled(49*ratio,50*ratio));
+        newBackGround->setPixmap(QPixmap(":/images/knobbgn.png").scaled(50*ratio,50*ratio, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     };
     newBackGround->move(bgPos);
     QString imagePath_slider(":/images/slider_knob.png");
     QString imagePath_knob(":/images/knob.png");
 
-    unsigned int imageRange = 100;
-    if (background == "slider") {
-        this->knob = new customDial(0, rangeMin, range, 1, 10, knobPos, this, hex1, hex2, hex3, imagePath_slider, imageRange); }
+    uint imageRange = 100;
+    if (background == "slider") 
+    {
+        this->knob = new customDial(0, rangeMin, range, 1, 10, knobPos, this, hex1, hex2, hex3, imagePath_slider, imageRange);
+    }
     else
-        {this->knob = new customDial(0, rangeMin, range, 1, 10, knobPos, this, hex1, hex2, hex3, imagePath_knob, imageRange); };
+    {
+        this->knob = new customDial(0, rangeMin, range, 1, 10, knobPos, this, hex1, hex2, hex3, imagePath_knob, imageRange, multiplier);
+    };
 
-    this->setFixedSize(newBackGround->pixmap()->size() - QSize(0, 4)); // Correction needed h-4 - space between knob and bottom label.
+    this->setFixedSize(newBackGround->pixmap(Qt::ReturnByValue).size());
 
     QObject::connect(this, SIGNAL( updateSignal() ),
                      this->parent(), SIGNAL( updateSignal() ));
@@ -82,14 +91,7 @@ customKnob::customKnob(QWidget *parent, QString hex1, QString hex2, QString hex3
 
 void customKnob::paintEvent(QPaintEvent *)
 {
-    /*DRAWS RED BACKGROUND FOR DEBUGGING PURPOSE */
-    /*QPixmap image(":images/dragbar.png");
 
-    QRectF target(0.0, 0.0, this->width(), this->height());
-    QRectF source(0.0, 0.0, this->width(), this->height());
-
-    QPainter painter(this);
-    painter.drawPixmap(target, image, source); */
 }
 
 void customKnob::setValue(int value)
@@ -107,7 +109,7 @@ void customKnob::valueChanged(int value, QString hex1, QString hex2, QString hex
     SysxIO *sysxIO = SysxIO::Instance(); bool ok;
     if(midiTable->isData(this->area, hex1, hex2, hex3))
     {
-        int maxRange = QString("7F").toInt(&ok, 16) + 1;
+        int maxRange = 128;
         int value = valueHex.toInt(&ok, 16);
         int dif = value/maxRange;
         QString valueHex1 = QString::number(dif, 16).toUpper();
@@ -119,12 +121,16 @@ void customKnob::valueChanged(int value, QString hex1, QString hex2, QString hex
     }
     else
     {
-
         sysxIO->setFileSource(this->area, hex1, hex2, hex3, valueHex);
     };
 
     QString valueStr = midiTable->getValue(this->area, hex1, hex2, hex3, valueHex);
-
     emit updateDisplay(valueStr);
+    Midi items = midiTable->getMidiMap(area, hex1, hex2, hex3);
+    value = sysxIO->getSourceValue(area, hex1, hex2, hex3);
+    valueHex = QString::number(value, 16).toUpper();
+    if(valueHex.length() < 2) valueHex.prepend("0");
+    valueStr = midiTable->getValue(area, hex1, hex2, hex3, valueHex);
+ //   emit sysxIO->setValueDisplay(items.desc, items.customdesc, valueStr);
     emit updateSignal();
 }

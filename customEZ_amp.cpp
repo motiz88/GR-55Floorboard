@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GT-100B Fx FloorBoard".
@@ -31,6 +31,7 @@
 
 customEZ_amp::customEZ_amp (QWidget *parent)
 {
+    Q_UNUSED(parent);
     QFrame::setFrameShape(QFrame::Panel);
     QFrame::setFrameShadow(QFrame::Sunken);
 }
@@ -75,13 +76,14 @@ void customEZ_amp::paintEvent ( QPaintEvent *pPaintEvent )
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QPixmap image = QPixmap(":images/EZ_Tone.png");
     QRectF target(0.0, 0.0, image.width()*ratio, image.height()*ratio);
     QRectF source(0.0, 0.0, image.width(), image.height());
 
     QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawPixmap(target, image, source);
 
     int h   =     height();
@@ -173,9 +175,10 @@ void customEZ_amp::mouseReleaseEvent ( QMouseEvent *pMouseEvent )
 // Draw rectangular point.
 QRect customEZ_amp::nodeRect ( int iNode ) const
 {
+    Q_UNUSED(iNode);
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     const QPoint& pos = poly.at(8);
     return QRect(pos.x() - 8*ratio, pos.y() - 8*ratio, 16*ratio, 16*ratio);

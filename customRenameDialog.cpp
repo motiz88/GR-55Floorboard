@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -36,10 +36,10 @@ customRenameDialog::customRenameDialog(QWidget *parent, QString hex1, QString he
     SysxIO *sysxIO = SysxIO::Instance();
     int dialogLength;
     QString dialogText;
-    QRegExp ra( QString::fromUtf8( "[\x20-\x7F\xe2\x86\x92\xe2\x86\x90]{1,128}" ) );
-    QRegExp rb( QString::fromUtf8( "[\x20-\x7F\xe2\x86\x92\xe2\x86\x90]{1,32}" ) );
-    QRegExp rc( QString::fromUtf8( "[\x20-\x7F\xe2\x86\x92\xe2\x86\x90]{1,8}" ) );
-    QRegExp rx;
+    QRegularExpression ra( QString::fromUtf8( "[\x20-\x7F\xe2\x86\x92\xe2\x86\x90]{1,128}" ) );
+    QRegularExpression rb( QString::fromUtf8( "[\x20-\x7F\xe2\x86\x92\xe2\x86\x90]{1,32}" ) );
+    QRegularExpression rc( QString::fromUtf8( "[\x20-\x7F\xe2\x86\x92\xe2\x86\x90]{1,8}" ) );
+    QRegularExpression rx;
     if (this->length == "80")
     {
         rx = ra;
@@ -57,7 +57,7 @@ customRenameDialog::customRenameDialog(QWidget *parent, QString hex1, QString he
         dialogLength = 150;
         dialogText = tr("Rename Category");
     };
-    QValidator *validator = new QRegExpValidator(rx, this);
+    QValidator *validator = new QRegularExpressionValidator(rx, this);
 
     nameLabel = new QLabel(tr("Name:"));
     bool ok;
@@ -69,7 +69,13 @@ customRenameDialog::customRenameDialog(QWidget *parent, QString hex1, QString he
     for(int i = x;i<l;i++ )
     {
         QString hexStr = nameArray.at(i);
-        name.append( (char)(hexStr.toInt(&ok, 16)) );
+        int ascii = hexStr.toInt(&ok, 16);
+        if(ascii<32)
+        {
+            ascii = 32;
+            sysxIO->emitStatusdBugMessage("corrupted data found in name characters");
+        };
+        name.append(char(ascii));
     };
     QString Name = name.trimmed();
 

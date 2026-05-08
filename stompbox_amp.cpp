@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -47,36 +47,36 @@ void stompbox_amp::updateSignal()
 
 void stompbox_amp::setEditPages()
 {
-    editDetails()->page()->newGroupBox("Effect");
+    editDetails()->page()->newGroupBox("Effect_tolex");
     editDetails()->page()->addSwitch(0, 0, 1, 1, "07", "00", "00");   // off/on effect
     editDetails()->page()->addGroupBox(0, 0, 2, 1);
 
-    editDetails()->page()->newGroupBox(tr("PreAmp"));
+    editDetails()->page()->newGroupBox(tr("PreAmp_tolex"));
+    editDetails()->page()->addComboBox(0, 0, 1, 1, "07", "00", "04", "bottom", Qt::AlignLeft); //gain sw
     editDetails()->page()->newStackControl(0);
-    editDetails()->page()->addComboBox(0, 0, 1, 1, "07", "00", "01", "large");        //pre type
-    editDetails()->page()->addStackControl();
-    editDetails()->page()->addComboBox(0, 1, 1, 1, "07", "00", "04", "bottom", Qt::AlignLeft); //gain sw
-    editDetails()->page()->addKnob(0, 2, 1, 1, "07", "00", "02", "turbo");   // gain
-    editDetails()->page()->addKnob(0, 3, 1, 1, "07", "00", "07");            //bass
-    editDetails()->page()->addKnob(0, 4, 1, 1, "07", "00", "08");            // mid
-    editDetails()->page()->addKnob(0, 5, 1, 1, "07", "00", "09");            // treble
-    editDetails()->page()->addKnob(0, 6, 1, 1, "07", "00", "0A");            // presence
-    editDetails()->page()->addKnob(0, 7, 1, 1, "07", "00", "03");            // effect level
-    editDetails()->page()->insertStackField(0, 0, 8, 1, 1);                 // bright button
-    editDetails()->page()->addGroupBox(0, 1, 1, 1);
+    editDetails()->page()->addComboBox(0, 1, 1, 4, "07", "00", "01", "large");                 //pre type
+    editDetails()->page()->addStackControl();   
+    editDetails()->page()->addKnob(1, 0, 1, 1, "07", "00", "02", "ratio1.75_turbo");           // gain
+    editDetails()->page()->addKnob(1, 1, 1, 1, "07", "00", "07", "ratio1.5");                  //bass
+    editDetails()->page()->addKnob(1, 2, 1, 1, "07", "00", "08", "ratio1.5");                  // mid
+    editDetails()->page()->addKnob(1, 3, 1, 1, "07", "00", "09", "ratio1.5");                  // treble
+    editDetails()->page()->addKnob(1, 4, 1, 1, "07", "00", "0A", "ratio1.5");                  // presence
+    editDetails()->page()->addKnob(1, 5, 1, 1, "07", "00", "03", "ratio1.75");                 // effect level
+    editDetails()->page()->insertStackField(0, 0, 5, 1, 1);                                    // bright button
+    editDetails()->page()->addGroupBox(0, 1, 2, 1);
 
 
-    editDetails()->page()->newGroupBox(tr("Speaker"));
-    editDetails()->page()->addComboBox(0, 0, 1, 1, "07", "00", "0C", "large");       //spkr type
-    editDetails()->page()->addComboBox(0, 1, 1, 1, "07", "00", "0D", "bottom", Qt::AlignRight); //mic type
-    editDetails()->page()->addComboBox(0, 2, 1, 1, "07", "00", "0E");       //mic distance
-    editDetails()->page()->addKnob(0, 3, 1, 1, "07", "00", "0F");           //mic position
-    editDetails()->page()->addKnob(0, 4, 1, 1, "07", "00", "10");           // mic level
-    editDetails()->page()->addGroupBox(1, 1, 1, 1);
+    editDetails()->page()->newGroupBox(tr("Speaker_spkrgrill"));
+    editDetails()->page()->addComboBox(0, 0, 1, 1, "07", "00", "0C", "large");                  //spkr type
+    editDetails()->page()->addComboBox(0, 1, 1, 1, "07", "00", "0E", "ratio1.5");               //mic distance
+    editDetails()->page()->addComboBox(0, 2, 1, 1, "07", "00", "0D", "bottom", Qt::AlignRight); //mic type
+    editDetails()->page()->addKnob(0, 3, 1, 1, "07", "00", "0F", "ratio1.5");                   //mic position
+    editDetails()->page()->addKnob(0, 4, 1, 1, "07", "00", "10", "ratio1.5");                   // mic level
+    editDetails()->page()->addGroupBox(2, 0, 1, 3);
 
-    editDetails()->page()->newGroupBox(tr("Solo"));
+    editDetails()->page()->newGroupBox(tr("Solo_tolex"));
     editDetails()->page()->addSwitch(0, 0, 1, 1, "07", "00", "05", "middle", Qt::AlignLeft | Qt::AlignTop);  //solo sw
-    editDetails()->page()->addKnob(1, 0, 1, 1, "07", "00", "06");           // solo level
+    editDetails()->page()->addKnob(1, 0, 1, 1, "07", "00", "06", "ratio1.5");                                // solo level
     editDetails()->page()->addGroupBox(0, 2, 2, 1);
 
 
@@ -218,8 +218,6 @@ void stompbox_amp::setEditPages()
 
     editDetails()->page()->newStackField(0); // Bass HiGain
     editDetails()->page()->addStackField();
-
-
 
     editDetails()->addPage();
 }

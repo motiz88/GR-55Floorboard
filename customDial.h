@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -43,7 +43,8 @@ public:
 		QString hex2 = "void",
 		QString hex3 = "void",
 		QString imagePath = ":/images/stompknob.png",
-		unsigned int imageRange = 62);
+		uint imageRange = 100,
+        double ratio = 1);
 	void setValue(int value);
 
 signals:
@@ -71,16 +72,14 @@ private:
 	double page;
 	QString imagePath;
 	QSize dialSize;
-	unsigned int imageRange;
+	uint imageRange;
 	QPoint dialPos; 
-
 	signed int xOffset;
 	double _lastValue;
 	QPoint _startpos;
-	QPoint _lastpos;
-
-	
+	QPoint _lastpos;	
 	double m_value;
+    double ratio;
 };
 
 #endif // CUSTOMDIAL_H

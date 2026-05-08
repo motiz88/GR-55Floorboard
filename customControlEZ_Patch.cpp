@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GT-100 Fx FloorBoard".
@@ -40,9 +40,10 @@ customControlEZ_Patch::customControlEZ_Patch(QWidget *parent,
                                              QString direction)
     : QWidget(parent)
 {
+    Q_UNUSED(direction);
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->label = new customControlLabel(this);
     this->hex1 = hex1;
@@ -67,14 +68,14 @@ customControlEZ_Patch::customControlEZ_Patch(QWidget *parent,
     this->label->setAlignment(Qt::AlignCenter);
 
     QVBoxLayout *comboLayout = new QVBoxLayout;
-    comboLayout->setMargin(0);
+    comboLayout->setContentsMargins(0,0,0,0);
     comboLayout->setSpacing(5*ratio);
     comboLayout->addWidget(this->tone_comboBox, 0, Qt::AlignCenter);
     comboLayout->addWidget(this->variation_comboBox, 0, Qt::AlignCenter);
     comboLayout->addStretch(0);
 
     QVBoxLayout *mainLayout = new QVBoxLayout;
-    mainLayout->setMargin(0);
+    mainLayout->setContentsMargins(0,0,0,0);
     mainLayout->setSpacing(5*ratio);
     mainLayout->addWidget(this->label, 0, Qt::AlignCenter);
     mainLayout->addWidget(this->switchbutton, 0, Qt::AlignCenter);
@@ -124,7 +125,7 @@ void customControlEZ_Patch::mouseReleaseEvent ( QMouseEvent *pMouseEvent )
 
 void customControlEZ_Patch::valueChanged(int value)
 {
-
+    Q_UNUSED(value);
 }
 
 void customControlEZ_Patch::tone_select(int value)
@@ -139,7 +140,7 @@ void customControlEZ_Patch::tone_select(int value)
         for(int l = 12; l<28; ++l)
         {
             int pos = this->patch_range + (x*1333);
-            unsigned char r = (char)EZ_Patches[l+pos];
+            char r = (char)EZ_Patches[l+pos];
             list.append(r);
         };
         patch_list.append(list);        //added new patches to list and remove old list

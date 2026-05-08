@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -24,7 +24,7 @@
 #include "editPage.h"
 #include <QLabel>
 #include <QTimer>
-#include "customSwitch.h"
+//#include "customSwitch.h"
 #include "customControlParaEQ.h"
 #include "customControlEZ_amp.h"
 #include "customControlEZ_Patch.h"
@@ -40,13 +40,18 @@
 #include "customRenameWidget.h"
 #include "Preferences.h"
 
+
 editPage::editPage(QWidget *parent)
     : QWidget(parent)
 {
+    Preferences *preferences = Preferences::Instance();
+    bool ok;
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+
     this->layout = new QGridLayout;
     //this->layout->setAlignment(Qt::AlignCenter);
-    this->layout->setMargin(5);
-    this->layout->setSpacing(5);
+    this->layout->setContentsMargins(3*ratio, 3*ratio, 3*ratio, 3*ratio);
+    this->layout->setSpacing(3*ratio);
     this->layout->setRowStretch(0, 0);
     this->layout->setRowStretch(1, 1);
     this->layout->setRowStretch(2, 2);
@@ -69,14 +74,7 @@ editPage::editPage(QWidget *parent)
 
 void editPage::paintEvent(QPaintEvent *)
 {
-    /*DRAWS RED BACKGROUND FOR DEBUGGING PURPOSE */
-    /*QPixmap image(":images/dragbar.png");
 
-    QRectF target(0.0, 0.0, this->width(), this->height());
-    QRectF source(0.0, 0.0, this->width(), this->height());
-
-    QPainter painter(this);
-    painter.drawPixmap(target, image, source);*/
 }
 
 void editPage::addEZ_amp(int row, int column, int rowSpan, int columnSpan,
@@ -142,22 +140,21 @@ void editPage::addParaEQ(int row, int column, int rowSpan, int columnSpan,
 }
 
 void editPage::addSystemOverride(int row, int column, int rowSpan, int columnSpan,
-                                           QString hex1, QString hex2, QString hex3,
-                                           QString index)
+                                 QString hex0, QString hex1, QString hex2, QString hex3, QString index, QString type)
 {
-        customSystemOverride *SystemOverride = new customSystemOverride(this, hex1, hex2, hex3, index, rowSpan, columnSpan);
-        if(this->groupBoxMode)
-        {
-                this->groupBoxLayout->addWidget(SystemOverride, row, column, rowSpan, columnSpan);
-        }
-        else if(this->stackFieldMode)
-        {
-                this->stackField->addWidget(SystemOverride, row, column, rowSpan, columnSpan);
-        }
-        else
-        {
-                this->layout->addWidget(SystemOverride, row, column, rowSpan, columnSpan);
-        };
+    customSystemOverride *SystemOverride = new customSystemOverride(this, hex0, hex1, hex2, hex3, index, type, rowSpan, columnSpan);
+    if(this->groupBoxMode)
+    {
+        this->groupBoxLayout->addWidget(SystemOverride, row, column, rowSpan, columnSpan);
+    }
+    else if(this->stackFieldMode)
+    {
+        this->stackField->addWidget(SystemOverride, row, column, rowSpan, columnSpan);
+    }
+    else
+    {
+        this->layout->addWidget(SystemOverride, row, column, rowSpan, columnSpan);
+    };
 }
 
 void editPage::addKnob(int row, int column, int rowSpan, int columnSpan,
@@ -376,10 +373,10 @@ void editPage::addLabel(int row, int column, int rowSpan, int columnSpan, QStrin
 
 void editPage::valueChanged(bool value, QString hex1, QString hex2, QString hex3)
 {
-
-    hex1 = hex1;
-    hex2 = hex2;
-    hex3 = hex3;
+    Q_UNUSED(value);
+    Q_UNUSED(hex1);
+    Q_UNUSED(hex2);
+    Q_UNUSED(hex3);
     QApplication::beep();
 }
 
@@ -387,8 +384,16 @@ void editPage::newGroupBox(QString title, Qt::Alignment alignment)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-    QFont Sfont( "Arial", 8*ratio, QFont::Bold);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+    QFont Sfont( "Arial", 7*fratio, QFont::Normal);
+
+    QString colour;
+    if(title.contains("_"))
+    {
+        colour = title.mid(title.indexOf("_")+1, title.size()-title.indexOf("_"));
+        title.truncate(title.indexOf("_"));
+    };
 
     if(this->groupBoxMode)
     {
@@ -411,8 +416,8 @@ void editPage::newGroupBox(QString title, Qt::Alignment alignment)
     this->groupBoxes.append(this->groupBox);
 
     this->groupBoxLayout = new QGridLayout;
-    this->groupBoxLayout->setMargin(5*ratio);
-    this->groupBoxLayout->setSpacing(5*ratio);
+    this->groupBoxLayout->setContentsMargins(5*ratio, 10*ratio, 5*ratio, 5*ratio);
+    this->groupBoxLayout->setSpacing(1*ratio);
     this->groupBoxLayout->setRowStretch(0, 0);
     this->groupBoxLayout->setRowStretch(1, 1);
     this->groupBoxLayout->setRowStretch(2, 2);
@@ -421,8 +426,22 @@ void editPage::newGroupBox(QString title, Qt::Alignment alignment)
     this->groupBoxLayouts.append(this->groupBoxLayout);
 
     this->groupBox->setTitle(title);
-    this->groupBox->setObjectName("groupbox");
+    if(colour=="yellow"){this->groupBox->setObjectName("groupbox-yellow");}
+    else if(colour=="green"){this->groupBox->setObjectName("groupbox-green");}
+    else if(colour=="red"){this->groupBox->setObjectName("groupbox-red");}
+    else if(colour=="blue"){this->groupBox->setObjectName("groupbox-blue");}
+    else if(colour=="purple"){this->groupBox->setObjectName("groupbox-purple");}
+    else if(colour=="orange"){this->groupBox->setObjectName("groupbox-orange");}
+    else if(colour=="grey"){this->groupBox->setObjectName("groupbox-grey");}
+    else if(colour=="cyan"){this->groupBox->setObjectName("groupbox-cyan");}
+    else if(colour=="tolex"){this->groupBox->setObjectName("groupbox-tolex");}
+    else if(colour=="spkrgrill"){this->groupBox->setObjectName("groupbox-spkrgrill");}
+    else if(colour=="pedalfx"){this->groupBox->setObjectName("groupbox-pedalfx");}
+    else if(colour=="nsup"){this->groupBox->setObjectName("groupbox-nsup");}
+    else   {this->groupBox->setObjectName("groupbox");};
+    //this->groupBox->setStyleSheet("background-color: rgb(250, 250, 112);");
     this->groupBox->setFont(Sfont);
+
     this->groupBoxMode = true;
 }
 
@@ -441,7 +460,7 @@ void editPage::addGroupBox(int row, int column, int rowSpan, int columnSpan)
         this->groupBoxIndexList.move(i + 1, i);
     };
 
-    QString snork = this->groupBoxes.at(boxesIndex)->title();
+    // QString snork = this->groupBoxes.at(boxesIndex)->title();
     this->groupBoxes.at(boxesIndex)->setLayout(this->groupBoxLayouts.at(layoutIndex));
 
     if(this->groupBoxIndex == 0)
@@ -522,8 +541,6 @@ void editPage::newStackField(int id, Qt::Alignment alignment)
     this->stackField->setRowStretch(1, 1);
     this->stackField->setRowStretch(2, 2);
     this->stackField->setRowStretch(3, 3);
-    this->stackField->setMargin(0);
-    //this->stackField->setSpacing(5);
     this->stackField->setAlignment(alignment);
 }
 
@@ -539,12 +556,11 @@ void editPage::addStackField()
 
 void editPage::updateDialog(int index)
 {
-    index = index;
+    Q_UNUSED(index);
     emit dialogUpdateSignal();
 }
 
 void editPage::updateDisplay(QString text)
 {
     text = "nul";
-    //QApplication::beep();
 }

@@ -1,19 +1,19 @@
 <br>
-Editor for the ROLAND GR-55 Guitar Synthesizer Processor<br>
+Editor for the ROLAND GR-55 Guitar Synthesizer<br>
 <br>
 GR-55 version by<br>
-(c) Copyright 2007~2017 Colin Willcocks (gumtown) <br>gumtownbassman@yahoo.com <br>  <br>
+(c) Copyright 2007~2026 Colin Willcocks (gumtown) <br>gumtownbassman@yahoo.com <br>  <br>
 based on the original fxfloorboard source by<br>
 (c) Copyright 2005~2007 Uco Mesdag  <br>
 (GNU General Public License)<br> <br>	
 Many thanks for the graphic design by Denis Diaz (aka ddlooping)<br> http://www.diazguitars.co.uk (a work in progress) <br> 
 Many thanks for the Help File system by Steve Meiers (aka tekrytor)<br> http://www.vguitarforums.com/smf/index.php?action=profile;u=2961 <br> <br>
 RtMidi: realtime MIDI i/o C++ classes<br>
-Copyright (c) 2003~2016 Gary P. Scavone<br>	<br>	
+Copyright (c) 2003~2023 Gary P. Scavone<br>	<br>	
 This software is built on open-source Qt Framework by http://qt-project.org <br>
 <br>
 Thanks to all participants of the V-Guitars Forum http://www.vguitarforums.com <br> <br>
-This program is free software; you can redistribute it and/or modify
+This program is shareware software, you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation; either version 2 of the License, or
 (at your option) any later version.
@@ -23,6 +23,6 @@ but WITHOUT ANY WARRANTY; without even the implied warranty of
 MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 <br>
-You should have received a copy of the GNU General Public License along
-with this program; if not, write to the Free Software Foundation, Inc.,
-51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+Should you find this software useful, please consider a donation to the author.<br>
+donation link below<br>
+https://paypal.me/gumtown?country.x=NZ&locale.x=en_US 

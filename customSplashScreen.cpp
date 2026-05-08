@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -28,7 +28,7 @@ customSplashScreen::customSplashScreen(const QPixmap& pixmap)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QSplashScreen::setPixmap(pixmap);
     this->progressBar = new QProgressBar(this);
@@ -47,6 +47,7 @@ void customSplashScreen::drawContents(QPainter *painter)
 {
     QPixmap textPix = QSplashScreen::pixmap();
     painter->setPen(this->color);
+    painter->setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter->drawText(this->rect, this->alignement, this->message);
 }
 

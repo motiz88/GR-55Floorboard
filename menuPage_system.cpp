@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -25,7 +25,7 @@
 
 menuPage_system::menuPage_system(QWidget *parent)
     : menuPage(parent)
-{ 
+{
     setEditPages();
 }
 
@@ -41,7 +41,7 @@ void menuPage_system::setEditPages()
     editDetails()->page()->newGroupBox("settings");
 
     editDetails()->page()->newGroupBox("Patch");
-    editDetails()->page()->addKnob(0, 0, 1, 1, "01", "00", "00", "System", "right", 300); //current patch
+    editDetails()->page()->addKnob(0, 0, 1, 1, "01", "00", "00", "System", "hide", 350); //current patch
     editDetails()->page()->addGroupBox(0, 0, 1, 3);
 
     editDetails()->page()->newGroupBox("Output");
@@ -499,6 +499,7 @@ void menuPage_system::setEditPages()
     editDetails()->page()->addComboBox(0, 0, 1, 1, "02", "00", "00", "System"); //guitar mode GK Set
     editDetails()->page()->addStackControl();
     editDetails()->page()->insertStackField(0, 1, 0, 1, 4);
+    editDetails()->page()->addSystemOverride(0, 0, 3, 6, "System", "02", "00", "1A", "00", "more_than");
     editDetails()->page()->addGroupBox(1, 0, 1, 1);
 
     editDetails()->page()->newStackField(0);
@@ -1099,6 +1100,7 @@ void menuPage_system::setEditPages()
     editDetails()->page()->addComboBox(0, 0, 1, 1, "02", "00", "00", "System"); //bass mode GK Set
     editDetails()->page()->addStackControl();
     editDetails()->page()->insertStackField(0, 1, 0, 1, 4);
+    editDetails()->page()->addSystemOverride(0, 0, 3, 6, "System", "02", "00", "1A", "01", "less_than");
     editDetails()->page()->addGroupBox(1, 0, 1, 1);
 
 

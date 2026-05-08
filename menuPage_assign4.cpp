@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55B FloorBoard".
@@ -38,7 +38,7 @@ void menuPage_assign4::updateSignal()
 
 void menuPage_assign4::setEditPages()
 {
-    editDetails()->page()->newGroupBox(tr("Assign 4"));
+    editDetails()->page()->newGroupBox(tr("Assign 4_blue"));
     editDetails()->page()->newGroupBox(tr(""));;
     editDetails()->page()->addSwitch(0, 0, 1, 1, "01", "00", "45", "middle", Qt::AlignCenter);
     editDetails()->page()->addGroupBox(0, 0, 1, 1);

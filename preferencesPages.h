@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -28,6 +28,8 @@
 #include <QtWidgets>
 #include <QSpinBox>
 #include <QRadioButton>
+#include "midiIO.h"
+#include "bluetoothIO.h"
 
 class GeneralPage : public QWidget
 {
@@ -43,13 +45,37 @@ public slots:
 
 class MidiPage : public QWidget
 {
+        Q_OBJECT
 public:
     MidiPage(QWidget *parent = 0);
+    midiIO* midi;
+    bluetoothIO *bluetooth;
     QComboBox* midiInCombo;
     QComboBox* midiOutCombo;
+    QComboBox* btCombo;
     QCheckBox* autoCheckBox;
+    QComboBox* sourceCombo;
     QCheckBox* dBugCheckBox;
     QSpinBox* midiTxChSpinBox;
+    QTimer* timerM;
+    QTimer* timerB;
+    int midiInDeviceID;
+    int midiOutDeviceID;
+    QString midiInDeviceName;
+    QString midiOutDeviceName;
+    QString btDeviceName;
+    int devSrc;
+    QLabel* midiInLabel;
+    QLabel* midiOutLabel;
+    QLabel* btLabel;
+
+public slots:
+    void updateDevice();
+    void updateBtDevice();
+    void midiInDeviceChanged(int value);
+    void midiOutDeviceChanged(int value);
+    void btDeviceChanged(int value);
+    void sourceChanged(int value);
 };
 
 class WindowPage : public QWidget
@@ -62,6 +88,7 @@ public:
     QCheckBox* autoRatioCheckBox;
     QCheckBox* splashCheckBox;
     QDoubleSpinBox* ratioSpinBox;
+    QDoubleSpinBox* fontRatioSpinBox;
 };
 
 class LanguagePage : public QWidget

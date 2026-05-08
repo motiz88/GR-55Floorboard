@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -34,6 +34,7 @@ fileDialog::fileDialog(QString fileName, QList<QString> patchList, QByteArray fi
     QLabel *nameLabel = new QLabel(fileName);
     QComboBox *patchCombo = new QComboBox;
     patchCombo->setMaxVisibleItems(297);
+    patchCombo->view()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     patchCombo->addItems(patchList);
     patchCombo->setWhatsThis(tr("To auditon a multi-patch *.g5l file, hover the mouse cursor over a patch and the patch data will be loaded into the GR-55 temporary buffer"
                                 "<br>a click on the patch will load it into the editor."));
@@ -65,6 +66,7 @@ fileDialog::fileDialog(QString fileName, QList<QString> patchList, QByteArray fi
     setLayout(mainLayout);
 
     setWindowTitle(tr("Bulk File Patch Extraction"));
+
 }
 
 void fileDialog::valueChanged(int value)
@@ -145,6 +147,7 @@ void fileDialog::highlighted(int value)
 
 void fileDialog::mouseRightClickEvent(QMouseEvent *event)
 {
+    Q_UNUSED(event);
     highlighted(value);
 }
 

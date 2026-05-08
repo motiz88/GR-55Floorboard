@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -28,28 +28,36 @@
 
 customControlListMenu::customControlListMenu(QWidget *parent,
                                              QString hex1, QString hex2, QString hex3, QString direction)
-                                                 : QWidget(parent)
+    : QWidget(parent)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
     this->direction = direction;
     this->label = new customControlLabel(this);
     this->controlListComboBox = new customComboBox(this);
+    int largeFont = 12;
+    int smallFont = 8;
+#ifdef Q_OS_MAC
+    largeFont = 13;
+    smallFont = 9;
+#endif
 
     if(direction.contains("Tables") || direction.contains("large"))
     {
         this->controlListComboBox->setObjectName("largecombo");
-        QFont Cfont( "Arial", 16*ratio, QFont::Bold);
+        QFont Cfont( "Arial", largeFont*fratio, QFont::Normal);
         this->controlListComboBox->setFont(Cfont);
     }
     else
     {
         this->controlListComboBox->setObjectName("smallcombo");
-        QFont Cfont( "Arial", 10*ratio, QFont::Bold);
+        QFont Cfont( "Arial", smallFont*fratio, QFont::Normal);
         this->controlListComboBox->setFont(Cfont);
     };
+    this->controlListComboBox->view()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     this->hex1 = hex1;
     this->hex2 = hex2;
     this->hex3 = hex3;
@@ -86,7 +94,7 @@ customControlListMenu::customControlListMenu(QWidget *parent,
         this->label->setAlignment(Qt::AlignLeft);
 
         QVBoxLayout *mainLayout = new QVBoxLayout;
-        mainLayout->setMargin(0);
+        mainLayout->setContentsMargins(0,0,0,0);
         mainLayout->setSpacing(0);
         mainLayout->addStretch(0);
         mainLayout->addWidget(this->label, 0, Qt::AlignLeft);
@@ -99,7 +107,7 @@ customControlListMenu::customControlListMenu(QWidget *parent,
         this->label->setAlignment(Qt::AlignCenter);
 
         QVBoxLayout *mainLayout = new QVBoxLayout;
-        mainLayout->setMargin(0);
+        mainLayout->setContentsMargins(0,0,0,0);
         mainLayout->setSpacing(0);
         mainLayout->addStretch(0);
         mainLayout->addWidget(this->label, 0, Qt::AlignCenter);
@@ -108,17 +116,17 @@ customControlListMenu::customControlListMenu(QWidget *parent,
         this->setLayout(mainLayout);
     };
     if(midiTable->isData(this->area, hex1, hex2, hex3))
-        { 
-          this->setFixedHeight((12 + 20)*ratio);
-        } 
-      else if(direction.contains("Tables") || direction.contains("large"))
-        { 
-          this->setFixedHeight((12 + 25)*ratio);
-        }
-      else
-        { 
-          this->setFixedHeight((12 + 16)*ratio);
-        };
+    {
+        this->setFixedHeight((12 + 28)*ratio);
+    }
+    else if(direction.contains("Tables") || direction.contains("large"))
+    {
+        this->setFixedHeight((12 + 30)*ratio);
+    }
+    else
+    {
+        this->setFixedHeight((12 + 20)*ratio);
+    };
 
 
     QObject::connect(this->parent(), SIGNAL( dialogUpdateSignal() ), this, SLOT( dialogUpdateSignal() ));
@@ -129,10 +137,6 @@ customControlListMenu::customControlListMenu(QWidget *parent,
 
     QObject::connect(this->controlListComboBox, SIGNAL(currentIndexChanged(int)), this, SIGNAL(currentIndexChanged(int)));
 
-    //QObject::connect(this->controlListComboBox, SIGNAL(highlighted(int)), this, SLOT(valueChanged(int)));
-
-    //QObject::connect(this->controlListComboBox, SIGNAL(highlighted(int)), this, SIGNAL(currentIndexChanged(int)));
-
     if(this->direction.contains("Tables"))
     {
         QObject::connect(this->controlListComboBox, SIGNAL(activated(int)), this->parent(), SLOT(select_patch()));
@@ -141,25 +145,16 @@ customControlListMenu::customControlListMenu(QWidget *parent,
 
 void customControlListMenu::paintEvent(QPaintEvent *)
 {
-    /*DRAWS RED BACKGROUND FOR DeBugGING PURPOSE */
-    /*QPixmap image(":images/dragbar.png");
 
-        QRectF target(0.0, 0.0, this->width(), this->height());
-        QRectF source(0.0, 0.0, this->width(), this->height());
-
-        QPainter painter(this);
-        painter.drawPixmap(target, image, source);*/
 }
 
 void customControlListMenu::setComboBox()
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    //double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
-    this->hex1 = hex1;
-    this->hex2 = hex2;
-    this->hex3 = hex3;
     QString longestItem = "";
     int itemcount;
     MidiTable *midiTable = MidiTable::Instance();
@@ -187,7 +182,7 @@ void customControlListMenu::setComboBox()
 
         items = item_0;
         int itemSize = items.level.size();
-        int itemTotal = 0;
+
         for(itemcount=0;itemcount<itemSize;itemcount++ )
         {
             QString item;
@@ -205,7 +200,6 @@ void customControlListMenu::setComboBox()
             this->controlListComboBox->addItem(item);
         };
 
-        itemTotal = itemTotal + itemcount;
         items = item_1;
         itemSize = items.level.size();
         for(itemcount=0;itemcount<itemSize;itemcount++ )
@@ -225,7 +219,6 @@ void customControlListMenu::setComboBox()
             this->controlListComboBox->addItem(item);
         };
 
-        itemTotal = itemTotal + itemcount;
         items = item_2;
         itemSize = items.level.size();
         for(itemcount=0;itemcount<itemSize;itemcount++ )
@@ -245,7 +238,6 @@ void customControlListMenu::setComboBox()
             this->controlListComboBox->addItem(item);
         };
 
-        itemTotal = itemTotal + itemcount;
         items = item_3;
         itemSize = items.level.size();
         for(itemcount=0;itemcount<itemSize;itemcount++ )
@@ -265,7 +257,6 @@ void customControlListMenu::setComboBox()
             this->controlListComboBox->addItem(item);
         };
 
-        itemTotal = itemTotal + itemcount;
         items = item_4;
         itemSize = items.level.size();
         for(itemcount=0;itemcount<itemSize;itemcount++ )
@@ -284,7 +275,7 @@ void customControlListMenu::setComboBox()
             if(longestItem.size() < item.size()) longestItem = item;
             this->controlListComboBox->addItem(item);
         };
-        itemTotal = itemTotal + itemcount;
+
         items = item_5;
         itemSize = items.level.size();
         for(itemcount=0;itemcount<itemSize;itemcount++ )
@@ -303,7 +294,7 @@ void customControlListMenu::setComboBox()
             if(longestItem.size() < item.size()) longestItem = item;
             this->controlListComboBox->addItem(item);
         };
-        itemTotal = itemTotal + itemcount;
+
         items = item_6;
         itemSize = items.level.size();
         for(itemcount=0;itemcount<itemSize;itemcount++ )
@@ -322,7 +313,7 @@ void customControlListMenu::setComboBox()
             if(longestItem.size() < item.size()) longestItem = item;
             this->controlListComboBox->addItem(item);
         };
-        itemTotal = itemTotal + itemcount;
+
         items = item_7;
         itemSize = items.level.size();
         for(itemcount=0;itemcount<itemSize;itemcount++ )
@@ -341,7 +332,7 @@ void customControlListMenu::setComboBox()
             if(longestItem.size() < item.size()) longestItem = item;
             this->controlListComboBox->addItem(item);
         };
-        this->controlListComboBox->setFixedHeight(18*ratio);
+        this->controlListComboBox->setFixedHeight(25*ratio);
         this->controlListComboBox->setMaxVisibleItems(910);
     }
     else
@@ -367,81 +358,109 @@ void customControlListMenu::setComboBox()
             this->controlListComboBox->addItem(item);
         };
         this->controlListComboBox->setFixedHeight(16*ratio);
-        this->controlListComboBox->setMaxVisibleItems(itemcount);
+        this->controlListComboBox->setMaxVisibleItems(itemcount+1);
     };
-    int maxWidth = QFontMetrics( this->font() ).width( longestItem );
-    if(maxWidth < 20*ratio) { maxWidth = 20*ratio; };
-      if(this->direction.contains("Tables") || this->direction.contains("large"))
+    int maxWidth = QFontMetrics(this->font()).horizontalAdvance(longestItem);
+    if(maxWidth < 35*ratio)
     {
-        this->controlListComboBox->setFixedHeight(25*ratio);
+        maxWidth = 35*ratio;
+    };
+    if(this->direction.contains("Tables") || this->direction.contains("large"))
+    {
+        this->controlListComboBox->setFixedWidth((maxWidth)*1.7);
+        this->controlListComboBox->setFixedHeight(26*ratio);
     }
     else
     {
-#ifdef Q_OS_MAC
-        this->controlListComboBox->setFixedWidth((maxWidth + 25)*ratio);
-#endif
-        this->controlListComboBox->setFixedHeight(16*ratio);
+        this->controlListComboBox->setFixedWidth((maxWidth)*1.5);
+        this->controlListComboBox->setFixedHeight(18*ratio);
     };
 
     this->controlListComboBox->setEditable(false);
     this->controlListComboBox->setFrame(false);
-
 }
 
 void customControlListMenu::valueChanged(int index)
 {
-if(!this->direction.contains("Tables"))
+    if(!this->direction.contains("Tables"))
     {
-    QList<QString> hexData;
-    if(index>895) {hexData.append("56"); index = index-896; } else { hexData.append("58");}
-    QString valueHex = QString::number(index, 16).toUpper();
-    if(valueHex.length() < 2) valueHex.prepend("0");
+        QList<QString> hexData;
+        if(index>895)
+        {
+            hexData.append("56");
+            index = index-896;
+        }
+        else
+        {
+            hexData.append("58");
+        };
+        QString valueHex = QString::number(index, 16).toUpper();
+        if(valueHex.length() < 2) valueHex.prepend("0");
 
-    SysxIO *sysxIO = SysxIO::Instance();
-    MidiTable *midiTable = MidiTable::Instance();
-    bool ok;
-    if(midiTable->isData(this->area, hex1, hex2, hex3))
-    {
-        int maxRange = QString("7F").toInt(&ok, 16) + 1;
-        int value = valueHex.toInt(&ok, 16);
-        int dif = value/maxRange;
-        QString valueHex1 = QString::number(dif, 16).toUpper();
-        if(valueHex1.length() < 2) valueHex1.prepend("0");
-        QString valueHex2 = QString::number(value - (dif * maxRange), 16).toUpper();
-        if(valueHex2.length() < 2) valueHex2.prepend("0");
-        hexData.append(valueHex1);
-        hexData.append(valueHex2);
-        sysxIO->setFileSource(this->area, hex1, hex2, "00", hexData);
-    }
-    else
-    {
-        sysxIO->setFileSource(this->area, hex1, hex2, hex3, valueHex);
-    };
+        SysxIO *sysxIO = SysxIO::Instance();
+        MidiTable *midiTable = MidiTable::Instance();
+        bool ok;
+        if(midiTable->isData(this->area, hex1, hex2, hex3))
+        {
+            int maxRange = 128;
+            int value = valueHex.toInt(&ok, 16);
+            int dif = value/maxRange;
+            QString valueHex1 = QString::number(dif, 16).toUpper();
+            if(valueHex1.length() < 2) valueHex1.prepend("0");
+            QString valueHex2 = QString::number(value - (dif * maxRange), 16).toUpper();
+            if(valueHex2.length() < 2) valueHex2.prepend("0");
+            hexData.append(valueHex1);
+            hexData.append(valueHex2);
+            sysxIO->setFileSource(this->area, hex1, hex2, "00", hexData);
+        }
+        else
+        {
+            sysxIO->setFileSource(this->area, hex1, hex2, hex3, valueHex);
+        };
 
-    //emit updateDisplay(valueStr);
-    emit updateSignal();
+        emit updateSignal();
     };
 }
 
 void customControlListMenu::dialogUpdateSignal()
 {
-   if(!this->direction.contains("Tables"))
+    if(!this->direction.contains("Tables"))
     {
-    SysxIO *sysxIO = SysxIO::Instance();
-    MidiTable *midiTable = MidiTable::Instance();
-    int index = sysxIO->getSourceValue(this->area, this->hex1, this->hex2, this->hex3);
-    if(midiTable->isData(this->area, hex1, hex2, hex3))
-    {
-        int pcm_check = sysxIO->getSourceValue(this->area, this->hex1, this->hex2, "00" );
-        if (pcm_check == 86) {index = index + 896; };
-    };
-    this->controlListComboBox->setCurrentIndex(index);
-    this->valueChanged(index);
+        SysxIO *sysxIO = SysxIO::Instance();
+        MidiTable *midiTable = MidiTable::Instance();
+        int index = sysxIO->getSourceValue(this->area, this->hex1, this->hex2, this->hex3);
+        if(midiTable->isData(this->area, hex1, hex2, hex3))
+        {
+            int pcm_check = sysxIO->getSourceValue(this->area, this->hex1, this->hex2, "00" );
+            if (pcm_check == 86) {index = index + 896; };
+        };
+        this->controlListComboBox->setCurrentIndex(index);
     };
 }
 
- void customControlListMenu::set_index(int index)
+void customControlListMenu::set_index(int index)
 {
     this->controlListComboBox->setCurrentIndex(index);
 }
 
+void customControlListMenu::wheelEvent(QWheelEvent *event)
+{
+    QPoint numDegrees = event->angleDelta() / 8;
+    int numSteps = (numDegrees.ry() / 15);
+    if (!event->angleDelta().isNull())
+    {
+        int _newValue = this->controlListComboBox->currentIndex() + (numSteps );
+
+        if(_newValue < 1)
+        {
+            _newValue = 0;
+        }
+        else if(_newValue > this->controlListComboBox->count()-1)
+        {
+            _newValue = this->controlListComboBox->count()-1;
+        };
+        this->controlListComboBox->setCurrentIndex(_newValue);
+        valueChanged(_newValue);
+        event->accept();
+    };
+}

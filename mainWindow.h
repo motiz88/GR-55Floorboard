@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -27,7 +27,7 @@
 #include <QMainWindow>
 #include "floorBoard.h"
 #include "sysxWriter.h"
-#include "MidiTable.h"
+//#include "MidiTable.h"
 #include <QPrintDialog>
 #include <QPrinter>
 
@@ -44,6 +44,7 @@ public:
 signals:
         void updateSignal();
         void closed();
+        void modeChangeSignal();
 
 public slots:
         void updateSize(QSize floorSize, QSize oldFloorSize);
@@ -73,6 +74,7 @@ public slots:
         void manual();
         void license();
         void about();
+        void readMeDoc();
 
 private:
         void createActions();
@@ -112,9 +114,10 @@ private:
         QAction *licenseAct;
         QAction *aboutAct;
         QAction *aboutQtAct;
-
+        QAction *readMeAct;
         sysxWriter file;
         floorBoard *fxsBoard;
+        double ratio;
 };
 
 #endif // MAINWINDOW_H

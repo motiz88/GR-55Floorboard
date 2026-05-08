@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -32,7 +32,7 @@ customPanelButton::customPanelButton(bool active, QPoint buttonPos, QWidget *par
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->hex1 = hex1;
     this->hex2 = hex2;
@@ -57,16 +57,13 @@ customPanelButton::customPanelButton(QString text, bool active, QPoint buttonPos
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
-    this->hex1 = hex1;
-    this->hex2 = hex2;
-    this->hex3 = hex3;
     this->active = active;
     this->text = text;
     this->imagePath = imagePath;
     QSize imageSize = QPixmap(imagePath).size();
-    this->buttonSize =  QSize(imageSize.width(), imageSize.height()/2);
+    this->buttonSize =  QSize(imageSize.width(), imageSize.height()/3);
     this->buttonPos = buttonPos;
     setOffset(0);
     setGeometry(buttonPos.x(), buttonPos.y(), buttonSize.width()*ratio, buttonSize.height()*ratio);
@@ -83,13 +80,14 @@ void customPanelButton::paintEvent(QPaintEvent *)
 
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QRectF target(0.0 , 0.0, buttonSize.width()*ratio, buttonSize.height()*ratio);
     QRectF source(0.0, yOffset, buttonSize.width(), buttonSize.height());
     QPixmap image(imagePath);
 
     QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawPixmap(target, image, source);
 }
 
@@ -104,16 +102,9 @@ void customPanelButton::mousePressEvent(QMouseEvent *event)
     if ( event->button() == Qt::LeftButton )
     {
         this->dragStartPosition = event->pos();
-        if(active)
-        {
-            //setOffset(1);
-        }
-        else
-        {
-            //setOffset(0);
-        };
         setFocus();
         emitValue(true);
+        event->accept();
     };
 }
 
@@ -122,7 +113,9 @@ void customPanelButton::mouseReleaseEvent(QMouseEvent *event)
     if ( event->button() == Qt::LeftButton )
     {
         clearFocus();
+        event->accept();
     };
+
 }
 
 void customPanelButton::emitValue(bool value)
@@ -142,16 +135,19 @@ void customPanelButton::mouseMoveEvent(QMouseEvent *event)
 {
     if (!(event->buttons() == Qt::LeftButton) && (event->pos() - dragStartPosition).manhattanLength() < QApplication::startDragDistance())
     {
+        event->accept();
         return;
     };
-    /*if(active)
+}
+
+void customPanelButton::wheelEvent(QWheelEvent *event)
+{
+    if (!event->angleDelta().isNull())
     {
-        setOffset(2);
-    }
-    else
-    {
-        setOffset(0);
-    };*/
+        emitValue(true);
+        clearFocus();
+        event->accept();
+    };
 }
 
 void customPanelButton::setValue(bool value)

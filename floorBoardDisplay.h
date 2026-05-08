@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -79,13 +79,16 @@ public slots:
         void writeToBuffer();
         void writeToMemory();
         void valueChanged(bool value, QString hex1, QString hex2, QString hex3); // Not used.
+        void undo(bool value);
+        void redo(bool value);
+        void revert(bool value);
+        void initialise(bool value);
 
 signals:
         void updateSignal();
         void dialogUpdateSignal();
         void connectedSignal();
         void notConnectedSignal();
-
         void setStatusSymbol(int value);
         void setStatusProgress(int value);
         void setStatusMessage(QString message);
@@ -146,7 +149,6 @@ private:
         customButton *temp5_paste_Button;
         customButton *temp6_copy_Button;
         customButton *temp6_paste_Button;
-
         bool connectButtonActive;
         bool patchLoadError;
         QTimer* timer;
@@ -163,6 +165,13 @@ private:
         int set_bank;
         int set_patch;
         bool autosyncButtonActive;
-        };
+        customLabelDisplay *undo_Display;
+        customLabelDisplay *redo_Display;
+        customButton *undo_Button;
+        customButton *redo_Button;
+        customButton *revert_Button;
+        customButton *initialise_Button;
+        int auto_retry;
+};
 
 #endif // FLOORBOARDDISPLAY_H

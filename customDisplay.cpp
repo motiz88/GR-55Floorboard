@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -28,65 +28,34 @@
 customDisplay::customDisplay(QRect geometry, QWidget *parent)
     : QWidget(parent)
 {
+    Preferences *preferences = Preferences::Instance();
+    bool ok;
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
     this->geometry = geometry;
     this->font.setFamily("void");
     this->setGeometry(geometry);
     this->setLabelPosition();
     r=0;
+    QFont Sfont( "Arial", 10*fratio, QFont::Normal);
+    this->font = Sfont;
+    this->mainLabel->setFont(Sfont);
 }
 
 void customDisplay::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-
-    QFont Sfont( "Arial", 11*ratio, QFont::Bold);
-    this->font = Sfont;
-    this->mainLabel->setFont(Sfont);
-    /* Set the default font. */
-    if(this->font.family() == "void")
-    {
-        this->mainPal = this->mainLabel->palette();
-        this->subPal = this->subLabelLeft->palette();
-    }
-    else
-    {
-        //this->mainLabel->setFont(Sfont);
-        this->mainLabel->font();
-    };
-
-    while(this->mainLabel->geometry().width() < QFontMetrics(this->mainLabel->font()).width(this->mainLabel->text()))
-    {
-        Preferences *preferences = Preferences::Instance();
-        bool ok;
-        const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-
-        /* Change the font size to make it fit... */
-        QFont tmpfont = this->mainLabel->font();
-        int fontSize = tmpfont.pixelSize()*ratio;
-        if (fontSize <= 1)
-        {
-            break;
-            fontSize = 1;
-        };
-        tmpfont.setPixelSize(fontSize - 1);
-        this->mainLabel->setFont(tmpfont);
-    };
-
     /* This paints the background with the border. */
     QPen border;
     border.setWidth(1);
     border.setColor(QColor(150,150,150));
 
     QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.setPen(border);
 
-
-    //Preferences *preferences = Preferences::Instance();
     QString setting = preferences->getPreferences("Scheme", "Colour", "select");
-    //bool ok;
+
     int choice = setting.toInt(&ok, 16);
     if(choice == 4) { painter.setBrush(QColor(255,255,255)); } //white
     else if(choice == 3) {painter.setBrush(QColor(0,62,5)); }   // green
@@ -114,7 +83,8 @@ void customDisplay::setLabelPosition(bool invert)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
     int height = this->geometry.height();
     int width = this->geometry.width();
@@ -135,26 +105,49 @@ void customDisplay::setLabelPosition(bool invert)
         subGeometry = QRect(marginWidth, marginHeight + (height / 2), width - (marginWidth * 2), (height / 2) - marginHeight);
     };
 
+    labelGeometry = QRect(marginWidth, marginHeight, width - (marginWidth * 2), ((height/1.2) - marginHeight) + mainExtra);
+
     this->mainLabel = new QLabel(this);
     this->mainLabel->setObjectName("displayLarge");
-    QFont Mfont( "Arial", 10*ratio, QFont::Bold);
+    QFont Mfont( "Arial", 10*fratio, QFont::Normal);
     this->mainLabel->setFont(Mfont);
     this->mainLabel->setAlignment(Qt::AlignLeft);
     this->mainLabel->setGeometry(mainGeometry);
 
     this->subLabelLeft = new QLabel(this);
     this->subLabelLeft->setObjectName("displaySmall");
-    QFont SLfont( "Arial", 9*ratio, QFont::Bold);
+    QFont SLfont( "Arial", 9*fratio, QFont::Normal);
     this->subLabelLeft->setFont(SLfont);
     this->subLabelLeft->setAlignment(Qt::AlignLeft);
     this->subLabelLeft->setGeometry(subGeometry);
 
     this->subLabelRight = new QLabel(this);
     this->subLabelRight->setObjectName("displaySmall");
-    QFont SRfont( "Arial", 9*ratio, QFont::Bold);
+    QFont SRfont( "Arial", 9*fratio, QFont::Normal);
     this->subLabelRight->setFont(SRfont);
     this->subLabelRight->setAlignment(Qt::AlignRight);
     this->subLabelRight->setGeometry(subGeometry);
+}
+
+void customDisplay::setLabelText(QString mainText, Qt::Alignment alignment)
+{
+    Preferences *preferences = Preferences::Instance();
+    bool ok;
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+
+    this->mainLabel->setText(mainText);
+    this->mainLabel->setAlignment(alignment);
+    if(alignment==Qt::AlignCenter)
+    {
+        //QFont splashFont;
+        //splashFont.setFamily("Arial");
+        //splashFont.setBold(true);
+        //splashFont.setPixelSize(18*ratio);
+        QFont splashFont( "Arial", 9*fratio, QFont::Normal);
+        splashFont.setStretch(90);
+        this->mainLabel->setFont(splashFont);
+        this->mainLabel->setGeometry(labelGeometry);
+    };
 }
 
 
@@ -162,16 +155,17 @@ void customDisplay::setMainText(QString mainText, Qt::Alignment alignment)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
     this->mainLabel->setText(mainText);
     this->mainLabel->setAlignment(alignment);
     if(alignment==Qt::AlignCenter)
     {
-        QFont splashFont;
-        splashFont.setFamily("Arial");
-        splashFont.setBold(true);
-        splashFont.setPixelSize(13*ratio);
+        //QFont splashFont;
+        //splashFont.setFamily("Arial");
+        //splashFont.setBold(true);
+        //splashFont.setPixelSize(13*fratio);
+        QFont splashFont( "Arial", 13*fratio, QFont::Bold);
         splashFont.setStretch(90);
         this->mainLabel->setFont(splashFont);
     };

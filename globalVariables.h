@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -33,11 +33,12 @@
 *     -> stompbox_{fx abbrv.}.cpp
 *
 ****************************************************************************/
+#include <QtWidgets>
 
 /* General Parameters */
 const QString deviceType = "GR-55";
 const QString idRequestString = "F07E100601F7";		// Indentity Request (GR-55).
-const QString idReplyPatern = "F07E100602415302000000000000F7";			// part of Returned device id message must contain/match this (QRegExp or a string without spaces and all caps).
+const QString idReplyPatern = "F07E100602415302000000000000F7";			// part of Returned device id message must contain/match this (QRegularExpression or a string without spaces and all caps).
 const int buttonBlinkInterval = 250;				// The interval (ms) the led on buttons blink.
 
 /* Sysex Message Parameters */

@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -67,7 +67,7 @@ public:
 	QString dataChange(QString area, QString hex1, QString hex2, QString hex3, QString hex4, QString hex5);
 	QString nameRequest(int bank, int patch);
 	QString getCheckSum(int dataSize);
-	QString patchRequest(int bank, int patch);
+    QString patchRequest(int bank, int patch, int mode);
 
 	
 protected:

@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -30,7 +30,7 @@ floorPanelBarButton::floorPanelBarButton(bool collapsed, QPoint buttonPos, QWidg
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 	this->collapsed = collapsed;
 	this->imagePath = imagePath;
 	this->buttonSize = buttonSize;
@@ -52,12 +52,13 @@ void floorPanelBarButton::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
     QRectF target(0.0 , 0.0, buttonSize.width()*ratio, buttonSize.height()*ratio);
 	QRectF source(xOffset, 0.0, buttonSize.width(), buttonSize.height());
 	QPixmap image(imagePath);
 
 	QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
 	painter.drawPixmap(target, image, source);
 }
 
@@ -86,7 +87,7 @@ void floorPanelBarButton::mouseReleaseEvent(QMouseEvent *event)
 
 void floorPanelBarButton::mouseMoveEvent(QMouseEvent *event)
 {
-	//event;
+    Q_UNUSED(event);
 }
 
 void floorPanelBarButton::setCollapseState(bool collapsed)

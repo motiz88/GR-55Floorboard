@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -23,7 +23,7 @@
 
 #include "customComboBox.h"
 #include <QScrollBar>
-#include "Preferences.h"
+//#include "Preferences.h"
  
 customComboBox::customComboBox(QWidget *parent)	: QComboBox(parent)
  {
@@ -32,32 +32,28 @@ customComboBox::customComboBox(QWidget *parent)	: QComboBox(parent)
 
 void customComboBox::showPopup()
 {
-    Preferences *preferences = Preferences::Instance();
-    bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok)*40;
-
 	QString longestItem = "";
  	for(int i=0;i<this->count();i++)
  	{
  		QString item = this->itemText(i);
  		if(longestItem.size() < item.size()) longestItem = item;
  	};
- 	int popupWidth = QFontMetrics( this->font() ).width( longestItem );
-	
+
+    //Preferences *preferences = Preferences::Instance();
+    //bool ok;
+    //double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    int popupWidth = QFontMetrics( this->font() ).horizontalAdvance(longestItem)*2;
 
  	if( this->view()->verticalScrollBar()->isVisible() )
  	{
- 		this->setMaxVisibleItems(this->maxVisibleItems() - 1);
-                popupWidth = popupWidth + ratio;
+        this->setMaxVisibleItems(this->maxVisibleItems()-1);
  	};
 
  	if( this->view()->verticalScrollBar()->isVisibleTo(this) )
  	{
- 		this->setMaxVisibleItems(this->maxVisibleItems() - 1);
-                popupWidth = popupWidth + ratio;
+        this->setMaxVisibleItems(this->maxVisibleItems()-1);
  	};
                                                                         
-   if(popupWidth < ratio) { popupWidth = ratio; };
  	this->view()->setMinimumWidth(popupWidth);
   QComboBox::showPopup();
 }

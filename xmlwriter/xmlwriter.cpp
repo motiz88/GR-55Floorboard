@@ -24,10 +24,10 @@
 #include "xmlwriter.h"
 #include "xmlwriter_p.h"
 
-#include <QTextCodec>
+//#include <QTextCodec>
 #include <QTextStream>
 #include <QIODevice>
-#include <QRegExp>
+//#include <QRegExp>
 
 
 /*! 
@@ -336,11 +336,13 @@ Private interface
 //! \internal
 XmlWriterPrivate::XmlWriterPrivate(QIODevice* device, QTextCodec* codec, bool writeEncoding)
 {
+    Q_UNUSED(codec);
+    Q_UNUSED(writeEncoding);
 	stream = new QTextStream(device);
-	if (codec == 0)
-		stream->setCodec("UTF-8");
-	else
-		stream->setCodec(codec);
+    //if (codec == 0)
+        //stream->setCodec("UTF-8");
+    //else
+        //stream->setCodec(codec);
 
 	indentString = "\t";
 	autoLineBreak = true;
@@ -351,8 +353,8 @@ XmlWriterPrivate::XmlWriterPrivate(QIODevice* device, QTextCodec* codec, bool wr
 	skipEmptyAttributes = false;
 
 	// <?xml version="1.0" encoding="SELECTED_ENCODING"?>
-	if (writeEncoding)
-		(*stream) << "<?xml version=\"1.0\" encoding=\"" << escape(QString(stream->codec()->name())) << "\"?>" << lineBreak << lineBreak;
+    //if (writeEncoding)
+    //	(*stream) << "<?xml version=\"1.0\" encoding=\"" << escape(QString(stream->codec()->name())) << "\"?>" << lineBreak << lineBreak;
 }
 
 //! \internal
@@ -386,7 +388,7 @@ QString XmlWriterPrivate::openTag(const QString& tag, const QHash<QString,QStrin
 		if (skipEmptyAttributes && itr.value().isEmpty())
 			continue;
 
-		out.append( QString(" %1=\"%2\"").arg( escape(itr.key()) ).arg( escape(itr.value()) ) );
+        out.append( QString(" %1=\"%2\"").arg( escape(itr.key()), escape(itr.value()) ) );
 	}
 
 	out.append(">");

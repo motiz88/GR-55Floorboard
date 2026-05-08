@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -29,7 +29,8 @@ customControlLabel::customControlLabel(QWidget *parent)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
 	this->label = new QLabel(this);
 	this->uppercase = false;
@@ -38,7 +39,7 @@ customControlLabel::customControlLabel(QWidget *parent)
 	this->offset = 0;
 
 	this->label->setObjectName("customlabel");
-    QFont Sfont( "Arial", 7*ratio, QFont::Bold);
+    QFont Sfont( "Arial", 7*fratio, QFont::Normal);
     this->label->setFont(Sfont);
 
 	QHBoxLayout *layout = new QHBoxLayout;
@@ -46,7 +47,7 @@ customControlLabel::customControlLabel(QWidget *parent)
 
 	QVBoxLayout *mainLayout = new QVBoxLayout;
 	mainLayout->addLayout(layout );
-	mainLayout->setMargin(0);
+	mainLayout->setContentsMargins(0,0,0,0);
 	this->setLayout(mainLayout);
     this->setFixedHeight(10*ratio);
 }
@@ -59,6 +60,7 @@ void customControlLabel::paintEvent(QPaintEvent *)
 		QRectF source(0.0, this->offset, this->image.width(), this->height());
 
 		QPainter painter(this);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
 		painter.drawPixmap(target, this->image, source);
 	}
 }
@@ -98,9 +100,9 @@ void customControlLabel::setSize()
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
-    int pixelWidth = QFontMetrics(this->label->font()).width(this->label->text())*ratio;
+    int pixelWidth = QFontMetrics(this->label->font()).horizontalAdvance(this->label->text())*fratio;
 	if(pixelWidth<1) {pixelWidth = 1; };
 	this->labelWidth = pixelWidth;
 }
@@ -119,10 +121,10 @@ void customControlLabel::setImage(QString imagePath)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->image = QPixmap(imagePath);
-    this->image = this->image.scaled(this->image.width()*ratio, this->image.height()*ratio);
+    this->image = this->image.scaled(this->image.width()*ratio, this->image.height()*ratio, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 	this->isImage = true;
 	this->imageHeight = this->image.height() / 4;
 	if(button)
@@ -133,13 +135,13 @@ void customControlLabel::setImage(QString imagePath)
 	else
 	{
         this->setFixedSize(this->image.width()*ratio, this->image.height()*ratio);
-        this->label->setPixmap(this->image.scaled(this->image.width()*ratio, this->image.height()*ratio));
+        this->label->setPixmap(this->image.scaled(this->image.width()*ratio, this->image.height()*ratio, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 	};
 }
 
 void customControlLabel::mousePressEvent(QMouseEvent *event)
 {
-	//event;
+    Q_UNUSED(event);
 	if(isImage && button)
 	{
 		setOffset(3);
@@ -149,7 +151,7 @@ void customControlLabel::mousePressEvent(QMouseEvent *event)
 
 void customControlLabel::mouseReleaseEvent(QMouseEvent *event)
 {
-	//event;
+    Q_UNUSED(event);
 	if(isImage && button)
 	{
 		setOffset(2);
@@ -157,9 +159,9 @@ void customControlLabel::mouseReleaseEvent(QMouseEvent *event)
 	emit mouseReleased();
 }
 
-void customControlLabel::enterEvent(QEvent *event)
+/*void customControlLabel::enterEvent(QEvent *event)
 {
-    //event;
+    Q_UNUSED(event);
 	if(button)
 	{
 		if(isImage)
@@ -175,7 +177,7 @@ void customControlLabel::enterEvent(QEvent *event)
 
 void customControlLabel::leaveEvent( QEvent *event)
 {
-    //event;
+    Q_UNUSED(event);
 	if(button)
 	{
 		if(isImage)
@@ -187,4 +189,4 @@ void customControlLabel::leaveEvent( QEvent *event)
 
 		};
 	};
-}
+}*/

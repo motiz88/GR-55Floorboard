@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -28,7 +28,7 @@
 #include <QWidget>
 #include <QTimer>
 #include "customButton.h"
-#include "customComboBox.h"
+#include <qcombobox.h>
 
 class initPatchListMenu : public QWidget
 {
@@ -39,8 +39,7 @@ public:
 
 public slots:
 	void loadInitPatch(int index);
-    void highLightInitPatch(int index);
-	void setIndex(int index);
+    void updateCombo();
 
 signals:
 	void currentIndexChanged(int index);
@@ -48,12 +47,13 @@ signals:
 
 
 private:
-	customComboBox *initPatchComboBox;
+	QComboBox *initPatchComboBox;
 	bool available;
 
 	void setInitPatchComboBox(QRect geometry);
 	QDir getInitPatchDir();
 	QList<QString> initPatches;
+    QString previousIndex;
 
 };
 

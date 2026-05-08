@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -22,38 +22,47 @@
 ****************************************************************************/
 
 #include "customSystemOverride.h"
-#include "MidiTable.h"
+//#include "MidiTable.h"
 #include "SysxIO.h"
 #include "Preferences.h"
 
 customSystemOverride::customSystemOverride(QWidget *parent,
-                                           QString hex1, QString hex2, QString hex3,
-                                           QString index, int rowSpan, int columnSpan)
+                                           QString hex0, QString hex1, QString hex2, QString hex3,
+                                           QString index, QString type, int rowSpan, int columnSpan)
     : QWidget(parent)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-    QFont Sfont( "Arial", 8*ratio, QFont::Bold);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+    QFont Sfont( "Arial", 8*fratio, QFont::Bold);
 
     this->label = new customControlLabel(this);
     this->label2 = new customControlLabel(this);
+    this->area = hex0;
     this->hex1 = hex1;
     this->hex2 = hex2;
     this->hex3 = hex3;
     this->index = index;
+    this->type = type;
     this->rowSpan =rowSpan;
     this->columnSpan = columnSpan;
     this->label->setText("OVERRIDE BY");
-    this->label2->setText("SYSTEM SETTING");
+    if(hex0.contains("System"))
+    {
+        this->label2->setText("SYSTEM SETTING");
+    }
+    else
+    {
+        this->label2->setText("PATCH SETTING");
+    };
     this->label->setFont(Sfont);
     this->label2->setFont(Sfont);
-
     this->label->setAlignment(Qt::AlignTop);
     this->label2->setAlignment(Qt::AlignTop);
 
     QVBoxLayout *mainLayout = new QVBoxLayout;
-    mainLayout->setMargin(20*ratio);
+    mainLayout->setContentsMargins(20*ratio,20*ratio,20*ratio,20*ratio);
     mainLayout->setSpacing(0);
     mainLayout->addStretch(0);
     mainLayout->addWidget(this->label, 0, Qt::AlignTop);
@@ -77,7 +86,7 @@ void customSystemOverride::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     /*DRAWS BLACK BACKGROUND FOR MASKING */
     QPixmap image(":images/override.png");
@@ -86,6 +95,7 @@ void customSystemOverride::paintEvent(QPaintEvent *)
     QRectF source(0.0, 0.0, this->width(), this->height());
 
     QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawPixmap(target, image, source);
 }
 
@@ -93,14 +103,10 @@ void customSystemOverride::dialogUpdateSignal()
 {
     SysxIO *sysxIO = SysxIO::Instance();
     bool ok;
-    int value = sysxIO->getSourceValue("System", this->hex1, this->hex2, this->hex3);
+    int value = sysxIO->getSourceValue(this->area, this->hex1, this->hex2, this->hex3);
     int indexValue = this->index.toInt(&ok, 16);
-    if(value == indexValue)
-    {
-        this->hide();
-    }
-    else
-    {
-        this->show();
-    };
+    if(type.contains("more_than")){if(value > indexValue){this->show();}else{this->hide();};};
+    if(type.contains("less_than")){if(value < indexValue){this->show();}else{this->hide();};};
+    if(type.contains("equal")){if(value == indexValue){this->show();}else{this->hide();};};
+    if(type.contains("not_equal")){if(value != indexValue){this->show();}else{this->hide();};};
 }

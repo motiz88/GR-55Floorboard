@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -30,7 +30,7 @@ statusBarWidget::statusBarWidget(QWidget *parent)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->progressBar = new QProgressBar(this);
     this->progressBar->setTextVisible(false);
@@ -40,10 +40,15 @@ statusBarWidget::statusBarWidget(QWidget *parent)
 
     this->symbol = new statusBarSymbol(this);
     this->symbol->setValue(0);
+    this->timer = new QTimer;
 
     QFont labelFont;
     labelFont.setFamily("Arial");
     labelFont.setPixelSize(11*ratio);
+
+    QFont dBugFont;
+    dBugFont.setFamily("Arial");
+    dBugFont.setPixelSize(8*ratio);
 
     this->label = new QLabel(this);
     this->label->setFixedWidth(150*ratio);
@@ -53,19 +58,18 @@ statusBarWidget::statusBarWidget(QWidget *parent)
     this->dBuglabel = new QStatusBar(this);
     this->dBuglabel->setFixedWidth(950*ratio);
     this->dBuglabel->showMessage(tr(""));
-    this->dBuglabel->setFont(labelFont);
+    this->dBuglabel->setFont(dBugFont);
 
     QHBoxLayout *widgetLayout = new QHBoxLayout;
-    widgetLayout->setMargin(0);
+    widgetLayout->setContentsMargins(0,0,0,0);
     widgetLayout->addWidget(this->progressBar, Qt::AlignCenter);
     widgetLayout->addWidget(this->symbol, Qt::AlignCenter);
     widgetLayout->addWidget(this->label, Qt::AlignCenter);
     widgetLayout->addWidget(this->dBuglabel, Qt::AlignCenter);
-
-
     widgetLayout->addStretch(0);
-
     this->setLayout(widgetLayout);
+    QObject::connect(this->timer, SIGNAL(timeout()), this, SLOT(dBugMsg()));
+    this->timer->start(100);
 }
 
 void statusBarWidget::setStatusMessage(QString message)
@@ -75,10 +79,16 @@ void statusBarWidget::setStatusMessage(QString message)
 
 void statusBarWidget::setStatusdBugMessage(QString dBug)
 {
+    last.prepend("    "+dBug);
     Preferences *preferences = Preferences::Instance(); // Load the preferences.
     if(preferences->getPreferences("Midi", "DBug", "bool")=="true")
-    { this->dBuglabel->showMessage(dBug, 10000); } else {
-      this->dBuglabel->showMessage(dBug, 3000); };
+    {
+        this->dBuglabel->showMessage(last, 30000);
+    }
+    else
+    {
+        this->dBuglabel->showMessage(last, 10000);
+    };
 }
 
 void statusBarWidget::setStatusProgress(int value)
@@ -89,6 +99,15 @@ void statusBarWidget::setStatusProgress(int value)
 void statusBarWidget::setStatusSymbol(int value)
 {
     this->symbol->setValue(value);
+}
+
+void statusBarWidget::dBugMsg()
+{
+    if(progressBar->value()>0)progressBar->setValue(progressBar->value()-5);
+    this->last.prepend(" ");
+    this->dBuglabel->showMessage(last, 100);
+    if(last.size()>400) last.truncate(400);
+    if(last.size()>60) last.remove(last.size()-2, 2);
 }
 
 

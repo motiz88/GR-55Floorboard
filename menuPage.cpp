@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -25,8 +25,8 @@
 #include "MidiTable.h"
 #include "SysxIO.h"
 #include "globalVariables.h"
-#include "floorBoardDisplay.h"
-#include "floorBoard.h"
+//#include "floorBoardDisplay.h"
+//#include "floorBoard.h"
 #include "Preferences.h"
 #include <QTimer>
 
@@ -35,7 +35,7 @@ menuPage::menuPage(QWidget *parent, unsigned int id, QString imagePath, QPoint s
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->id = id;
     this->imagePath = imagePath;
@@ -125,7 +125,7 @@ void menuPage::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QRectF target(0.0, 0.0, stompSize.width()*ratio, stompSize.height()*ratio);
     QRectF source(0.0, 0.0, stompSize.width(), stompSize.height());
@@ -134,6 +134,7 @@ void menuPage::paintEvent(QPaintEvent *)
     this->image = image;
 
     QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawPixmap(target, image, source);
 }
 
@@ -165,7 +166,7 @@ void menuPage::master_ButtonSignal(bool value)
 void menuPage::system_ButtonSignal(bool value)
 {
     SysxIO *sysxIO = SysxIO::Instance();
-    if(this->id == 14  && value == true && sysxIO->deviceReady())
+    if(this->id == 14  && value == true /*&& sysxIO->deviceReady()*/)
     {
         emit setStatusMessage(tr("Opening Page...Please Wait..."));
         emit setStatusSymbol(3);
@@ -302,7 +303,7 @@ void menuPage::systemReply(QString replyMsg)
             /* TRANSLATE SYSX MESSAGE FORMAT to 128 byte data blocks */
                       QString part1 = replyMsg.mid(0, 412); //from 0, copy system data upto 02000200 byte 128
                       part1.append("7FF7");
-                      int end = replyMsg.count()-412 ;
+                      int end = replyMsg.size()-412 ;
                       QString part2 = replyMsg.mid(412, end );   //was 1934
                       part2.prepend("F041100000531202000300");
                       replyMsg = "";
@@ -358,7 +359,7 @@ void menuPage::systemReply(QString replyMsg)
             QTimer::singleShot(3000, msgBox, SLOT(deleteLater()));
         };
     };
-    emit setStatusMessage(tr("Ready"));
+    //emit setStatusMessage(tr("Ready"));
 }
 
 void menuPage::setPos(QPoint newPos)

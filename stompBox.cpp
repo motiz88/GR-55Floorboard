@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2020 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -24,9 +24,6 @@
 #include "stompBox.h"
 #include "MidiTable.h"
 #include "SysxIO.h"
-#include "globalVariables.h"
-#include "floorBoardDisplay.h"
-#include "floorBoard.h"
 #include "Preferences.h"
 
 stompBox::stompBox(QWidget *parent, unsigned int id, QString imagePath, QPoint stompPos)
@@ -34,7 +31,7 @@ stompBox::stompBox(QWidget *parent, unsigned int id, QString imagePath, QPoint s
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->id = id;
     this->imagePath = imagePath;
@@ -44,7 +41,7 @@ stompBox::stompBox(QWidget *parent, unsigned int id, QString imagePath, QPoint s
     this->editDialog = new editWindow();
     this->setWhatsThis(tr("StompBox effect<br>a double mouse click will open the effect edit page."));
 
-    QObject::connect(this, SIGNAL( valueChanged(QString, QString, QString) ), this->parent(), SIGNAL( valueChanged(QString, QString, QString) ));
+    QObject::connect(this, SIGNAL(valueChanged(QString,QString,QString)), this->parent(), SIGNAL(valueChanged(QString,QString,QString)));
 
     QObject::connect(this->parent(), SIGNAL( updateStompOffset(signed int) ), this, SLOT( updatePos(signed int) ));
 
@@ -100,7 +97,7 @@ void stompBox::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
     //QRectF target(0.0, 0.0, stompSize.width(), stompSize.height());
     //QRectF source(0.0, 0.0, stompSize.width(), stompSize.height());
     setImage(imagePath);
@@ -109,6 +106,7 @@ void stompBox::paintEvent(QPaintEvent *)
     QRectF source(0.0, 0.0, image.width(), image.height());
     this->image = image;
     QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawPixmap(target, image, source);
 }
 
@@ -119,25 +117,30 @@ editWindow* stompBox::editDetails()
 
 void stompBox::mousePressEvent(QMouseEvent *event)
 {
-    this->editDialog->setWindow(this->fxName);
-    emit setEditDialog(this->editDialog);
+    if(event)
+    {
+        this->editDialog->setWindow(this->fxName);
+        emit setEditDialog(this->editDialog);
+    };
 }
 
 void stompBox::mouseDoubleClickEvent(QMouseEvent *event)
 {
-
-    this->editDialog->setWindow(this->fxName);
-    emit setEditDialog(this->editDialog);
+    if(event)
+    {
+        this->editDialog->setWindow(this->fxName);
+        emit setEditDialog(this->editDialog);
+    };
 }
 
 void stompBox::mouseMoveEvent(QMouseEvent *event)
 {
-
+    Q_UNUSED(event);
 }
 
 void stompBox::amp_ButtonSignal(bool value)
 {
-    if (this->id == 4)
+    if (this->id == 4 && value)
     {
         this->editDialog->setWindow(this->fxName);
         emit setEditDialog(this->editDialog);
@@ -146,7 +149,7 @@ void stompBox::amp_ButtonSignal(bool value)
 
 void stompBox::ns1_ButtonSignal(bool value)
 {
-    if (this->id == 5)
+    if (this->id == 5 && value)
     {
         this->editDialog->setWindow(this->fxName);
         emit setEditDialog(this->editDialog);
@@ -155,7 +158,7 @@ void stompBox::ns1_ButtonSignal(bool value)
 
 void stompBox::mod_ButtonSignal(bool value)
 {
-    if (this->id == 6)
+    if (this->id == 6 && value)
     {
         this->editDialog->setWindow(this->fxName);
         emit setEditDialog(this->editDialog);
@@ -164,7 +167,7 @@ void stompBox::mod_ButtonSignal(bool value)
 
 void stompBox::mfx_ButtonSignal(bool value)
 {
-    if (this->id == 7)
+    if (this->id == 7 && value)
     {
         this->editDialog->setWindow(this->fxName);
         emit setEditDialog(this->editDialog);
@@ -173,7 +176,7 @@ void stompBox::mfx_ButtonSignal(bool value)
 
 void stompBox::reverb_ButtonSignal(bool value)
 {
-    if (this->id == 9)
+    if (this->id == 9 && value)
     {
         this->editDialog->setWindow(this->fxName);
         emit setEditDialog(this->editDialog);
@@ -182,7 +185,7 @@ void stompBox::reverb_ButtonSignal(bool value)
 
 void stompBox::delay_ButtonSignal(bool value)
 {
-    if (this->id == 10)
+    if (this->id == 10 && value)
     {
         this->editDialog->setWindow(this->fxName);
         emit setEditDialog(this->editDialog);
@@ -191,7 +194,7 @@ void stompBox::delay_ButtonSignal(bool value)
 
 void stompBox::chorus_ButtonSignal(bool value)
 {
-    if (this->id == 8)
+    if (this->id == 8 && value)
     {
         this->editDialog->setWindow(this->fxName);
         emit setEditDialog(this->editDialog);
@@ -200,7 +203,7 @@ void stompBox::chorus_ButtonSignal(bool value)
 
 void stompBox::eq_ButtonSignal(bool value)
 {
-    if (this->id == 11)
+    if (this->id == 11 && value)
     {
         this->editDialog->setWindow(this->fxName);
         emit setEditDialog(this->editDialog);
@@ -252,34 +255,25 @@ void stompBox::setComboBox(QString hex1, QString hex2, QString hex3, QRect geome
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
     this->combo_hex1 = hex1;
     this->combo_hex2 = hex2;
     this->combo_hex3 = hex3;
-    geometry = QRect(11*ratio, 37*ratio, 105*ratio, 15*ratio);
+    geometry = QRect(11*ratio, 37*ratio, 105*ratio, 20*ratio);
     MidiTable *midiTable = MidiTable::Instance();
     Midi items = midiTable->getMidiMap("Structure", this->combo_hex1, this->combo_hex2, this->combo_hex3);
 
     this->stompComboBox = new customComboBox(this);
     this->stompComboBox->setObjectName("smallcombo");
-    QFont Sfont( "Arial", 8*ratio, QFont::Bold);
+    QFont Sfont( "Arial", 8*fratio, QFont::Normal);
     this->stompComboBox->setFont(Sfont);
 
     int itemcount = 0;
     for(itemcount=0;itemcount<items.level.size();itemcount++ )
     {
-        QString item;
-        QString desc = items.level.at(itemcount).desc;
-        QString customdesc = items.level.at(itemcount).customdesc;
-        if(!customdesc.isEmpty())
-        {
-            item = customdesc;
-        }
-        else
-        {
-            item = desc;
-        };
+        QString item = items.level.at(itemcount).name;
         this->stompComboBox->addItem(item);
     };
 
@@ -291,8 +285,8 @@ void stompBox::setComboBox(QString hex1, QString hex2, QString hex3, QRect geome
     QObject::connect(this->stompComboBox, SIGNAL(currentIndexChanged(int)),
                      this, SLOT(valueChanged(int)));
 
-    QObject::connect(this->stompComboBox, SIGNAL(highlighted(int)),
-                     this, SLOT(valueChanged(int)));
+    //QObject::connect(this->stompComboBox, SIGNAL(highlighted(int)),
+                     //this, SLOT(valueChanged(int)));
 }
 
 void stompBox::setComboBoxCurrentIndex(int index)
@@ -304,14 +298,17 @@ void stompBox::setKnob1(QString hex1, QString hex2, QString hex3)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     MidiTable *midiTable = MidiTable::Instance();
-    if(hex2 == "CENTER") {
+    if(hex2 == "CENTER")
+    {
         hex2 = "00";
         int range = midiTable->getRange("Structure", hex1, hex2, hex3);
         knob1 = new customDial(0, 0, range, 1, 10, QPoint(47*ratio, 69*ratio), this, hex1, hex2, hex3);
-    } else {
+    }
+    else
+    {
         int range = midiTable->getRange("Structure", hex1, hex2, hex3);
         knob1 = new customDial(0, 0, range, 1, 10, QPoint(19*ratio, 69*ratio), this, hex1, hex2, hex3);
     };
@@ -323,7 +320,7 @@ void stompBox::setKnob2(QString hex1, QString hex2, QString hex3)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     MidiTable *midiTable = MidiTable::Instance();
     int range = midiTable->getRange("Structure", hex1, hex2, hex3);
@@ -336,7 +333,7 @@ void stompBox::setSlider1(QString hex1, QString hex2, QString hex3)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     MidiTable *midiTable = MidiTable::Instance();
     int range = midiTable->getRange("Structure", hex1, hex2, hex3);
@@ -347,7 +344,7 @@ void stompBox::setSlider2(QString hex1, QString hex2, QString hex3)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     MidiTable *midiTable = MidiTable::Instance();
     int range = midiTable->getRange("Structure", hex1, hex2, hex3);
@@ -358,7 +355,7 @@ void stompBox::setSlider3(QString hex1, QString hex2, QString hex3)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     MidiTable *midiTable = MidiTable::Instance();
     int range = midiTable->getRange("Structure", hex1, hex2, hex3);
@@ -369,7 +366,7 @@ void stompBox::setSlider4(QString hex1, QString hex2, QString hex3)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     MidiTable *midiTable = MidiTable::Instance();
     int range = midiTable->getRange("Structure", hex1, hex2, hex3);
@@ -380,7 +377,7 @@ void stompBox::setSlider5(QString hex1, QString hex2, QString hex3)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     MidiTable *midiTable = MidiTable::Instance();
     int range = midiTable->getRange("Structure", hex1, hex2, hex3);
@@ -391,7 +388,7 @@ void stompBox::setButton(QString hex1, QString hex2, QString hex3)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     button = new customButton(false, QPoint(4*ratio, 110*ratio), this, hex1, hex2, hex3);
     led = new customLed(false, QPoint(41*ratio, 4*ratio), this);
@@ -404,7 +401,7 @@ void stompBox::setButton(QString hex1, QString hex2, QString hex3, QPoint pos, Q
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     button = new customButton(false, pos, this, hex1, hex2, hex3, imagePath);
     led = new customLed(false, QPoint(41*ratio, 4*ratio), this);
@@ -417,7 +414,7 @@ void stompBox::setSwitch(QString hex1, QString hex2, QString hex3)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     switchbutton = new customSwitch(false, this, hex1, hex2, hex3);
     switchbutton->move(QPoint(9*ratio, 12*ratio));
@@ -425,6 +422,9 @@ void stompBox::setSwitch(QString hex1, QString hex2, QString hex3)
 
 void stompBox::updateComboBox(QString hex1, QString hex2, QString hex3)
 {
+    Q_UNUSED(hex1);
+    Q_UNUSED(hex2);
+    Q_UNUSED(hex3);
     QObject::disconnect(this->stompComboBox, SIGNAL(currentIndexChanged(int)), // To prevent sending a signal when loading a patch.
                         this, SLOT(valueChanged(int)));
 
@@ -569,16 +569,15 @@ void stompBox::emitValueChanged(QString hex1, QString hex2, QString hex3, QStrin
             else
             {
                 sysxIO->setFileSource("Structure", hex1, hex2, hex3, valueHex);
-                emit dialogUpdateSignal();
-                sysxIO->setFileSource("Structure", hex1, hex2, hex3, valueHex);
             };
             Midi items = midiTable->getMidiMap("Structure", hex1, hex2, hex3);
             valueName = items.customdesc;
             valueStr = midiTable->getValue("Structure", hex1, hex2, hex3, valueHex);
-            //emit updateSignal();
             emit valueChanged(this->fxName, valueName, valueStr);
-             if(this->id == 11 && hex3 == "11") {updateSwitch(hex1, hex2, hex3); }; //added because these 2 won't change
-             if(this->id == 5 && hex3 == "5A") {updateSwitch(hex1, hex2, hex3); };
+            if(this->id == 11 && hex3 == "11") {updateSwitch(hex1, hex2, hex3); } //added because these 2 won't change
+            else if(this->id == 5 && hex3 == "5A") {updateSwitch(hex1, hex2, hex3); };
+            //emit dialogUpdateSignal();
+            emit sysxIO->updateSignal();
         };
     };
 }
@@ -596,17 +595,13 @@ void stompBox::updateDisplay(QString text)
 
 void stompBox::updateStompPath()
 {
-    if (this->id == 4) {this->fxName = tr("Amp/Spkr");};
-    if (this->id == 5){this->fxName = tr("Noise Suppressor");};
-    if (this->id == 6) {this->fxName = tr("Modulation Effect");};
-    if (this->id == 7) {this->fxName = tr("Multi Effect");};
-    if (this->id == 8) {this->fxName = tr("Chorus");};
-    if (this->id == 9) {this->fxName = tr("Reverb");};
-    if (this->id == 10) {this->fxName = tr("Delay");};
-    if (this->id == 11) {this->fxName = tr("Equalizer");};
+    if (this->id == 4) {this->fxName = tr("Amp/Spkr");}
+    else if (this->id == 5){this->fxName = tr("Noise Suppressor");}
+    else if (this->id == 6) {this->fxName = tr("Modulation Effect");}
+    else if (this->id == 7) {this->fxName = tr("Multi Effect");}
+    else if (this->id == 8) {this->fxName = tr("Chorus");}
+    else if (this->id == 9) {this->fxName = tr("Reverb");}
+    else if (this->id == 10) {this->fxName = tr("Delay");}
+    else if (this->id == 11) {this->fxName = tr("Equalizer");};
 }
 
-void stompBox::getStompOrder()
-{
-
-}

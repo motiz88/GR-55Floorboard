@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -22,33 +22,24 @@
 ****************************************************************************/
 
 #include "midiIO.h"
-#include "midiIODestroyer.h"
 #include "SysxIO.h"
 #include "globalVariables.h"
 #include "RtMidi.h"
 #include "Preferences.h"
-#include "MidiTable.h"
+
+//#include <iostream>
+#include <cstdlib>
 
 int midiIO::bytesTotal = 0;
 int midiIO::bytesReceived = 0;
-int loopCount;
 bool midiIO::dataReceive = false;
 QString midiIO::sysxBuffer;
 QString midiIO::msgType = "name";
-const std::string clientName = "FloorBoard";
-//RtMidiOut *midiout;
-//RtMidiIn *midiin;
-
-midiIO* midiIO::_instance = 0;// initialize pointer
-midiIODestroyer midiIO::_destroyer;
+RtMidiOut *midiout = new RtMidiOut();
+RtMidiIn *midiin = new RtMidiIn();
 
 midiIO::midiIO()
 {
-   // if (!midiin)
-    //{
-        //midiout = new RtMidiOut();
-        //midiin = new RtMidiIn();
-   // };
     this->midi = false; // Set this to false until required;
     /* Connect signals */
     SysxIO *sysxIO = SysxIO::Instance();
@@ -59,18 +50,46 @@ midiIO::midiIO()
     QObject::connect(this, SIGNAL(errorSignal(QString, QString)), sysxIO, SLOT(errorSignal(QString, QString)));
     QObject::connect(this, SIGNAL(replyMsg(QString)),	sysxIO, SLOT(receiveSysx(QString)));
     QObject::connect(this, SIGNAL(midiFinished()), sysxIO, SLOT(finishedSending()));
-
+    QObject::connect(this, SIGNAL(errorEvent()), sysxIO, SLOT(errorEvent()));
+    this->timer = new QTimer(this);
+    QObject::connect(this->timer, SIGNAL(timeout()), this, SLOT(getData()));
+    this->delay = new QTimer(this);
+    QObject::connect(this->delay, SIGNAL(timeout()), this, SLOT(timerOn()));
+    QObject::connect(this, SIGNAL(midiData(QString)), sysxIO, SLOT(receiveEvent(QString)));
+    QObject::connect(this, SIGNAL(timerSignal(bool)), this, SLOT(timerOp(bool)));
+    QObject::connect(sysxIO, SIGNAL(closeMidiPorts()), this, SLOT(closePorts()));
+}
+midiIO::~midiIO()
+{
+    this->timer->stop();
+    midiout->closePort();
+    midiin->closePort();
 }
 
-midiIO* midiIO::Instance()
+void midiIO::closePorts()
 {
-    /* Multi-threading safe */
-    if (!_instance)  // is it the first call?
+    qDebug() << "close midi ports";
+    this->timer->stop();
+    midiout->closePort();
+    midiin->closePort();
+}
+
+void midiIO::timerOp(bool tmr)
+{
+    if(tmr==true)
     {
-        _instance = new midiIO; // create sole instance
-        _destroyer.SetmidiIO(_instance);
+        this->timer->start(5);
+    }
+    else
+    {
+        this->timer->stop();
     };
-    return _instance; // address of sole instance
+}
+
+void midiIO::timerOn()
+{
+
+    this->timer->start(5);
 }
 
 /*********************** queryMidiOutDevices() *****************************
@@ -79,21 +98,20 @@ midiIO* midiIO::Instance()
  *************************************************************************/
 void midiIO::queryMidiOutDevices()
 {
-    RtMidiOut *midiout = new RtMidiOut();
     std::string portName;
-    unsigned int outPorts;
+    uint outPorts;
+    this->midiOutDevices.clear();
     try
     {
-        //midiout = new RtMidiOut();
         outPorts = midiout->getPortCount();      /* Check outputs. */
-        for ( unsigned int i=0; i<outPorts; i++ )
+        for (uint i=0; i<outPorts; i++)
         {
             portName = midiout->getPortName(i);
             QString name = QString::fromStdString(portName);
-            if(name.contains("GR-55")) { name.remove(0, name.indexOf("GR-55")); };
-#if !defined(Q_OS_WIN)
+#if defined(Q_OS_WIN)
             name.chop(2);
 #endif
+            if(name.contains("GR-55")){name = "GR-55";};
             this->midiOutDevices.append(name);
         };
     }
@@ -102,13 +120,19 @@ void midiIO::queryMidiOutDevices()
         emit errorSignal(tr("Midi Output Error"), tr("port availability error"));
         emit setStatusdBugMessage(QString::fromStdString( error.getMessage()));
         this->midiOutDevices.append("Device access error");
-        goto cleanup;
+        emit errorEvent();
+        emit this->timerSignal(false);
+        midiout->closePort();
+        //goto cleanup;
     };
-    if (outPorts < 1) { this->midiOutDevices.push_back(tr("no midi device available")); };
+    if (outPorts < 1)
+    {
+        this->midiOutDevices.push_back(tr("no midi device available"));
+        emit this->timerSignal(false);
+    };
     /* Clean up */
-cleanup:
-    outPorts = outPorts;
-    delete midiout;
+//cleanup:
+    return;
 }
 
 QList<QString> midiIO::getMidiOutDevices()
@@ -123,21 +147,20 @@ QList<QString> midiIO::getMidiOutDevices()
  *************************************************************************/
 void midiIO::queryMidiInDevices()
 {
-    RtMidiIn *midiin = new RtMidiIn();
     std::string portName;
-    unsigned int inPorts;
+    uint inPorts;
+    this->midiInDevices.clear();
     try
     {
-        //midiin = new RtMidiIn();
         inPorts = midiin->getPortCount();      /* Check inputs. */
-        for ( unsigned int i=0; i<inPorts; i++ )
+        for ( uint i=0; i<inPorts; i++ )
         {
             portName = midiin->getPortName(i);
             QString name = QString::fromStdString(portName);
-            if(name.contains("GR-55")) { name.remove(0, name.indexOf("GR-55")); };
-#if !defined(Q_OS_LINUX)     
+#if defined(Q_OS_WIN)
             name.chop(2);
 #endif 
+            if(name.contains("GR-55")){name = "GR-55";};
             this->midiInDevices.append(name);
         };
     }
@@ -146,14 +169,19 @@ void midiIO::queryMidiInDevices()
         emit errorSignal(tr("Midi Input Error"), tr("port availability error"));
         emit setStatusdBugMessage(QString::fromStdString( error.getMessage()));
         this->midiInDevices.append("Device access error");
-        goto cleanup;
+        emit this->timerSignal(false);
+        emit errorEvent();
+        midiin->closePort();
+        //goto cleanup;
     };
     if (inPorts < 1)
-    { this->midiInDevices.push_back(tr("no midi device available")); };
+    {
+        this->midiInDevices.push_back(tr("no midi device available"));
+        emit this->timerSignal(false);
+    };
     // Clean up
-cleanup:
-    inPorts = inPorts;
-    delete midiin;
+//cleanup:
+    return;
 }
 
 QList<QString> midiIO::getMidiInDevices()
@@ -167,200 +195,265 @@ QList<QString> midiIO::getMidiInDevices()
  * converts the message from a QString to a std::vector and opens, sends
  * and closes the MIDI device.
  *************************************************************************/
-void midiIO::sendSyxMsg(QString sysxOutMsg, int midiOutPort)
+void midiIO::sendSysx(QString sysxOutMsg)
 {
-    RtMidiOut *midiout = new RtMidiOut();
-    QString hex;
     int wait = 0;
-    int close = 20;
     int s = sysxOutMsg.size()/100;
     int p=0;
     int retryCount = 0;
-    std::vector<unsigned char> message;
-    //message.reserve(1024);
-    int msgLength = 0;
-    msgLength = sysxOutMsg.length()/2;
-    char *ptr  = new char[msgLength];		// Convert QString to char* (hex value)
-    int nPorts = midiout->getPortCount();   // Check available ports.
-    if ( nPorts < 1 ) { goto cleanup; };
+    std::vector<uchar> message;
+    QString debug;
+
 RETRY:
-    try {
-        //midiout = new RtMidiOut();
-        midiout->openPort(midiOutPort); 	// Open selected port.
-        for(int i=0;i<msgLength*2;++i)
+    try{
+        if(midiout->getPortCount() < 1)
         {
-            unsigned int n;
-            hex = sysxOutMsg.mid(i, 2);
-            bool ok;
-            n = hex.toInt(&ok, 16);
-            *ptr = (char)n;
-            message.push_back(*ptr);		// insert the char* string into a std::vector
-            wait = wait + 1;
-            p=p+s;
-            emit setStatusProgress(wait);
-            ptr++; i++;
-            if(hex=="F7")
-                {
-                  midiout->sendMessage(&message);
-                  message.clear();
-                  msleep(5);
-                };
+            return;
         };
-        goto cleanup;
+
+        if(!midiout->isPortOpen())
+        {
+            midiout->openPort(midiOutPort);  // Open selected port.
+        };
+
+        for(int i=0;i<sysxOutMsg.length();++i)
+        {
+            QString hex = sysxOutMsg.mid(i, 2);          
+            bool ok;
+            message.push_back(uchar(hex.toInt(&ok, 16)));		// insert the char* string into a std::vector
+            debug.append(hex);
+            wait++;
+            p=p+s;
+            emit setStatusProgress(wait*QRandomGenerator::global()->generateDouble()*10);
+            i=i+1;
+
+            if(hex=="F7")
+            {
+                midiout->sendMessage(&message);
+                //qDebug() << "sendMsg=" << msgType << debug;
+                message.clear();
+                msleep(10);
+                debug.clear();
+            };
+        };
+        //goto cleanup;
     }
     catch (RtMidiError &error)
     {
-        msleep(100);
+        //msleep(100);
         retryCount = retryCount + 1;
-        if (retryCount < 10) { goto RETRY; };
+        if (retryCount < 4)
+        {
+            goto RETRY;
+        };
         emit errorSignal(tr("Syx Output Error"), tr("data error"));
         emit setStatusdBugMessage(QString::fromStdString( error.getMessage()));
-        goto cleanup;
+        emit errorEvent();
+        midiout->closePort();
+        qDebug() << "RtMidiOut Error" << QString::fromStdString( error.getMessage());
+        //goto cleanup;
     };
     /* Clean up */
-cleanup:
-    if(midiout->isPortOpen()){ midiout->closePort(); };
-    msleep(close);						// wait as long as the message is sending.
-    delete midiout;
+//cleanup:
+    //if(midiout->isPortOpen()) midiout->closePort();
+    return;
 }
 
 /*********** send midi messages *******************************/
-void midiIO::sendMidiMsg(QString sysxOutMsg, int midiOutPort)
+void midiIO::sendMidiMsg(QString sysxOutMsg)
 {
-    RtMidiOut *midiout = new RtMidiOut();
-    unsigned int nPorts = midiout->getPortCount();   // Check available ports.
-    if ( nPorts < 1 ){ goto cleanup; }
+    uint nPorts = midiout->getPortCount();   // Check available ports.
+    if ( nPorts < 1 )
+    {
+        return;
+    };
     try {
-        //midiout = new RtMidiOut();
-        midiout->openPort(midiOutPort); 	// Open selected port.
-        std::vector<unsigned char> message;
-        int msgLength = sysxOutMsg.length()/2;
-        char *ptr  = new char[msgLength];		// Convert QString to char* (hex value)
-        for(int i=0;i<msgLength*2;++i)
-        {unsigned int n;
+        if(!midiout->isPortOpen()) { midiout->openPort(midiOutPort); };	// Open selected port.
+
+        std::vector<uchar> message;
+        for(int i=0;i<sysxOutMsg.length();++i)
+        {
             QString hex;
             hex.append(sysxOutMsg.mid(i, 2));
             bool ok;
-            n = hex.toInt(&ok, 16);
-            *ptr = (char)n;
-            message.push_back(*ptr);		// insert the char* string into a std::vector
-            ptr++; i++;
+            message.push_back(char(hex.toUInt(&ok, 16)));		// insert the char* string into a std::vector
+            i=i+1;
         };
         midiout->sendMessage(&message);  // send the midi data as a std::vector
-        goto cleanup;
+
+        //goto cleanup;
     }
     catch (RtMidiError &error)
     {
         emit errorSignal(tr("Midi Output Error"), tr("data error"));
         emit setStatusdBugMessage(QString::fromStdString( error.getMessage()));
-        goto cleanup;
+        emit errorEvent();
+        midiout->closePort();
+        qDebug() << "RtMidiOut Error" << QString::fromStdString( error.getMessage());
+        //goto cleanup;
     };
-    /* Clean up*/
-cleanup:
-    if(midiout->isPortOpen()){ midiout->closePort(); };
-    delete midiout;
+
+//cleanup:
+    //msleep(25);
+    //if(midiout->isPortOpen()) midiout->closePort();
+    return;
 }
 
-/*********************** receiveMsg() **********************************
- * Prepares the sysx message after receiving on the MIDI In device. It
- *  and opens, receives and closes the MIDI device then converts the
- *  message from a std::vector to a QString.
- *************************************************************************/
-void midicallback(double deltatime, std::vector<unsigned char> *message, void *userData)
+void midiIO::receiveMsg()
 {
-    QString rxData;
-    unsigned int nBytes = message->size();
-    for ( unsigned int i=0; i<nBytes; i++ )
-    {
-        int n = ((int)message->at(i));					// convert std::vector to QString
-        QString hex = QString::number(n, 16).toUpper();
-        if (hex.length() < 2) hex.prepend("0");
-        rxData.append(hex);
-    };
-    midiIO *midi = new midiIO();
-    if (rxData.contains("F0") || rxData.contains("F7"))   // filter out non-syx events
-    { midi->callbackMsg(rxData); };
-}
-
-void midiIO::callbackMsg(QString rxData)
-{
-    this->sysxBuffer.append(rxData);
-}
-
-void midiIO::receiveMsg(int midiInPort)
-{
-    RtMidiIn *midiin = new RtMidiIn();
-   // dataReceive = false;
-    int retry_count = 10;
- REC_RETRY:
     count = 0;
+    bool ok;
+    int loopCount=0;
     emit setStatusSymbol(3);
-#ifdef Q_OS_WIN
-    int q = 2;
-#else
-    int q = 3;
-#endif
-
+    int q = 1;
+    int x = 0;
+    int s = 1;
+    int t = 1;
     if (msgType == "patch"){ loopCount = q*300; count = patchReplySize; }
     else if(msgType == "system"){ loopCount = q*600; count = 1173; }
     else if(msgType == "mpt"){ loopCount = q*200; count = 397; }
     else if (msgType == "name") { loopCount = q*50; count = 29; }
     else if (msgType == "identity") { loopCount = q*50; count = 15; }
     else if (msgType == "write") { loopCount = q*200; count = 40; }
+    else if(msgType == "block") {loopCount = 100; count = (sysxOutMsg.mid(26, 2).toInt(&ok,16)*128)+(sysxOutMsg.mid(28, 2).toInt(&ok,16))+13;}
     else  { loopCount = q*10; count = 0; };
 
-    unsigned int nPorts = midiin->getPortCount();	   // check we have a midiIn port
-    if ( nPorts < 1 ) { goto cleanup; };
     try {
-         // midiin = new RtMidiIn();
+        if(midiin->getPortCount() < 1 )
+        {
+            return;
+        };
         midiin->ignoreTypes(false, true, true);  //don,t ignore sysex messages, but ignore other crap like active-sensing
         if(!midiin->isPortOpen())
         {
+            midiin->openPort(midiInPort);
+        };
+        emit timerSignal(false);
+        sendSysx(sysxOutMsg);      // send the data request message out
 
-            midiin->openPort(midiInPort);             // open the midi in port
-            midiin->setCallback(&midicallback);    // set the callback
-            sendSyxMsg(sysxOutMsg, midiOutPort);      // send the data request message out
-            int x = 0;
-            unsigned int s = 1;
-            unsigned int t = 1;
-            while (x<loopCount && sysxBuffer.size()/2 < count)  // wait until exact bytes received or timeout
-            {
-                msleep(5);
-                s = (this->sysxBuffer.size()*50)/count;
-                t = (x*100)/loopCount;
-                if (s>t) {t=s;};
-                emit setStatusProgress(t);
-                x++;
-            };                   // time it takes to get all sysx messages in.
-        } else  { retry_count--; msleep(100); if(retry_count>0) {goto REC_RETRY; }; };
-        goto cleanup;
+        while (x<loopCount && sysxBuffer.size()/2 < count)  // wait until exact bytes received or timeout
+        {
+            msleep(5);
+            getMsg();
+            s = ((this->sysxBuffer.size()*50)+1)/(count+1);
+            t = (x*100)/loopCount;
+            if(s>t){t=s;};
+            emit setStatusProgress(t);
+            x++;
+        };                   // time it takes to get all sysx messages in.
     }
     catch (RtMidiError &error)
     {
         emit errorSignal(tr("Midi Input Error"), tr("data error"));
         emit setStatusdBugMessage(QString::fromStdString( error.getMessage()));
-        goto cleanup;
+        emit errorEvent();
+        if(midiin->isPortOpen())midiin->closePort();
+        qDebug() << "RtMidiIn Error" << QString::fromStdString( error.getMessage());
     };
-    /*Clean up */
-cleanup:
-    emit setStatusProgress(100);
-    if(midiin->isPortOpen() /*|| midiInCheck==midiInPort*/)
-    {
-        try{
-                this->sysxInMsg = this->sysxBuffer;		   //get the returning data string
-                dataReceive = true;
-                midiin->cancelCallback();
-                midiin->closePort();
-            }
-        catch (RtMidiError &error)
-            {
-                emit errorSignal(tr("Midi Input Error"), tr("callback cancel"));
-                emit setStatusdBugMessage(QString::fromStdString( error.getMessage()));
-            };
-        delete midiin;
-    };             // close the midi in port
-    //msleep(25);
 
+
+    emit setStatusProgress(100);
+    this->sysxInMsg = this->sysxBuffer;		   //get the returning data string
+    dataReceive = true;
+    //if(midiin->isPortOpen())midiin->closePort();
+}
+
+void midiIO::getMsg()
+{
+    try{
+        emit setStatusSymbol(3);
+        midiin->ignoreTypes(false, true, true);       //don,t ignore sysex messages, but ignore other crap like active-sensing
+       // if(!midiin->isPortOpen()) {midiin->openPort(this->midiInPort);};            // open the midi in port
+        std::vector<unsigned char> message;
+        double stamp = midiin->getMessage(&message);
+        Q_UNUSED(stamp);
+        QString rxData;
+
+        for (uint i=0; i<message.size(); i++ )
+        {
+            uint n = uint(message.at(i));					// convert std::vector to QString
+            QString hex = QString::number(n, 16).toUpper();
+            if (hex.length() < 2) hex.prepend("0");
+            rxData.append(hex);
+        };
+        QString debug;
+
+        if(rxData[0]==QString("8")){debug.append("NoteOff removed  "); rxData.clear();};
+        if(rxData[0]==QString("9")){debug.append("NoteOn  removed  "); rxData.clear();};
+        if(rxData[0]==QString("A")){debug.append("AfterTouch removed  "); rxData.clear();};
+        if(rxData[0]==QString("B")){debug.append("CC# removed  "); rxData.clear();};
+        if(rxData[0]==QString("C")){debug.append("P.C.# removed  "); rxData.clear();};
+        if(rxData[0]==QString("D")){debug.append("AfterTouch removed  "); rxData.clear();};
+        if(rxData[0]==QString("E")){debug.append("PitchWheel removed  "); rxData.clear();};
+        if(rxData[0]==QString("F") && rxData.at(1)!=QString("0") && rxData.at(1)!=QString("7")){debug.append("Event removed  "); rxData.clear();};
+        if(rxData.contains("F8")){debug.append("F8 removed  "); rxData.remove(rxData.indexOf("F8"), 2);};
+        if(rxData.contains("FE")){debug.append("FE removed  "); rxData.remove(rxData.indexOf("FE"), 2);};
+        //if(rxData.contains(sysxOutMsg)){rxData.remove(0, sysxOutMsg.size()*2);};
+        if(rxData.contains("F041100051")){rxData.clear(); debug.append("V-Link removed  ");};
+        if(rxData.contains("F0411000005311")){rxData.clear(); debug.append("loopback removed  ");};
+        if(rxData.contains("F07E100601F7")){rxData.clear(); debug.append("loopback removed  ");};
+        if(!debug.isEmpty())
+        {
+            qDebug() << "midiIO::getMsg()= " << debug;
+            emit setStatusdBugMessage("midi in data " + debug);
+        };
+        if(rxData.size()>16)
+        {
+            sysxBuffer.append(rxData);
+        };
+    }
+    catch(RtMidiError &error)
+    {
+        emit errorSignal(tr("getMsg() Midi Input Error"), tr("data error"));
+        emit setStatusdBugMessage(QString::fromStdString( error.getMessage()));
+        emit errorEvent();
+        qDebug() << "RtMidiIn Error" << QString::fromStdString( error.getMessage());
+        if(midiin->isPortOpen()) midiin->closePort();
+    };
+    return;
+}
+
+void midiIO::getData()
+{
+    try{
+        setPorts();
+        if(this->midiInPort>-1 && this->midiInPort<20)
+        {
+            midiin->ignoreTypes(false, true, true);
+            if(!midiin->isPortOpen())
+            {
+                midiin->openPort(this->midiInPort);
+            };
+            std::vector<uchar> message;
+            double stamp = midiin->getMessage(&message);
+            Q_UNUSED(stamp);
+            QString rxData;
+
+            for (uint i=0; i<message.size(); i++)
+            {
+                QString hex = QString::number(uint(message.at(i)), 16).toUpper();
+                if (hex.length() < 2) hex.prepend("0");
+                rxData.append(hex);
+            };
+            //if(rxData.size()>1) qDebug() << "getData=" << rxData;
+            if(rxData.contains(idReplyPatern) || rxData.contains("F0411000005312")) {sysxBuffer.append(rxData); rxData.clear();};
+            if(rxData.size()>1)
+            {
+                emit midiData(rxData);
+                rxData.clear();
+                emit setStatusProgress(50);
+            };
+        };
+    }
+    catch (RtMidiError &error)
+    {
+        if(midiin->isPortOpen())midiin->closePort();
+        emit errorSignal(tr("getData() Midi Input Error"), tr("data error"));
+        emit setStatusdBugMessage(QString::fromStdString( "getData() " + error.getMessage()));
+        emit errorEvent();
+        qDebug() << "RtMidiIn Error" << QString::fromStdString( error.getMessage());
+    };
+    return;
 }
 
 /**************************** run() **************************************
@@ -370,52 +463,44 @@ cleanup:
  *************************************************************************/
 void midiIO::run()
 {
-    int repeat = 0;
+    emit timerSignal(false);
+    int repeat = 5;
     if(midi && midiMsg.size() > 1)	// Check if we are going to send sysx or midi data & have an actual midi message to send.
     {
         if (midiMsg.size() <= 6)		// if the midi message is <= 3 words
         {
             sysxOutMsg = midiMsg;   // use the same sending routine as sysx messages.
-            sendMidiMsg(sysxOutMsg, midiOutPort);
+            sendMidiMsg(sysxOutMsg);
         }
         else
         {
-            int z=0;
-            sysxOutMsg = midiMsg.mid(z,2);
-            sysxOutMsg.append(midiMsg.mid(z+2,2));  // skip every second byte
-            sysxOutMsg.append(midiMsg.mid(z+4,2));  // skip every second byte
-            sendMidiMsg(sysxOutMsg, midiOutPort);
-            z=(z+6);								// advance to the next midi message in the string
-            sysxOutMsg = midiMsg.mid(z,2);
-            sysxOutMsg.append(midiMsg.mid(z+2,2));  // skip every second byte
-            sysxOutMsg.append(midiMsg.mid(z+4,2));  // skip every second byte
-            sendMidiMsg(sysxOutMsg, midiOutPort);
-            z=(z+6);								// advance to the next midi message in the string
-            sysxOutMsg = midiMsg.mid(z,2);
-            sysxOutMsg.append(midiMsg.mid(z+2,2));  // skip every second byte
-            sysxOutMsg.append(midiMsg.mid(z+4,2));  // skip every second byte
-            sendMidiMsg(sysxOutMsg, midiOutPort);
+            sysxOutMsg = midiMsg.mid(0,6);
+            sendMidiMsg(sysxOutMsg);
+            sysxOutMsg = midiMsg.mid(6,6);
+            sendMidiMsg(sysxOutMsg);
+            sysxOutMsg = midiMsg.mid(12,4);
+            sendMidiMsg(sysxOutMsg);
         };
         emit setStatusSymbol(2);
         emit setStatusProgress(33); // time wasting sinusidal statusbar progress animation
-        msleep(50);
+        //msleep(50);
         emit setStatusProgress(66);
-        msleep(50);
+        //msleep(50);
         emit setStatusProgress(100);
-        msleep(50);
+        //msleep(50);
         emit setStatusProgress(75);
-        msleep(50);
+        //msleep(50);
         emit setStatusProgress(42);
-        msleep(50);
+        //msleep(50);
         emit setStatusProgress(0);
         emit midiFinished(); // We are finished so we send a signal to free the device.
     }
     else   // if not a midi message, then it must be a sysx message
     {
-RECEIVE:
+    RECEIVE:
         dataReceive = false;
-        sysxBuffer.clear();
-        sysxInMsg.clear();
+        this->sysxBuffer.clear();
+        this->sysxInMsg.clear();
         /* Check if we are going to receive something on sending */
         bool receive;
         (this->sysxOutMsg.mid(sysxAddressOffset*2-2, 2) != "12")? receive = true: receive = false;
@@ -440,44 +525,44 @@ RECEIVE:
                 bytesTotal = systemSize;
             };
             dataReceive = true;
-            receiveMsg(midiInPort);
+            receiveMsg();
             Preferences *preferences = Preferences::Instance(); // Load the preferences.
-            if((sysxBuffer.size()/2 != count) && (repeat<10) && preferences->getPreferences("Midi", "DBug", "bool")!="true")
+            if((sysxBuffer.size()/2 != count) && (repeat<3) && preferences->getPreferences("Midi", "DBug", "bool")!="true" && msgType != "write")
             {
-                emit setStatusdBugMessage(tr("retrying data request"));
+                emit setStatusMessage(tr("retrying data request"));
                 repeat = repeat+1;
-                msleep(100);
+                //msleep(100);
                 goto RECEIVE;
             };
-            emit midiFinished();
         }
         else
         {
             emit setStatusSymbol(2);
             emit setStatusMessage(tr("Sending"));
-            sendSyxMsg(this->sysxOutMsg, midiOutPort);
+            sendSysx(this->sysxOutMsg);
             emit setStatusProgress(33);  // do the statusbar progress thing
-            msleep(20);		// and wait predetermined time before being able to send more again.
-            emit setStatusProgress(75);
-            msleep(20);
-            emit setStatusProgress(100);
-            msleep(20);
+            //msleep(5);		// and wait predetermined time before being able to send more again.
             emit setStatusProgress(66);
-            msleep(20);
-            emit midiFinished(); // We are finished so we send a signal to free the device.
+            //msleep(5);
+            emit setStatusProgress(100);
+            //msleep(5);
+            emit setStatusProgress(75);
+            //msleep(5);
         };
-        this->sysxInMsg = sysxInMsg;
         emit replyMsg(sysxInMsg);
         emit setStatusSymbol(1);
         emit setStatusProgress(0);
+        emit midiFinished(); // We are finished so we send a signal to free the device.
+        emit timerSignal(true);
     };
 }
 
 /*********************** sendSysxMsg() ***********************************
  * Starts a new thread that handles the send and receive of sysex messages.
  *************************************************************************/
-void midiIO::sendSysxMsg(QString sysxOutMsg, int midiOutPort, int midiInPort)
+void midiIO::sendSysxMsg(QString sysxOutMsg)
 {
+    setPorts();
     if(sysxOutMsg.size()/2 == 1333 || sysxOutMsg.size()/2 == 1347) {
         sysxOutMsg = sysxOutMsg.remove(139*2, 13*2);
         sysxOutMsg = sysxOutMsg.remove(267*2, 13*2);
@@ -512,50 +597,91 @@ void midiIO::sendSysxMsg(QString sysxOutMsg, int midiOutPort, int midiInPort)
         };
     };
     msgType.clear();
+    bool ok;
     if (sysxOutMsg.contains(idRequestString))
-    { msgType = "identity";  emit setStatusdBugMessage(tr("identity request")); };  // identity request not require checksum
+    { msgType = "identity";  emit setStatusMessage(tr("identity request")); };  // identity request not require checksum
     this->sysxOutMsg = sysxOutMsg.toUpper();
 
-    if((sysxOutMsg.size() == (sysxDataOffset*2 + 12)) && (sysxOutMsg.mid(sysxOutMsg.size()-12, 8) == patchRequestDataSize) && (sysxOutMsg.mid((sysxAddressOffset*2-2), 2) == "11") )
-    { msgType = "patch"; emit setStatusdBugMessage(tr("patch request")); };
+    if((sysxOutMsg.size() == (sysxDataOffset*2 + 12)) && (sysxOutMsg.mid(sysxOutMsg.size()-12, 8).toInt(&ok, 16)>100) && (sysxOutMsg.mid((sysxAddressOffset*2-2), 2) == "11") )
+    { msgType = "patch"; emit setStatusMessage(tr("patch request")); };
 
     if((sysxOutMsg.size() == 34) && (sysxOutMsg.contains("00000010")) && (sysxOutMsg.mid((sysxAddressOffset*2-2), 2) == "11"))
-    { msgType = "name";  emit setStatusdBugMessage(tr("name request")); };
+    { msgType = "name";  emit setStatusMessage(tr("name request")); };
 
     if (sysxOutMsg.contains(systemRequest))
-    { msgType = "system"; emit setStatusdBugMessage(tr("system request")); };
+    { msgType = "system"; emit setStatusMessage(tr("system request")); };
 
     if((sysxOutMsg.size() == 34) && (sysxOutMsg.contains("00000300")) && (sysxOutMsg.mid((sysxAddressOffset*2-2), 2) == "11"))
-    { msgType = "mpt";  emit setStatusdBugMessage(tr("MPT request")); };
+    { msgType = "mpt";  emit setStatusMessage(tr("MPT request")); };
 
     if (sysxOutMsg.contains("F04110000053120F000001016FF7") )
-    { msgType = "write"; emit setStatusdBugMessage(tr("patch write")); };
+    { msgType = "write"; emit setStatusMessage(tr("patch write")); };
 
-    this->midiOutPort = midiOutPort;
-    this->midiInPort = midiInPort;
     this->midi = false;
     Preferences *preferences = Preferences::Instance();// Load the preferences.
     QString midiOut = preferences->getPreferences("Midi", "MidiOut", "device");
-    if(preferences->getPreferences("Midi", "DBug", "bool")=="true")
-    { emit setStatusdBugMessage(sysxOutMsg); };
-    if(midiOut!="") {start();} else {
+    //if(preferences->getPreferences("Midi", "DBug", "bool")=="true")
+    //{
+       // emit setStatusdBugMessage(sysxOutMsg);
+       // qDebug() << "midiIO::sendSysxMsg: " << sysxOutMsg << "  MsgType=" << msgType;
+    //};
+    if(!midiOut.isEmpty() && this->midiInPort>-1)
+    {
+        emit timerSignal(false);
+        start();
+    }
+    else
+    {
         emit setStatusSymbol(0);
         emit setStatusMessage(tr("no midi device set"));
-        emit replyMsg(""); };
+        emit replyMsg("");
+    };
 }
 
 /*********************** sendMidi() **********************************
  * Starts a new thread that handles the sending of the midi messages.
  **********************************************************************/
-void midiIO::sendMidi(QString midiMsg, int midiOutPort)
+void midiIO::sendMidi(QString midiMsg)
 {
-    this->midiOutPort = midiOutPort;
+    setPorts();
     this->midiMsg = midiMsg;
     this->midi = true;
     Preferences *preferences = Preferences::Instance();// Load the preferences.
     QString midiOut = preferences->getPreferences("Midi", "MidiOut", "device");
-    if(midiOut!="") {start();} else {
+    if(midiOut!="")
+    {
+        start();
+        // qDebug() << "midiIO::sendMidi()=" << midiMsg;
+    }
+    else
+    {
         emit setStatusSymbol(0);
-        emit setStatusMessage(tr("no midi device set"));   };
+        emit setStatusMessage(tr("no midi device set"));
+    };
+}
+
+void midiIO::setPorts()
+{
+    bool ok;
+    Preferences *preferences = Preferences::Instance();// Load the preferences.
+    QString midiIn = preferences->getPreferences("Midi", "MidiIn", "device");
+    QString midiOut = preferences->getPreferences("Midi", "MidiOut", "device");
+    midiInPort = 0;
+    midiOutPort = 0;
+    if(midiIn.toInt(&ok, 10)>0){midiInPort=midiIn.toInt(&ok, 10);};
+    if(midiOut.toInt(&ok, 10)>0){midiOutPort=midiOut.toInt(&ok, 10);};
+    if(preferences->getPreferences("Midi", "Device", "bool")=="true")
+    {
+        QList<QString> midiOutDevices = getMidiOutDevices();
+        if ( midiOutDevices.contains("GR-55") )
+        {
+            midiOutPort = midiOutDevices.indexOf("GR-55");
+        };
+        QList<QString> midiInDevices = getMidiInDevices();
+        if ( midiInDevices.contains("GR-55") )
+        {
+            midiInPort = midiInDevices.indexOf("GR-55");
+        };
+    };
 }
 

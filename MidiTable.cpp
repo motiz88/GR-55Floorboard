@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -51,8 +51,11 @@ void MidiTable::loadMidiMap()
 { 
     QDomDocument doc( "MIDI Transalation" );
     QFile file( ":midi.xml" );
-    doc.setContent( &file );                    // file is a QFile
-    file.close();
+    if(file.open(QIODevice::ReadOnly))
+    {
+        doc.setContent( &file );                    // file is a QFile
+        file.close();
+    };
     QDomElement root = doc.documentElement();   // Points to <SysX>
     this->root = root;
     //QList<Midi> midiMap;
@@ -312,8 +315,8 @@ QString MidiTable::getValue(QString root, QString hex1, QString hex2, QString he
     QString valueStr; bool ok;
     if(range.level.last().type.contains("DATA"))
     {
-        int rangeStart=range.level.last().customdesc.toInt(&ok, 16);
-        if(rangeStart != 0) {rangeStart = range.level.last().customdesc.toInt(&ok, 16); };
+        //int rangeStart=range.level.last().customdesc.toInt(&ok, 16);
+        //if(rangeStart != 0) {rangeStart = range.level.last().customdesc.toInt(&ok, 16); };
         int maxRange = 128;
         if (root == "Tables" && (hex3 == "00" || hex3 == "0D")) { maxRange = 256; };
         int value = hex4.toInt(&ok, 16);
@@ -525,6 +528,7 @@ QString MidiTable::getCheckSum(int dataSize)
 
 QString MidiTable::dataRequest(QString hex1, QString hex2, QString hex3)
 {
+    Q_UNUSED(hex3);
     QString sysxMsg;
     sysxMsg.append(getHeader(true));
 
@@ -644,42 +648,254 @@ QString MidiTable::nameRequest(int bank, int patch)
     return sysxMsg;
 }
 
-QString MidiTable::patchRequest(int bank, int patch)
+QString MidiTable::patchRequest(int bank, int patch, int  mode)
 {
-    bool ok;
-    QString addr1, addr2;
-    if((bank != 0 && patch != 0) && bank <= bankTotalUser)
+    Preferences *preferences = Preferences::Instance();
+    if(preferences->getPreferences("Midi", "Source", "device") == "0")
     {
-        int patchOffset = (((bank - 1 ) * patchPerBank) + patch) - 1;
-        if(bank > bankTotalUser) patchOffset += 87;
-        int addrMaxSize = 128;
-        int n = (int)(patchOffset / addrMaxSize);
-        addr1 = QString::number(32 + n, 16).toUpper();
-        addr2 = QString::number(patchOffset - (addrMaxSize * n), 16).toUpper();
+        Q_UNUSED(mode);
+        bool ok;
+        QString addr1, addr2;
+        if((bank != 0 && patch != 0) && bank <= bankTotalUser)
+        {
+            int patchOffset = (((bank - 1 ) * patchPerBank) + patch) - 1;
+            if(bank > bankTotalUser) patchOffset += 87;
+            int addrMaxSize = 128;
+            int n = int(patchOffset / addrMaxSize);
+            addr1 = QString::number(32 + n, 16).toUpper();
+            addr2 = QString::number(patchOffset - (addrMaxSize * n), 16).toUpper();
+        }
+        else
+        {
+            addr1 = tempDataWrite;
+            addr2 = "00";
+        };
+        if (addr1.length() < 2) addr1.prepend("0");
+        if (addr2.length() < 2) addr2.prepend("0");
+        QString hex1 = "00";
+        QString hex2 = "00";
+
+        QString sysxMsg;
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append(hex1);
+        sysxMsg.append(hex2);
+        sysxMsg.append("00003134");
+
+        int dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+        return sysxMsg;
     }
     else
-    {
-        addr1 = tempDataWrite;
-        addr2 = "00";
+    {  // patch request in 128 byte block segments.
+        bool ok;
+        QString addr1, addr2;
+        if((bank != 0 && patch != 0) && bank <= bankTotalUser)
+        {
+            int patchOffset = (((bank - 1 ) * patchPerBank) + patch) - 1;
+            if(bank > bankTotalUser) patchOffset += 87;
+            int addrMaxSize = 128;
+            int n = (int)(patchOffset / addrMaxSize);
+            addr1 = QString::number(32 + n, 16).toUpper();
+            addr2 = QString::number(patchOffset - (addrMaxSize * n), 16).toUpper();
+        }
+        else
+        {
+            addr1 = tempDataWrite;
+            addr2 = "00";
+        };
+        if (addr1.length() < 2) addr1.prepend("0");
+        if (addr2.length() < 2) addr2.prepend("0");
+        QString hex2 = "00";
+        QString sysxMsg;
+        int dataSize = 0;
+
+if(mode==0){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("00");     //141 - 13 = 128
+        sysxMsg.append(hex2);
+        sysxMsg.append("00000100");
+        int dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==1){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("01");    //143 - 13 = 130  (default = 141) needs 2 bytes from next address range for assign 7
+        sysxMsg.append(hex2);
+        sysxMsg.append("00000102");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==2){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("02");    //89 - 13 = 76 (default = 91)
+        sysxMsg.append("02");
+        sysxMsg.append("0000004C");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==3){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("03");     //141 - 13 = 128
+        sysxMsg.append(hex2);
+        sysxMsg.append("00000100");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==4){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("04");    //141 - 13 = 128
+        sysxMsg.append(hex2);
+        sysxMsg.append("00000100");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==5){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("05");     //31 - 13 = 18
+        sysxMsg.append(hex2);
+        sysxMsg.append("00000012");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==6){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("06");    //43 - 13 = 30
+        sysxMsg.append(hex2);
+        sysxMsg.append("0000001E");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==7){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("07");
+        sysxMsg.append(hex2);      //138 - 13 = 125
+        sysxMsg.append("0000007D");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==8){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("10");       //141 - 13 = 128
+        sysxMsg.append(hex2);
+        sysxMsg.append("00000100");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==9){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("11");    //99 - 13 = 86
+        sysxMsg.append(hex2);
+        sysxMsg.append("00000056");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==10){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("20");    //48 - 13 = 35
+        sysxMsg.append(hex2);
+        sysxMsg.append("00000023");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==11){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("21");     //48 - 13 = 35
+        sysxMsg.append(hex2);
+        sysxMsg.append("00000023");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==12){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("30");     //65 - 13 = 52
+        sysxMsg.append(hex2);
+        sysxMsg.append("00000034");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+if(mode==13){
+        sysxMsg.append(getHeader(true));
+        sysxMsg.append(addr1);
+        sysxMsg.append(addr2);
+        sysxMsg.append("31");      //65 - 13 = 52
+        sysxMsg.append(hex2);
+        sysxMsg.append("00000034");
+        dataSize = 0;
+        for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
+        { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
+        sysxMsg.append(getCheckSum(dataSize));
+        sysxMsg.append(getFooter());
+};
+        return sysxMsg;
     };
-    if (addr1.length() < 2) addr1.prepend("0");
-    if (addr2.length() < 2) addr2.prepend("0");
-    QString hex1 = "00";
-    QString hex2 = "00";
-
-    QString sysxMsg;
-    sysxMsg.append(getHeader(true));
-    sysxMsg.append(addr1);
-    sysxMsg.append(addr2);
-    sysxMsg.append(hex1);
-    sysxMsg.append(hex2);
-    sysxMsg.append(patchRequestDataSize);    //(getSize());
-
-    int dataSize = 0;
-    for(int i=checksumOffset;i<sysxMsg.size()-1;++i)
-    { dataSize += sysxMsg.mid(i*2, 2).toInt(&ok, 16); };
-    sysxMsg.append(getCheckSum(dataSize));
-    sysxMsg.append(getFooter());
-
-    return sysxMsg;
 }

@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -39,13 +39,13 @@ void menuPage_pdl::updateSignal()
 
 void menuPage_pdl::setEditPages()
 {
-    editDetails()->page()->newGroupBox("CTL Pedal");
+    editDetails()->page()->newGroupBox("CTL Pedal_pedalfx");
     editDetails()->page()->addSwitch(0, 0, 1, 1, "00", "00", "11", "middle", Qt::AlignCenter);
     editDetails()->page()->newStackControl(0);
     editDetails()->page()->addComboBox(0, 1, 1, 1, "00", "00", "12");
     editDetails()->page()->addStackControl();
     editDetails()->page()->insertStackField(0, 1, 0, 1, 2);
-    editDetails()->page()->addSystemOverride(0, 0, 2, 4, "02", "02", "00", "01");
+    editDetails()->page()->addSystemOverride(0, 0, 2, 4,"System",  "02", "02", "00", "01");
     editDetails()->page()->addGroupBox(0, 0, 1, 1);
 
     editDetails()->page()->newStackField(0); //off
@@ -90,12 +90,12 @@ void menuPage_pdl::setEditPages()
 
 
 
-    editDetails()->page()->newGroupBox("EXP Pedal (while EXP Pedal Switch is 'OFF')");
+    editDetails()->page()->newGroupBox("EXP Pedal (while EXP Pedal Switch is 'OFF')_pedalfx");
     editDetails()->page()->newStackControl(1);
     editDetails()->page()->addComboBox(0, 0, 1, 1, "00", "00", "1F");
     editDetails()->page()->addStackControl();
     editDetails()->page()->insertStackField(1, 1, 0, 1, 2);
-    editDetails()->page()->addSystemOverride(0, 0, 2, 4, "02", "02", "0D", "01");
+    editDetails()->page()->addSystemOverride(0, 0, 2, 4, "System", "02", "02", "0D", "01");
     editDetails()->page()->addGroupBox(1, 0, 1, 1);
 
     editDetails()->page()->newStackField(1); //off
@@ -152,12 +152,12 @@ void menuPage_pdl::setEditPages()
     editDetails()->page()->addKnob(0, 1, 1, 1, "02", "00", "43");
     editDetails()->page()->addStackField();
 
-    editDetails()->page()->newGroupBox("EXP Pedal (while EXP Pedal Switch is 'ON')");
+    editDetails()->page()->newGroupBox("EXP Pedal (while EXP Pedal Switch is 'ON')_pedalfx");
     editDetails()->page()->newStackControl(2);
     editDetails()->page()->addComboBox(0, 0, 1, 1, "00", "00", "36");
     editDetails()->page()->addStackControl();
     editDetails()->page()->insertStackField(2, 1, 0, 1, 1);
-    editDetails()->page()->addSystemOverride(0, 0, 2, 4, "02", "02", "24", "01");
+    editDetails()->page()->addSystemOverride(0, 0, 2, 4, "System", "02", "02", "24", "01");
     editDetails()->page()->addGroupBox(1, 1, 1, 1);
 
     editDetails()->page()->newStackField(2); //off
@@ -215,13 +215,13 @@ void menuPage_pdl::setEditPages()
     editDetails()->page()->addStackField();
 
 
-    editDetails()->page()->newGroupBox("EXP Pedal SWITCH");
+    editDetails()->page()->newGroupBox("EXP Pedal SWITCH_pedalfx");
     editDetails()->page()->addSwitch(0, 0, 1, 1, "00", "00", "4D", "middle", Qt::AlignCenter);
     editDetails()->page()->newStackControl(3);
     editDetails()->page()->addComboBox(0, 1, 1, 1, "00", "00", "4E");
     editDetails()->page()->addStackControl();
     editDetails()->page()->insertStackField(3, 1, 0, 1, 2);
-    editDetails()->page()->addSystemOverride(0, 0, 2, 4, "02", "02", "3B", "01");
+    editDetails()->page()->addSystemOverride(0, 0, 2, 4, "System", "02", "02", "3B", "01");
     editDetails()->page()->addGroupBox(0, 1, 1, 1);
 
     editDetails()->page()->newStackField(3); //off
@@ -257,12 +257,12 @@ void menuPage_pdl::setEditPages()
     editDetails()->page()->newStackField(3);  editDetails()->page()->addStackField();
 
 
-    editDetails()->page()->newGroupBox("GK SWITCH 1");
+    editDetails()->page()->newGroupBox("GK SWITCH 1_pedalfx");
     editDetails()->page()->newStackControl(4);
     editDetails()->page()->addComboBox(0, 0, 1, 1, "00", "00", "72");
     editDetails()->page()->addStackControl();
     editDetails()->page()->insertStackField(4, 1, 0, 1, 1);
-    editDetails()->page()->addSystemOverride(0, 0, 2, 3, "02", "02", "5F", "01");
+    editDetails()->page()->addSystemOverride(0, 0, 2, 3, "System", "02", "02", "5F", "01");
     editDetails()->page()->addGroupBox(2, 0, 1, 1);
 
     editDetails()->page()->newStackField(4); //off
@@ -297,12 +297,12 @@ void menuPage_pdl::setEditPages()
     editDetails()->page()->newStackField(4);  editDetails()->page()->addStackField();
     editDetails()->page()->newStackField(4);  editDetails()->page()->addStackField();
 
-    editDetails()->page()->newGroupBox("GK SWITCH 2");
+    editDetails()->page()->newGroupBox("GK SWITCH 2_pedalfx");
     editDetails()->page()->newStackControl(5);
     editDetails()->page()->addComboBox(0, 0, 1, 1, "00", "00", "7F");
     editDetails()->page()->addStackControl();
     editDetails()->page()->insertStackField(5, 1, 0, 1, 1);
-    editDetails()->page()->addSystemOverride(0, 0, 2, 4, "02", "02", "6C", "01");
+    editDetails()->page()->addSystemOverride(0, 0, 2, 4, "System", "02", "02", "6C", "01");
     editDetails()->page()->addGroupBox(2, 1, 1, 1);
 
     editDetails()->page()->newStackField(5); //off
@@ -337,12 +337,12 @@ void menuPage_pdl::setEditPages()
     editDetails()->page()->newStackField(5);  editDetails()->page()->addStackField();
     editDetails()->page()->newStackField(5);  editDetails()->page()->addStackField();
 
-    editDetails()->page()->newGroupBox("GK Volume");
+    editDetails()->page()->newGroupBox("GK Volume_pedalfx");
     editDetails()->page()->newStackControl(6);
     editDetails()->page()->addComboBox(0, 0, 1, 1, "00", "00", "5B");
     editDetails()->page()->addStackControl();
     editDetails()->page()->insertStackField(6, 1, 0, 1, 2);
-    editDetails()->page()->addSystemOverride(0, 0, 3, 2, "02", "02", "48", "01");
+    editDetails()->page()->addSystemOverride(0, 0, 3, 2, "System", "02", "02", "48", "01");
     editDetails()->page()->addGroupBox(0, 2, 3, 1);
 
     editDetails()->page()->newStackField(6); //off

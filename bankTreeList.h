@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -31,51 +31,70 @@
 
 class bankTreeList : public QWidget
 {
-	Q_OBJECT
+    Q_OBJECT
 
 public:
-	bankTreeList(QWidget *parent = 0);
+    bankTreeList(QWidget *parent = 0);
 
 public slots:
-	void updateSize(QRect newrect);
-	void updatePatchNames(QString replyMsg);
-	void updatePatch(QString patchName);
-	void setClosedItems(QTreeWidgetItem *item);
-	void setOpenItems(QTreeWidgetItem *item);
-	void connectedSignal();
-	void requestPatch();
-	void requestPatch(int bank, int patch);
-	void setItemClicked(QTreeWidgetItem *item, int column);
-	void setItemDoubleClicked(QTreeWidgetItem *item, int column);
+    void updateSize(QRect newrect);
+    void updatePatchNames(QString replyMsg);
+    void updatePatch(QString patchName);
+    void updateTree(QTreeWidgetItem *item);
+    void setClosedItems(QTreeWidgetItem *item);
+    void setOpenItems(QTreeWidgetItem *item);
+    void connectedSignal();
+    void requestPatch();
+    void requestPatch(int bank, int patch);
+    void setItemClicked(QTreeWidgetItem *item, int column);
+    void setItemDoubleClicked(QTreeWidgetItem *item, int column);
     void updateTreeMode();
     void systemRequest();
+    void updateNameSignal(QString name, int bank, int patch);
+    void updateTreePatch();
+    void updateCurrent();
 
 signals:
-	void itemExpanded(QTreeWidgetItem *item);
-	void itemCollapsed(QTreeWidgetItem *item);
-	void itemClicked(QTreeWidgetItem *item, int column);
-	void itemDoubleClicked(QTreeWidgetItem *item, int column);
-	void patchSelectSignal(int bank, int patch);
-	void patchLoadSignal(int bank, int patch);
-	void updateSignal();
-	void setStatusSymbol(int value);
-	void setStatusProgress(int value);
+    void itemExpanded(QTreeWidgetItem *item);
+    void itemCollapsed(QTreeWidgetItem *item);
+    void itemClicked(QTreeWidgetItem *item, int column);
+    void itemDoubleClicked(QTreeWidgetItem *item, int column);
+    void patchSelectSignal(int bank, int patch);
+    void patchLoadSignal(int bank, int patch);
+    void updateSignal();
+    void setStatusSymbol(int value);
+    void setStatusProgress(int value);
     void setStatusMessage(QString message);
-	void notConnectedSignal();
+    void notConnectedSignal();
 
 private:
-	void updateTree(QTreeWidgetItem *item);
-	void closeChildren(QTreeWidgetItem *item);
-	QTreeWidget* newTreeList();
+    QTreeWidgetItem* patch;
+    QTreeWidgetItem* user;
+    QTreeWidgetItem* lead;
+    QTreeWidgetItem* rhythm;
+    QTreeWidgetItem* other;
+    QTreeWidgetItem* user_bass;
+    QTreeWidgetItem* lead_bass;
+    QTreeWidgetItem* rhythm_bass;
+    QTreeWidgetItem* other_bass;
+    void closeChildren(QTreeWidgetItem *item);
+    QTreeWidget* newTreeList();
     QTreeWidget* newTreeList_Bass();
-	QList<QTreeWidgetItem*> openBankTreeItems;
-	QList<QTreeWidgetItem*> openPatchTreeItems;
-	QList<QTreeWidgetItem*> currentPatchTreeItems;
-	QTreeWidget* treeList;
+    QList<QTreeWidgetItem*> openBankTreeItems;
+    QList<QTreeWidgetItem*> openPatchTreeItems;
+    QList<QTreeWidgetItem*> currentPatchTreeItems;
+    QTreeWidget* treeList;
     QTreeWidget* treeListBass;
-	int itemIndex;
-	int listIndex;
+    int itemIndex;
+    int listIndex;
+    int b;
+    int p;
     bool systemRequested;
+    int reqBank;
+    int reqPatch;
+    QString newPatch;
+    int index;
+    int last_index;
 };
 
 #endif // BANKTREELIST_H

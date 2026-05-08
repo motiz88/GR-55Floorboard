@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -25,6 +25,7 @@
 #include "customRangeDial.h"
 #include "SysxIO.h"
 #include "Preferences.h"
+#include <QTouchEvent>
 
 customRangeDial::customRangeDial(double value, double min, double max, double single, double page, 
 					   QPoint dialPos, QWidget *parent, QString area, QString hex1, QString hex2, QString hex3, 
@@ -33,7 +34,7 @@ customRangeDial::customRangeDial(double value, double min, double max, double si
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok)/3;
 
     this->area = area;
 	this->hex1 = hex1;
@@ -62,7 +63,7 @@ void customRangeDial::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok)/3;
 
     QRectF target(0.0 , 0.0, dialSize.width()*ratio, dialSize.height()*ratio);
 	QRectF source(xOffset, 0.0, dialSize.width(), dialSize.height());
@@ -70,7 +71,7 @@ void customRangeDial::paintEvent(QPaintEvent *)
 	//image.setMask(image.mask());
 
 	QPainter painter(this);
-	//painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
 	painter.drawPixmap(target, image, source);
 }
 
@@ -141,25 +142,26 @@ void customRangeDial::mouseMoveEvent(QMouseEvent *event)
 
 void customRangeDial::wheelEvent(QWheelEvent *event)
 {
-    double numDegrees = (double)(event->delta() / 8);
-    double numSteps = numDegrees / 15;
+    QPoint numDegrees = event->angleDelta() / 8;
+    double numSteps = (numDegrees.ry() / 15);
 
-    if (event->orientation() == Qt::Vertical) 
-	{
-		this->_lastValue = value;
-		
-		double _newValue = _lastValue + (numSteps * single);
+    if (!event->angleDelta().isNull())
+    {
+        this->_lastValue = value;
 
-		if(_newValue < min)
-		{
-			_newValue = min;
-		}
-		else if(_newValue > max)
-		{
-			_newValue = max;
-		};
-		setOffset(_newValue);
-		emitValue(_newValue);
+        double _newValue = _lastValue + (numSteps * single);
+
+        if(_newValue < min)
+        {
+            _newValue = min;
+        }
+        else if(_newValue > max)
+        {
+            _newValue = max;
+        };
+        setOffset(_newValue);
+        emitValue(_newValue);
+        event->accept();
     };
 }
 
@@ -216,6 +218,8 @@ void customRangeDial::setValue(int value)
 
 void customRangeDial::knobSignal(QString hex1, QString hex2, QString hex3)
 {
+    Q_UNUSED(hex1);
+    Q_UNUSED(hex2);
     SysxIO *sysxIO = SysxIO::Instance();
     QString valueStr;
 	  QString valueHex;
@@ -228,7 +232,7 @@ void customRangeDial::knobSignal(QString hex1, QString hex2, QString hex3)
     value = sysxIO->getSourceValue(this->area, this->hex1, this->hex2, valueHex);
     valueHex = QString::number(value, 16).toUpper();
     if(valueHex.length() < 2) valueHex.prepend("0");  
-    this->max = QString(valueHex).toInt(&ok, 16) - 1;
+    this->max = 126;//QString(valueHex).toInt(&ok, 16) - 1;
   }
    else 
   {
@@ -237,6 +241,6 @@ void customRangeDial::knobSignal(QString hex1, QString hex2, QString hex3)
     value = sysxIO->getSourceValue(this->area, this->hex1, this->hex2, valueHex);
     valueHex = QString::number(value, 16).toUpper();
     if(valueHex.length() < 2) valueHex.prepend("0");  
-    this->min = QString(valueHex).toInt(&ok, 16) + 1;
+    this->min = 1;//QString(valueHex).toInt(&ok, 16) + 1;
   };
 }

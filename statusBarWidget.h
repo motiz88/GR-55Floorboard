@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -29,6 +29,7 @@
 #include <QProgressBar>
 #include <QStatusBar>
 #include "statusBarSymbol.h"
+#include <QTimer>
 
 class statusBarWidget : public QWidget
 {
@@ -42,12 +43,15 @@ public slots:
 	void setStatusdBugMessage(QString dBug);
 	void setStatusProgress(int value);
 	void setStatusSymbol(int value);
+    void dBugMsg();
 
 private:
 	QProgressBar *progressBar;
 	statusBarSymbol *symbol;
 	QLabel *label;
 	QStatusBar *dBuglabel;
+    QString last;
+    QTimer *timer;
 };
 
 #endif // STATUSBARWIDGET_H

@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -45,16 +45,16 @@ void soundsource_analogPU::updateSignal()
 
 void soundsource_analogPU::setEditPages()
 {
-    editDetails()->page()->newGroupBox(tr("Tone"));
+    editDetails()->page()->newGroupBox(tr("Tone_yellow"));
     editDetails()->page()->addSwitch(0, 0, 1, 1, "02", "00", "32", "invert", Qt::AlignCenter);   // off/on effect
     editDetails()->page()->addGroupBox(0, 0, 1, 1);
 
-    editDetails()->page()->newGroupBox(tr("Routing Selection"));
-    editDetails()->page()->addComboBox(0, 0, 1, 1, "02", "00", "2E");   //route
+    editDetails()->page()->newGroupBox(tr("Routing Selection_yellow"));
+    editDetails()->page()->addComboBox(0, 0, 1, 1, "02", "00", "2E", "large");   //route
     editDetails()->page()->addGroupBox(1, 0, 1, 1);
 
-    editDetails()->page()->newGroupBox(tr("Level"));
-    editDetails()->page()->addKnob(0, 0, 1, 1, "02", "00", "33");  //level
+    editDetails()->page()->newGroupBox(tr("Level_yellow"));
+    editDetails()->page()->addKnob(0, 0, 1, 1, "02", "00", "33", "ratio2");  //level
     editDetails()->page()->addGroupBox(0, 1, 2, 1);
 
     editDetails()->addPage();

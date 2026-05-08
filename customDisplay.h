@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -29,37 +29,39 @@
 
 class customDisplay : public QWidget
 {
-	Q_OBJECT
+    Q_OBJECT
 
 public:
-	customDisplay(QRect geometry, QWidget *parent = 0);
-	void setLabelPosition(bool invert = false);
-	void setMainText(QString mainText, Qt::Alignment alignment = Qt::AlignLeft);
-	void setSubText(QString subTextLeft, QString subTextRight = "");
-	void clearAll();
-	void setMainObjectName(QString name);
-	void setSubObjectName(QString name);
-	void setAllColor(QColor color);
-	void resetAllColor();
+    customDisplay(QRect geometry, QWidget *parent = 0);
+    void setLabelPosition(bool invert = false);
+    void setMainText(QString mainText, Qt::Alignment alignment = Qt::AlignLeft);
+    void setLabelText(QString mainText, Qt::Alignment alignment = Qt::AlignLeft);
+    void setSubText(QString subTextLeft, QString subTextRight = "");
+    void clearAll();
+    void setMainObjectName(QString name);
+    void setSubObjectName(QString name);
+    void setAllColor(QColor color);
+    void resetAllColor();
 
 protected:
-	void paintEvent(QPaintEvent *event);
+    void paintEvent(QPaintEvent *event);
 
 public slots:
 
 signals:
 
 private:
-	QRect geometry;
-	QFont font;
-	QPalette mainPal;
-	QPalette subPal;
-	QLabel *mainLabel;
-	QLabel *subLabelLeft;
-	QLabel *subLabelRight;
-        int r;
-        int g;
-        int b;
+    QRect labelGeometry;
+    QRect geometry;
+    QFont font;
+    QPalette mainPal;
+    QPalette subPal;
+    QLabel *mainLabel;
+    QLabel *subLabelLeft;
+    QLabel *subLabelRight;
+    int r;
+    int g;
+    int b;
 };
 
 #endif // CUSTOMDISPLAY_H

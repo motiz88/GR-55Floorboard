@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -33,7 +33,13 @@ customControlKnob::customControlKnob(QWidget *parent,
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double multiplier = 1.00;
+    if(background.contains("ratio1.25")){multiplier = 1.25;};
+    if(background.contains("ratio1.5")){multiplier = 1.5;};
+    if(background.contains("ratio1.75")){multiplier = 1.75;};
+    if(background.contains("ratio2")){multiplier = 2;};
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok)*multiplier;
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok)*multiplier;
 
     this->display = new QLineEdit(this);
     this->label = new customControlLabel(this);
@@ -43,7 +49,10 @@ customControlKnob::customControlKnob(QWidget *parent,
     this->area = background;
 
     MidiTable *midiTable = MidiTable::Instance();
-    if (this->area != "System") {this->area = "Structure";};
+    if (this->area != "System")
+    {
+        this->area = "Structure";
+    };
 
     Midi items = midiTable->getMidiMap(this->area, hex1, hex2, hex3);
 
@@ -55,24 +64,24 @@ customControlKnob::customControlKnob(QWidget *parent,
                              + "<br>" + tr("use scroll wheel or up/down arrow keys for fine adjustment"));
 
     this->display->setObjectName("editdisplay");
-    QFont Sfont( "Arial", 9*ratio, QFont::Bold);
+    QFont Sfont( "Arial", 10*fratio, QFont::Normal);
     this->display->setFont(Sfont);
     this->display->setFixedWidth(lenght*ratio);
     this->display->setFixedHeight(16*ratio);
     this->display->setAlignment(Qt::AlignCenter);
     this->display->setDisabled(true);
 
-    if(direction == "left")
+    if(direction.contains("left"))
     {
 
     }
-    else if(direction == "right")
+    else if(direction.contains("right") || direction.contains("hide"))
     {
         this->label->setAlignment(Qt::AlignLeft);
         this->display->setFixedWidth(lenght*ratio);
 
         QVBoxLayout *displayLayout = new QVBoxLayout;
-        displayLayout->setMargin(0);
+        displayLayout->setContentsMargins(0,0,0,0);
         displayLayout->setSpacing(0);
         displayLayout->addStretch(0);
         displayLayout->addWidget(this->label, 0, Qt::AlignLeft);
@@ -80,55 +89,55 @@ customControlKnob::customControlKnob(QWidget *parent,
         displayLayout->addStretch(0);
 
         QHBoxLayout *mainLayout = new QHBoxLayout;
-        mainLayout->setMargin(0);
+        mainLayout->setContentsMargins(0,0,0,0);
         mainLayout->setSpacing(0);
-        mainLayout->addWidget(this->knob, 0, Qt::AlignCenter);
+        if(!direction.contains("hide"))
+        {
+            mainLayout->addWidget(this->knob, 0, Qt::AlignCenter);
+        }
+        else
+        {
+            this->knob->hide();
+        };
         mainLayout->addLayout(displayLayout);
-
 
         this->setLayout(mainLayout);
         this->setFixedHeight(this->knob->height()*ratio);
 
     }
-    else if(direction == "top")
+    else if(direction.contains("top"))
     {
 
     }
-    else if(direction == "bottom")
+    else if(direction.contains("bottom"))
     {
         this->label->setAlignment(Qt::AlignCenter);
         this->display->setFixedWidth(lenght*ratio);
 
         QVBoxLayout *mainLayout = new QVBoxLayout;
-        mainLayout->setMargin(0);
+        mainLayout->setContentsMargins(0,0,0,0);
         mainLayout->setSpacing(0);
         mainLayout->addWidget(this->label, 0, Qt::AlignCenter);
         mainLayout->addWidget(this->knob, 0, Qt::AlignCenter);
         mainLayout->addWidget(this->display, 0, Qt::AlignCenter);
         mainLayout->addStretch(0);
-
         this->setLayout(mainLayout);
         this->setFixedHeight((this->knob->height() + 16 + 12)*ratio);
-
     }
-    else if(direction == "System")
+    else if(direction.contains("System"))
     {
         this->label->setAlignment(Qt::AlignCenter);
         this->display->setFixedWidth(lenght*ratio);
-
         QVBoxLayout *mainLayout = new QVBoxLayout;
-        mainLayout->setMargin(0);
+        mainLayout->setContentsMargins(0,0,0,0);
         mainLayout->setSpacing(0);
         mainLayout->addWidget(this->label, 0, Qt::AlignCenter);
         mainLayout->addWidget(this->knob, 0, Qt::AlignCenter);
         mainLayout->addWidget(this->display, 0, Qt::AlignCenter);
         mainLayout->addStretch(0);
-
-
         this->setLayout(mainLayout);
         this->setFixedHeight((this->knob->height() + 16 + 12)*ratio);
     };
-
 
     QObject::connect(this->parent(), SIGNAL( dialogUpdateSignal() ),
                      this, SLOT( dialogUpdateSignal() ));
@@ -145,14 +154,7 @@ customControlKnob::customControlKnob(QWidget *parent,
 
 void customControlKnob::paintEvent(QPaintEvent *)
 {
-    /*DRAWS RED BACKGROUND FOR DEBUGGING PURPOSE */
-    /*QPixmap image(":images/dragbar.png");
 
-    QRectF target(0.0, 0.0, this->width(), this->height());
-    QRectF source(0.0, 0.0, this->width(), this->height());
-
-    QPainter painter(this);
-    painter.drawPixmap(target, image, source);*/
 }
 
 void customControlKnob::dialogUpdateSignal()
@@ -167,8 +169,5 @@ void customControlKnob::dialogUpdateSignal()
 
     MidiTable *midiTable = MidiTable::Instance();
     QString valueStr = midiTable->getValue(this->area, hex1, hex2, hex3, valueHex);
-
-    //this->display->setText(valueStr);
     emit updateDisplay(valueStr);
-    //this->valueChanged(value, this->hex1, this->hex2, this->hex3);
 }

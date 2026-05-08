@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -30,6 +30,10 @@
 #include "Preferences.h"
 #include "globalVariables.h"
 
+Preferences *preferences = Preferences::Instance();
+bool ok;
+double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
 bulkSaveDialog::bulkSaveDialog()
 { 
@@ -55,23 +59,23 @@ bulkSaveDialog::bulkSaveDialog()
     this->finishRangeComboBox->setCurrentIndex(296);
 
     QVBoxLayout *rangeLabelLayout = new QVBoxLayout;
-    rangeLabelLayout->addSpacing(12);
+    rangeLabelLayout->addSpacing(12*ratio);
     rangeLabelLayout->addWidget(startRangeLabel);
     rangeLabelLayout->addWidget(finishRangeLabel);
 
     QVBoxLayout *rangeBoxLayout = new QVBoxLayout;
     //rangeBoxLayout->addWidget(systemCheckBox);
-    rangeBoxLayout->addSpacing(12);
+    rangeBoxLayout->addSpacing(12*ratio);
     rangeBoxLayout->addWidget(startRangeComboBox);
-    rangeBoxLayout->addSpacing(12);
+    rangeBoxLayout->addSpacing(12*ratio);
     rangeBoxLayout->addWidget(finishRangeComboBox);
 
     QHBoxLayout *dataRangeLayout = new QHBoxLayout;
-    dataRangeLayout->addSpacing(20);
+    dataRangeLayout->addSpacing(20*ratio);
     dataRangeLayout->addLayout(rangeLabelLayout);
-    //dataRangeLayout->addSpacing(12);
+    //dataRangeLayout->addSpacing(12*ratio);
     dataRangeLayout->addLayout(rangeBoxLayout);
-    dataRangeLayout->addSpacing(20);
+    dataRangeLayout->addSpacing(20*ratio);
 
     QGroupBox *patchRangeGroup = new QGroupBox(tr("Set range of Patch data to save"));
     patchRangeGroup->setLayout(dataRangeLayout);
@@ -101,25 +105,25 @@ bulkSaveDialog::bulkSaveDialog()
 
     QVBoxLayout *fileFormatLayout = new QVBoxLayout;
     fileFormatLayout->addStretch(1);
-    fileFormatLayout->addSpacing(6);
+    fileFormatLayout->addSpacing(6*ratio);
     fileFormatLayout->addWidget(g5lButton);
     fileFormatLayout->addStretch(1);
-    fileFormatLayout->addSpacing(6);
+    fileFormatLayout->addSpacing(6*ratio);
     fileFormatLayout->addWidget(syxButton);
     fileFormatLayout->addStretch(1);
-    fileFormatLayout->addSpacing(6);
+    fileFormatLayout->addSpacing(6*ratio);
     fileFormatLayout->addWidget(midButton);
-    fileFormatLayout->addSpacing(6);
+    fileFormatLayout->addSpacing(6*ratio);
     QGroupBox *fileFormatGroup = new QGroupBox(tr("Select File format to save"));
     fileFormatGroup->setLayout(fileFormatLayout);
 
     QHBoxLayout *buttonsLayout = new QHBoxLayout;
-    buttonsLayout->addSpacing(40);
+    buttonsLayout->addSpacing(40*ratio);
     buttonsLayout->addWidget(startButton);
     buttonsLayout->addStretch(1);
-    buttonsLayout->addSpacing(20);
+    buttonsLayout->addSpacing(20*ratio);
     buttonsLayout->addWidget(cancelButton);
-    buttonsLayout->addSpacing(40);
+    buttonsLayout->addSpacing(40*ratio);
 
     QHBoxLayout *progressBarLayout = new QHBoxLayout;
     progressBarLayout->addWidget(progressBar);
@@ -127,21 +131,21 @@ bulkSaveDialog::bulkSaveDialog()
     QVBoxLayout *mainLayout = new QVBoxLayout;
     mainLayout->addWidget(fileFormatGroup);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addLayout(buttonsLayout, Qt::AlignCenter);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addWidget(patchRangeGroup, Qt::AlignCenter);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addWidget(progressLabel, Qt::AlignCenter);
 
     mainLayout->addWidget(bytesLabel, Qt::AlignCenter);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addWidget(completedButton);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addLayout(progressBarLayout, Qt::AlignCenter);
     setLayout(mainLayout);
 
@@ -297,15 +301,21 @@ void bulkSaveDialog::updatePatch(QString replyMsg)
             msgBox->deleteLater();
     };
     ++patch;
-    if(patch>3) {patch=1; bank=bank+1;};	                      // increment patch.
+    if(patch>3)
+    {
+        patch=1;                                                // increment patch.
+        bank=bank+1;
+    };
     progress=progress+range;
     bulkStatusProgress(this->progress);                         // advance the progressbar.
     int bf = (patch_finish+1) -2;
+
     if (bank >= bf)
     {                                                            // check if nearly finished.
         this->completedButton->show();
         this->progressLabel->setText(tr("Bulk data transfer completed!!"));
     };
+
     if (this->patch_count<this->patch_range)
     {
         bool ok;
@@ -385,7 +395,7 @@ void bulkSaveDialog::writeG5L()         // ************************************ 
             {
                 QString hexStr = bulk.mid(x, 2);
                 out.append( (char)(hexStr.toInt(&ok, 16)) );          // convert the bulk QString to a QByteArray.
-                ++x;
+                x=x+1;
             };
             QByteArray bulkFile;
             QByteArray G5L_default;
@@ -403,7 +413,7 @@ void bulkSaveDialog::writeG5L()         // ************************************ 
                 G5L_default.replace(a+250, 14, out.mid(b+266, 14));       //address "01 B"
                 G5L_default.replace(a+264, 78, out.mid(b+293, 78));       //address "02"
                 G5L_default.replace(a+350, 128, out.mid(b+384, 128));     //address "03"
-                G5L_default.replace(a+478, 72, out.mid(b+525, 72));       //address "04"
+                G5L_default.replace(a+478, 114, out.mid(b+525, 114));       //address "04"
                 G5L_default.replace(a+606, 18, out.mid(b+666, 18));       //address "05"
                 G5L_default.replace(a+640, 30, out.mid(b+697, 30));       //address "06"
                 G5L_default.replace(a+678, 125, out.mid(b+740, 125));     //address "07"
@@ -430,8 +440,14 @@ void bulkSaveDialog::writeG5L()         // ************************************ 
             count.append( (char)(hex.toInt(&ok, 16)) );
             bulkFile.replace(35, 1, count);     //   insert the correct patch count into the G5L file.
             count.clear();
-            if (patchCount > 256) {hex = "01"; count.append( (char)(hex.toInt(&ok, 16)) );
-                bulkFile.replace(34, 1, count);  };   //   insert the correct patch count into the G5L file.
+
+            if (patchCount > 256)
+            {
+                hex = "01";                     //   insert the correct patch count into the G5L file.
+                count.append( (char)(hex.toInt(&ok, 16)) );
+                bulkFile.replace(34, 1, count);
+            };
+
             file.write(bulkFile);
         };
     };
@@ -466,7 +482,7 @@ void bulkSaveDialog::writeSYX()        //********************************* SYX F
             {
                 QString hexStr = bulk.mid(x, 2);
                 out.append( (char)(hexStr.toInt(&ok, 16)) );
-                ++x;
+                x=x+1;
             };
             file.write(out);
         };
@@ -504,7 +520,7 @@ void bulkSaveDialog::writeSMF()    // **************************** SMF FILE FORM
             {
                 QString hexStr = bulk.mid(x, 2);
                 patches.append( (char)(hexStr.toInt(&ok, 16)) );          // convert the bulk QString to a QByteArray.
-                ++x;
+                x=x+1;
             };
             QByteArray bulkFile;
             QByteArray header;                        // TRANSLATION of GR-55 PATCHES, data read from GR55 syx patch **************
@@ -599,7 +615,7 @@ void bulkSaveDialog::writeSMF()    // **************************** SMF FILE FORM
                         bool ok;
                         unsigned int n = out.mid(k, 2).toInt(&ok, 16);
                         rebuild[k/2] = (char)n;
-                        ++k;
+                        k=k+1;
                     };
                 out.clear();
                 if(x>0 && x<patchCount-1) { rebuild.replace(0, 1, default_smf.mid(368, 1)); }; //add "08" marker between patches

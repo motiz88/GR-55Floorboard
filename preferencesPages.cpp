@@ -1,7 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
-** Copyright (C) 2005~2007 Uco Mesdag. 
+** Copyright (C) 2007~2023 Colin Willcocks. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
 **
@@ -22,9 +21,14 @@
 ****************************************************************************/
 
 #include <QtWidgets>
-#include "midiIO.h"
 #include "preferencesPages.h"
 #include "Preferences.h"
+#include "SysxIO.h"
+#include "midiIO.h"
+#include "bluetoothIO.h"
+
+#include <iostream>
+#include <cstdlib>
 
 GeneralPage::GeneralPage(QWidget *parent)
     : QWidget(parent)
@@ -66,83 +70,70 @@ GeneralPage::GeneralPage(QWidget *parent)
 MidiPage::MidiPage(QWidget *parent)
     : QWidget(parent)
 {
-    bool ok; int id;
-    midiIO *midi = new midiIO();
+    midi = new midiIO();
+    bluetooth = new bluetoothIO();
+    bool ok; //int id;
     Preferences *preferences = Preferences::Instance();
-    QString midiInDevice = preferences->getPreferences("Midi", "MidiIn", "device");
-    QString midiOutDevice = preferences->getPreferences("Midi", "MidiOut", "device");
+    midiInDeviceID = preferences->getPreferences("Midi", "MidiIn", "device").toInt(&ok, 10);
+    midiOutDeviceID = preferences->getPreferences("Midi", "MidiOut", "device").toInt(&ok, 10);
+    btDeviceName = preferences->getPreferences("Midi", "Bluetooth", "device");
+    midiInDeviceName = preferences->getPreferences("Midi", "MidiIn", "name");
+    midiOutDeviceName = preferences->getPreferences("Midi", "MidiOut", "name");
     QString dBugScreen = preferences->getPreferences("Midi", "DBug", "bool");
     QString device = preferences->getPreferences("Midi", "Device", "bool");
-    //QString midiTxChSet = preferences->getPreferences("Midi", "TxCh", "set");
-    //QString midiDelaySet = preferences->getPreferences("Midi", "Delay", "set");
-
-    int midiInDeviceID = midiInDevice.toInt(&ok, 10);
-    int midiOutDeviceID = midiOutDevice.toInt(&ok, 10);
-    QList<QString> midiInDevices = midi->getMidiInDevices();
-    QList<QString> midiOutDevices = midi->getMidiOutDevices();
+    devSrc = preferences->getPreferences("Midi", "Source", "device").toInt(&ok, 10);
+    double ratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
     QGroupBox *midiGroup = new QGroupBox(QObject::tr("Midi settings"));
 
     QLabel *mididescriptionLabel = new QLabel(QObject::tr("Select your midi in and out device."));
-    QLabel *midiInLabel = new QLabel(QObject::tr("Midi in:"));
-    QLabel *midiOutLabel = new QLabel(QObject::tr("Midi out:"));
+    midiInLabel = new QLabel(QObject::tr("Midi in:"));
+    midiOutLabel = new QLabel(QObject::tr("Midi out:"));
+    btLabel = new QLabel(QObject::tr("Bluetooth LE:"));
+    QLabel *sourceLabel = new QLabel(QObject::tr("Control Source:"));
 
-    QComboBox *midiInCombo = new QComboBox;
-        this->midiInCombo = midiInCombo;
-        midiInCombo->addItem(QObject::tr("Select midi-in device"));
-        id = 0;
-        for (QList<QString>::iterator dev = midiInDevices.begin(); dev != midiInDevices.end(); ++dev)
-        {
-            QString str(*dev);
-            midiInCombo->addItem(str.toLatin1().data());
-            id++;
-        };
-        if(!midiInDevice.isEmpty())
-        {
-            midiInCombo->setCurrentIndex(midiInDeviceID + 1); // +1 because there is a default entry at 0
-        };
-        if ( midiInDevices.contains("GR-55")  && device=="true")
-        {
-            int inputDevice = midiInDevices.indexOf("GR-55") + 1;
-            midiInCombo->setCurrentIndex(inputDevice);
-        };
+    midiInCombo = new QComboBox(this);
+    //midiInCombo->setStyleSheet("background-color: black;" "selection-background-color: blue;" "color: white;");
+    midiOutCombo = new QComboBox;
+    //midiOutCombo->setStyleSheet("background-color: black;" "selection-background-color: blue;" "color: white;");
+    btCombo = new QComboBox;
+    //btCombo->setStyleSheet("background-color: black;" "selection-background-color: blue;" "color: white;");
+    sourceCombo = new QComboBox;
+    //sourceCombo->setStyleSheet("background-color: black;" "selection-background-color: blue;" "color: white;");
+    sourceCombo->addItem("MIDI/USB");
+    sourceCombo->addItem("BLUETOOTH");
+    sourceCombo->setCurrentIndex(devSrc);
+    QObject::connect(sourceCombo, SIGNAL(activated(int)), this, SLOT(sourceChanged(int)));
 
-        QComboBox *midiOutCombo = new QComboBox;
-        this->midiOutCombo = midiOutCombo;
-        midiOutCombo->addItem(QObject::tr("Select midi-out device"));
-        id = 0;
-        for (QList<QString>::iterator dev = midiOutDevices.begin(); dev != midiOutDevices.end(); ++dev)
-        {
-            QString str(*dev);
-            midiOutCombo->addItem(str.toLatin1().data());
-            id++;
-        };
-        if(!midiOutDevice.isEmpty())
-        {
-            midiOutCombo->setCurrentIndex(midiOutDeviceID + 1); // +1 because there is a default entry at 0
-        };
-        if ( midiOutDevices.contains("GR-55") && device=="true" )
-        {
-            int outputDevice = midiOutDevices.indexOf("GR-55") + 1;
-            midiOutCombo->setCurrentIndex(outputDevice);
-        };
+    timerM = new QTimer(this);
+    QObject::connect(timerM, SIGNAL(timeout()), this, SLOT(updateDevice()) );
+    QObject::connect(this->midiInCombo, SIGNAL(activated(int)), this, SLOT(midiInDeviceChanged(int)));
+    QObject::connect(this->midiOutCombo, SIGNAL(activated(int)), this, SLOT(midiOutDeviceChanged(int)));
 
-    QCheckBox *autoCheckBox = new QCheckBox(QObject::tr("Auto select GR-55 USB"));
-    this->autoCheckBox = autoCheckBox;
-    if(device=="true")
-    {
-        autoCheckBox->setChecked(true);
-    };
+    timerB = new QTimer(this);
+    QObject::connect(timerB, SIGNAL(timeout()), this, SLOT(updateBtDevice()) );
+    QObject::connect(this->btCombo, SIGNAL(activated(int)), this, SLOT(btDeviceChanged(int)));
+
+    autoCheckBox = new QCheckBox(QObject::tr("Auto select GR-55 USB"));
+    if(device=="true"){autoCheckBox->setChecked(true);};
+
+    updateDevice();
+    updateBtDevice();
+    sourceChanged(devSrc);
 
     QVBoxLayout *midiLabelLayout = new QVBoxLayout;
+    midiLabelLayout->addWidget(sourceLabel);
     midiLabelLayout->addWidget(midiInLabel);
     midiLabelLayout->addWidget(midiOutLabel);
-    midiLabelLayout->addStretch();
+    midiLabelLayout->addSpacing(25*ratio);
+    midiLabelLayout->addWidget(btLabel);
 
     QVBoxLayout *midiComboLayout = new QVBoxLayout;
+    midiComboLayout->addWidget(sourceCombo);
     midiComboLayout->addWidget(midiInCombo);
     midiComboLayout->addWidget(midiOutCombo);
     midiComboLayout->addWidget(autoCheckBox);
+    midiComboLayout->addWidget(btCombo);
 
     QHBoxLayout *midiSelectLayout = new QHBoxLayout;
     midiSelectLayout->addLayout(midiLabelLayout);
@@ -150,39 +141,23 @@ MidiPage::MidiPage(QWidget *parent)
 
     QVBoxLayout *midiDevLayout = new QVBoxLayout;
     midiDevLayout->addWidget(mididescriptionLabel);
-    midiDevLayout->addSpacing(12);
+    midiDevLayout->addSpacing(12*ratio);
     midiDevLayout->addLayout(midiSelectLayout);
 
     QVBoxLayout *midiLayout = new QVBoxLayout;
     midiLayout->addLayout(midiDevLayout);
     midiGroup->setLayout(midiLayout);
 
-
-
     QGroupBox *advancedSettingsGroup = new QGroupBox(QObject::tr("Advanced settings"));
-
-    QLabel *midiTxChDescriptionLabel = new QLabel(tr("Midi Tx Channel:"));
-
-    QCheckBox *dBugCheckBox = new QCheckBox(QObject::tr("deBug Mode"));
-    QSpinBox *midiTxChSpinBox = new QSpinBox;
-    midiTxChSpinBox->setMaximumWidth(100);
-
+    QCheckBox *dBugCheckBox = new QCheckBox(QObject::tr("deBug Mode (not for normal use)"));
     this->dBugCheckBox = dBugCheckBox;
     if(dBugScreen=="true")
     {
         dBugCheckBox->setChecked(true);
     };
 
-    this->midiTxChSpinBox = midiTxChSpinBox;
-    const int tempDataWrite = preferences->getPreferences("Midi", "TxCh", "set").toInt(&ok, 10);
-    midiTxChSpinBox->setValue(tempDataWrite);
-    midiTxChSpinBox->setRange(1, 16);
-    midiTxChSpinBox->setPrefix("Channel ");
-
     QVBoxLayout *advancedBoxLayout = new QVBoxLayout;
-    advancedBoxLayout->addWidget(midiTxChDescriptionLabel);
-    advancedBoxLayout->addWidget(midiTxChSpinBox);
-    advancedBoxLayout->addSpacing(20);
+    advancedBoxLayout->addSpacing(20*ratio);
     advancedBoxLayout->addWidget(dBugCheckBox);
 
     QHBoxLayout *advancedLayout = new QHBoxLayout;
@@ -190,12 +165,124 @@ MidiPage::MidiPage(QWidget *parent)
 
     advancedSettingsGroup->setLayout(advancedLayout);
 
-
     QVBoxLayout *mainLayout = new QVBoxLayout;
     mainLayout->addWidget(midiGroup);
     mainLayout->addWidget(advancedSettingsGroup);
     mainLayout->addStretch(1);
     setLayout(mainLayout);
+}
+
+void MidiPage::sourceChanged(int value)
+{
+    sourceCombo->setCurrentIndex(value);
+    if(value<1)
+    {
+        timerB->stop();
+        timerM->start(1000);
+        midiInCombo->setDisabled(false);
+        midiOutCombo->setDisabled(false);
+        midiInLabel->setDisabled(false);
+        midiOutLabel->setDisabled(false);
+        autoCheckBox->setDisabled(false);
+        btCombo->setDisabled(true);
+        btLabel->setDisabled(true);
+    }
+    else
+    {
+        timerM->stop();
+        timerB->start(1000);
+        midiInCombo->setDisabled(true);
+        midiOutCombo->setDisabled(true);
+        midiInLabel->setDisabled(true);
+        midiOutLabel->setDisabled(true);
+        autoCheckBox->setDisabled(true);
+        btCombo->setDisabled(false);
+        btLabel->setDisabled(false);
+    };
+    //qDebug() << "device mode changed: " << QString::number(value);
+    Preferences *preferences = Preferences::Instance();
+    preferences->setPreferences("Midi", "Source", "device", QString::number(value, 10));
+}
+
+void MidiPage::updateDevice()
+{
+    bool device = autoCheckBox->checkState();
+    QList<QString> midiInDevices = midi->getMidiInDevices();
+    QList<QString> midiOutDevices = midi->getMidiOutDevices();
+
+    midiInCombo->clear();
+
+    for (QList<QString>::iterator dev = midiInDevices.begin(); dev != midiInDevices.end(); ++dev)
+    {
+        QString str(*dev);
+        str.toLatin1().data();
+        if(str.isEmpty() && device){midiInCombo->addItem("GR-55 USB not found");};
+        midiInCombo->addItem(str);
+    };
+
+     if(midiInDevices.contains(midiInDeviceName) && midiInDeviceName.size()>0){midiInCombo->setCurrentIndex(midiInDevices.indexOf(midiInDeviceName));};
+
+    if ( midiInDevices.contains("GR-55")  && device){midiInCombo->setCurrentIndex(midiInDevices.indexOf("GR-55")); midiInDeviceName="GR-55";};
+
+    midiOutCombo->clear();
+
+    for (QList<QString>::iterator dev = midiOutDevices.begin(); dev != midiOutDevices.end(); ++dev)
+    {
+        QString str(*dev);
+        midiOutCombo->addItem(str.toLatin1().data());
+    };
+
+    if(midiOutDevices.contains(midiOutDeviceName) && midiOutDeviceName.size()>0){midiOutCombo->setCurrentIndex(midiOutDevices.indexOf(midiOutDeviceName));};
+
+    if ( midiOutDevices.contains("GR-55") && device ){midiOutCombo->setCurrentIndex(midiOutDevices.indexOf("GR-55")); midiOutDeviceName="GR-55";};
+}
+
+void MidiPage::midiInDeviceChanged(int value)
+{
+    QList<QString> midiInDevices = midi->getMidiInDevices();
+
+    this->midiInCombo->setCurrentIndex(value);
+    midiInDeviceID = value;
+    midiInDeviceName = midiInDevices.at(value);
+    Preferences *preferences = Preferences::Instance();
+    preferences->setPreferences("Midi", "MidiIn", "device", QString::number(value, 10));
+    preferences->setPreferences("Midi", "MidiIn", "name", midiInDeviceName);
+}
+
+void MidiPage::midiOutDeviceChanged(int value)
+{
+    QList<QString> midiOutDevices = midi->getMidiOutDevices();
+
+    this->midiOutCombo->setCurrentIndex(value);
+    midiOutDeviceID = value;
+    midiOutDeviceName = midiOutDevices.at(value);
+    Preferences *preferences = Preferences::Instance();
+    preferences->setPreferences("Midi", "MidiOut", "device", QString::number(value, 10));
+    preferences->setPreferences("Midi", "MidiOut", "name", midiOutDeviceName);
+}
+
+void MidiPage::updateBtDevice()
+{
+    SysxIO *sysxIO = SysxIO::Instance();
+    QList<QString> btDevices = sysxIO->btDevices;    
+    int item = btCombo->currentIndex();
+    if(btDevices.count() != btCombo->count()){
+    btCombo->clear();
+    btCombo->addItems(btDevices);
+    if(btDevices.isEmpty()){btCombo->addItem("no BLE device found");};
+    btCombo->setCurrentIndex(item);
+    btCombo->setMinimumWidth(QFontMetrics(this->font()).horizontalAdvance(btCombo->currentText()));
+    if(btDevices.contains(btDeviceName) && btDeviceName.size()>0){btCombo->setCurrentIndex(btDevices.indexOf(btDeviceName));};
+    };
+    //qDebug() << "btDevice changed: " << btCombo->currentText();
+}
+
+void MidiPage::btDeviceChanged(int value)
+{
+    Q_UNUSED(value);
+    btDeviceName = btCombo->currentText();
+    Preferences *preferences = Preferences::Instance();
+    preferences->setPreferences("Midi", "Bluetooth", "device", btDeviceName);
 }
 
 WindowPage::WindowPage(QWidget *parent)
@@ -228,22 +315,34 @@ WindowPage::WindowPage(QWidget *parent)
     QDoubleSpinBox *ratioSpinBox = new QDoubleSpinBox;
     bool ok;
     this->ratioSpinBox = ratioSpinBox;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-    ratioSpinBox->setDecimals(1);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    ratioSpinBox->setDecimals(2);
     ratioSpinBox->setValue(ratio);
     ratioSpinBox->setRange(0.5, 10.0);
-    ratioSpinBox->setSingleStep(0.1);
-    ratioSpinBox->setPrefix("Resizing Scale = ");
+    ratioSpinBox->setSingleStep(0.01);
+    ratioSpinBox->setPrefix("Window Resizing Scale = ");
     ratioSpinBox->setSuffix(QObject::tr(" :1"));
+
+    QDoubleSpinBox *fontRatioSpinBox = new QDoubleSpinBox;
+    this->fontRatioSpinBox = fontRatioSpinBox;
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+    fontRatioSpinBox->setDecimals(2);
+    fontRatioSpinBox->setValue(fratio);
+    fontRatioSpinBox->setRange(0.5, 10.0);
+    fontRatioSpinBox->setSingleStep(0.01);
+    fontRatioSpinBox->setPrefix("Text Font Scale = ");
+    fontRatioSpinBox->setSuffix(QObject::tr(" :1"));
+
 
     QVBoxLayout *restoreLayout = new QVBoxLayout;
     restoreLayout->addWidget(restoreDescriptionLabel);
-    restoreLayout->addSpacing(12);
+    restoreLayout->addSpacing(12*ratio);
     restoreLayout->addWidget(windowCheckBox);
     restoreLayout->addWidget(sidepanelCheckBox);
     restoreLayout->addWidget(singleWindowCheckBox);
     restoreLayout->addWidget(autoRatioCheckBox);
     restoreLayout->addWidget(ratioSpinBox);
+    restoreLayout->addWidget(fontRatioSpinBox);
 
     QVBoxLayout *windowLayout = new QVBoxLayout;
     windowLayout->addLayout(restoreLayout);
@@ -259,7 +358,7 @@ WindowPage::WindowPage(QWidget *parent)
 
     QVBoxLayout *splashLayout = new QVBoxLayout;
     splashLayout->addWidget(splashDescriptionLabel);
-    splashLayout->addSpacing(12);
+    splashLayout->addSpacing(12*ratio);
     splashLayout->addWidget(splashCheckBox);
 
     QVBoxLayout *splashScreenLayout = new QVBoxLayout;
@@ -284,6 +383,7 @@ LanguagePage::LanguagePage(QWidget *parent)
     QString lang = preferences->getPreferences("Language", "Locale", "select");
     bool ok;
     int choice = lang.toInt(&ok, 16);
+    double ratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
     QGroupBox *languageGroup = new QGroupBox(QObject::tr("Language Selection"));
 
@@ -318,7 +418,7 @@ LanguagePage::LanguagePage(QWidget *parent)
 
     QVBoxLayout *mainLayout = new QVBoxLayout;
     mainLayout->addWidget(languageGroup);
-    languageLayout->addSpacing(12);
+    languageLayout->addSpacing(12*ratio);
     mainLayout->addStretch(1);
     mainLayout->addWidget(note);
     setLayout(mainLayout);
@@ -331,12 +431,13 @@ StylePage::StylePage(QWidget *parent)
     QString setting = preferences->getPreferences("Scheme", "Style", "select");
     bool ok;
     int choice = setting.toInt(&ok, 16);
+    double ratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
-    QGroupBox *styleGroup = new QGroupBox(QObject::tr("Window Style Selection"));
+    QGroupBox *styleGroup = new QGroupBox(QObject::tr("Window Theme Selection"));
 
-    QRadioButton *standardButton = new QRadioButton(QObject::tr("System"));
+    QRadioButton *standardButton = new QRadioButton(QObject::tr("Light"));
     this->standardButton = standardButton;
-    this->plastiqueButton = new QRadioButton(QObject::tr("Plastique"));
+    this->plastiqueButton = new QRadioButton(QObject::tr("Dark"));
     this->cdeButton = new QRadioButton(QObject::tr("Cleanlooks"));
     this->motifButton = new QRadioButton(QObject::tr("Motif"));
     if (choice == 3) {motifButton->setChecked(true); }
@@ -347,8 +448,8 @@ StylePage::StylePage(QWidget *parent)
     QVBoxLayout *styleLayout = new QVBoxLayout;
     styleLayout->addWidget(standardButton);
     styleLayout->addWidget(plastiqueButton);
-    styleLayout->addWidget(cdeButton);
-    styleLayout->addWidget(motifButton);
+   // styleLayout->addWidget(cdeButton);
+   // styleLayout->addWidget(motifButton);
 
     styleGroup->setLayout(styleLayout);
 
@@ -356,6 +457,7 @@ StylePage::StylePage(QWidget *parent)
     setting = preferences->getPreferences("Scheme", "Colour", "select");
     choice = setting.toInt(&ok, 16);
     QGroupBox *colourGroup = new QGroupBox(QObject::tr("Colour Scheme Selection"));
+
 
     QRadioButton *blueButton = new QRadioButton(QObject::tr("GR Blue"));
     this->blueButton = blueButton;
@@ -381,9 +483,11 @@ StylePage::StylePage(QWidget *parent)
     QLabel *note = new QLabel(QObject::tr("<b>***Changes take effect on next startup***</b>" ));
 
     QVBoxLayout *mainLayout = new QVBoxLayout;
+#ifndef Q_OS_MAC
     mainLayout->addWidget(styleGroup);
+#endif
     mainLayout->addWidget(colourGroup);
-    styleLayout->addSpacing(12);
+    styleLayout->addSpacing(12*ratio);
     mainLayout->addStretch(1);
     mainLayout->addWidget(note);
     setLayout(mainLayout);

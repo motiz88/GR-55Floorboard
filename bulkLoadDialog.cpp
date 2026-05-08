@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -39,9 +39,12 @@
 #define SLEEP( milliseconds ) usleep( (unsigned long) (milliseconds * 1000.0) )
 #endif
 
-
 bulkLoadDialog::bulkLoadDialog()
-{ 
+{
+    Preferences *preferences = Preferences::Instance();
+    bool ok;
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+
     failed = true;
     QLabel *startListLabel = new QLabel(tr("Starting from"));
     this->startPatchCombo = new QComboBox(this);
@@ -55,7 +58,7 @@ bulkLoadDialog::bulkLoadDialog()
     comboBoxLayout->addWidget(startListLabel);
     comboBoxLayout->addWidget(startPatchCombo);
     comboBoxLayout->addStretch(1);
-    comboBoxLayout->addSpacing(12);
+    comboBoxLayout->addSpacing(12*ratio);
     comboBoxLayout->addWidget(finishListLabel);
     comboBoxLayout->addWidget(finishPatchCombo);
 
@@ -72,25 +75,25 @@ bulkLoadDialog::bulkLoadDialog()
     this->finishRange->setReadOnly(true);
 
     QVBoxLayout *rangeLabelLayout = new QVBoxLayout;
-    rangeLabelLayout->addSpacing(12);
+    rangeLabelLayout->addSpacing(12*ratio);
     rangeLabelLayout->addWidget(startRangeLabel);
-    rangeLabelLayout->addSpacing(12);
+    rangeLabelLayout->addSpacing(12*ratio);
     rangeLabelLayout->addWidget(finishRangeLabel);
 
     QHBoxLayout *spinBoxLayout = new QHBoxLayout;
     spinBoxLayout->addWidget(startRangeComboBox);
     
     QVBoxLayout *rangeBoxLayout = new QVBoxLayout;
-    rangeBoxLayout->addSpacing(12);
+    rangeBoxLayout->addSpacing(12*ratio);
     rangeBoxLayout->addLayout(spinBoxLayout);
-    rangeBoxLayout->addSpacing(12);
+    rangeBoxLayout->addSpacing(12*ratio);
     rangeBoxLayout->addWidget(finishRange);
 
     QHBoxLayout *dataRangeLayout = new QHBoxLayout;
-    dataRangeLayout->addSpacing(20);
+    dataRangeLayout->addSpacing(20*ratio);
     dataRangeLayout->addLayout(rangeLabelLayout);
     dataRangeLayout->addLayout(rangeBoxLayout);
-    dataRangeLayout->addSpacing(20);
+    dataRangeLayout->addSpacing(20*ratio);
 
     QGroupBox *patchRangeGroup = new QGroupBox(tr("Set start location of Patch data to restore"));
     patchRangeGroup->setLayout(dataRangeLayout);
@@ -119,12 +122,12 @@ bulkLoadDialog::bulkLoadDialog()
     this->progressBar->setValue(0);
 
     QHBoxLayout *buttonsLayout = new QHBoxLayout;
-    buttonsLayout->addSpacing(40);
+    buttonsLayout->addSpacing(40*ratio);
     buttonsLayout->addWidget(startButton);
     buttonsLayout->addStretch(1);
-    buttonsLayout->addSpacing(20);
+    buttonsLayout->addSpacing(20*ratio);
     buttonsLayout->addWidget(cancelButton);
-    buttonsLayout->addSpacing(40);
+    buttonsLayout->addSpacing(40*ratio);
 
     QHBoxLayout *progressBarLayout = new QHBoxLayout;
     progressBarLayout->addWidget(progressBar);
@@ -132,21 +135,21 @@ bulkLoadDialog::bulkLoadDialog()
     QVBoxLayout *mainLayout = new QVBoxLayout;
     mainLayout->addWidget(patchListGroup, Qt::AlignCenter);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addLayout(buttonsLayout, Qt::AlignCenter);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addWidget(patchRangeGroup, Qt::AlignCenter);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addWidget(progressLabel, Qt::AlignCenter);
 
     mainLayout->addWidget(bytesLabel, Qt::AlignCenter);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addWidget(completedButton);
     mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
+    mainLayout->addSpacing(12*ratio);
     mainLayout->addLayout(progressBarLayout, Qt::AlignCenter);
     setLayout(mainLayout);
 
@@ -161,20 +164,19 @@ bulkLoadDialog::bulkLoadDialog()
     QObject::connect(this, SIGNAL(setStatusMessage(QString)), sysxIO, SIGNAL(setStatusMessage(QString)));
     QObject::connect(this, SIGNAL(setdeBugStatusMessage(QString)), sysxIO, SIGNAL(setStatusdBugMessage(QString)));
 
-    Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
     QString fileName = QFileDialog::getOpenFileName(
-            this,
-            tr("Choose a file"),
-            dir,
-            tr("GR55 Bulk Data File (*.g5l *.syx *.mid)"));
+        this,
+        tr("Choose a file"),
+        dir,
+        tr("GR55 Bulk Data File (*.g5l *.syx *.mid)"));
     if (!fileName.isEmpty())
     {
-	
-	QFile file(fileName);
+
+        QFile file(fileName);
         if (file.open(QIODevice::ReadOnly))
-	{
+        {
             this->data = file.readAll();     // read the pre-selected file, copy to 'data'
             QByteArray G5L_default;
             QFile file(":default.syx");           // Read the default GR-55B sysx file .
@@ -206,10 +208,22 @@ bulkLoadDialog::bulkLoadDialog()
             bool isSMF = false;
             if (data.contains(SMF_header)) {isSMF = true; };
             failed = false;
-            if (isHeader == true && isPatch == true) {loadSYX(); setStatusMessage("is a *.syx file type");  }
-            else if (isG5L == true) { loadG5L(); setStatusMessage("is a *.g5l file type"); }
-            else if (isSMF == true) { loadSMF(); setStatusMessage("is a *.mid file type"); }
-	    else 
+            if (isHeader == true && isPatch == true)
+            {
+                loadSYX();
+                emit setStatusMessage("is a *.syx file type");
+            }
+            else if (isG5L == true)
+            {
+                loadG5L();
+                emit setStatusMessage("is a *.g5l file type");
+            }
+            else if (isSMF == true)
+            {
+                loadSMF();
+                emit setStatusMessage("is a *.mid file type");
+            }
+            else
             {
                 failed = true;
                 QMessageBox *msgBox = new QMessageBox();
@@ -240,15 +254,32 @@ bulkLoadDialog::~bulkLoadDialog()
 
 void bulkLoadDialog::comboValueChanged(int value)
 {
+    Q_UNUSED(value);
     this->bankStart = this->startRangeComboBox->currentIndex();
     this->startList = this->startPatchCombo->currentIndex();
     this->finishList = this->finishPatchCombo->currentIndex();
+
     if ((this->finishList-this->startList)>(this->bankStart+(bankTotalUser*patchPerBank)))
-    {this->startPatchCombo->setCurrentIndex(this->finishList-(bankTotalUser*patchPerBank)+1); };
-    if (this->startList > this->finishList) {this->startPatchCombo->setCurrentIndex(finishList); }
-    else if (this->finishList < this->startList) {this->finishPatchCombo->setCurrentIndex(startList); };
+    {
+        this->startPatchCombo->setCurrentIndex(this->finishList-(bankTotalUser*patchPerBank)+1);
+    };
+
+    if (this->startList > this->finishList)
+    {
+        this->startPatchCombo->setCurrentIndex(finishList);
+    }
+    else if (this->finishList < this->startList)
+    {
+        this->finishPatchCombo->setCurrentIndex(startList);
+    };
+
     int x = (this->bankStart+(this->finishList-this->startList));
-    if (x<0) {x=0; } else if (x>((bankTotalUser*patchPerBank)-1))
+
+    if (x<0)
+    {
+        x=0;
+    }
+    else if (x>((bankTotalUser*patchPerBank)-1))
     {
         x=((bankTotalUser*patchPerBank)-1);
         this->bankStart=((bankTotalUser*patchPerBank)-1)-(this->finishList-this->startList);
@@ -273,7 +304,7 @@ void bulkLoadDialog::sendData()
     range = (100)/((finishList-startList)+1);
 
     int z = (this->bankStart);
-    QString q;
+    //QString q;
     QString address;
     QString msg;
     QString v;
@@ -302,8 +333,8 @@ void bulkLoadDialog::sendData()
     int msgLength = replyMsg.length()/2;
     for(int i=0;i<msgLength*2;++i)
     {
-	hex.append(replyMsg.mid(i*2, 2));
-	sysxEOF = (replyMsg.mid((i*2)+4, 2));
+        hex.append(replyMsg.mid(i*2, 2));
+        sysxEOF = (replyMsg.mid((i*2)+4, 2));
         if (sysxEOF == "F7")
         {
             int dataSize = 0; bool ok;
@@ -367,9 +398,12 @@ void bulkLoadDialog::sendSequence()
             patchText.append( (char)(hexStr.toInt(&ok, 16)) );      // convert name to readable text characters.
         };
         int bf = (finishList-startList);
-        if(steps>bf) {this->completedButton->show();        
+        if(steps>bf)
+        {
+            this->completedButton->show();
             this->progressLabel->setText(tr("Bulk data transfer completed!!"));
-            this->progress=100;  };
+            this->progress=100;
+        };
         QString patchNumber = QString::number(bank/patchPerBank, 10).toUpper();
         patchNumber.prepend(tr("User Patch U" ));
         patchNumber.append("-");
@@ -388,12 +422,17 @@ void bulkLoadDialog::sendSequence()
         ++patch;
         if(patch>patchPerBank) {patch=1; bank=bank+patchPerBank;};	  // increment patch.
         sendPatch(msg);                                 //request the next patch.
-        setStatusMessage(tr("Sending Data"));
-    } else {
+        emit setStatusMessage(tr("Sending Data"));
+    }
+    else
+    {
         QObject::disconnect(sysxIO, SIGNAL(sysxReply(QString)), this, SLOT(sendSequence()));
         sysxIO->setDeviceReady(true); // Free the device after finishing interaction.
-        setStatusMessage(tr("Ready"));
-        DialogClose();
+        emit setStatusMessage(tr("Ready"));
+        this->bytesLabel->setText("****** SUCCESSFULLY COMPLETED ******");
+        SysxIO *sysxIO = SysxIO::Instance();
+        emit sysxIO->connectedSignal();
+        QTimer::singleShot(5000, this, SLOT(DialogClose()));
     };
 }
 
@@ -403,14 +442,14 @@ void bulkLoadDialog::updatePatch()
     QString msgText;
     QString patchText;
     QString patchNumber;
-    unsigned char r;
+    char r;
     this->patchList.clear();
-    unsigned int a = sysxNameOffset;             // locate patch text start position from the start of the file
+    uint a = sysxNameOffset;             // locate patch text start position from the start of the file
     for (int h=0;h<patchCount;h++)
     {
         for (int b=0;b<nameLength;b++)
         {
-            r = (char)sysxPatches[a+b];
+            r = char(sysxPatches[a+b]);
             patchText.append(r);
         };
         patchNumber = QString::number(h+1, 10).toUpper();
@@ -426,12 +465,15 @@ void bulkLoadDialog::updatePatch()
     this->finishPatchCombo->setCurrentIndex(patchCount-1);     // set the finish combobox index to the end of the list.
     this->startPatchCombo->setCurrentIndex(0);
     QString text = tr("Finish at U");
-    if (patchCount<patchPerBank) {patchCount=patchPerBank; };
+    if (patchCount<patchPerBank)
+    {
+        patchCount=patchPerBank;
+    };
     text.append(QString::number(patchCount/patchPerBank, 10).toUpper() );
     text.append("-x");
     this->finishRange->setText(text);
     QString bnk;
-    QString U = "U";
+    //QString U = "U";
     for (int x=0; x<bankTotalUser; x++)
     {
         bnk = "U" + QString::number(x+1, 10).toUpper() + "-1";
@@ -446,8 +488,8 @@ void bulkLoadDialog::updatePatch()
     QString sysxBuffer;
     for(int i=0;i<sysxPatches.size();i++)
     {
-        unsigned char byte = (char)sysxPatches[i];
-        unsigned int n = (int)byte;
+        uchar byte = (char)sysxPatches[i];
+        uint n = (int)byte;
         QString hex = QString::number(n, 16).toUpper();     // convert QByteArray to QString
         if (hex.length() < 2) hex.prepend("0");
         sysxBuffer.append(hex);
@@ -460,10 +502,12 @@ void bulkLoadDialog::bulkStatusProgress(int value)
     if (value >100) {value = 100;};
     if (value<0) {value = 0; };
     this->progressBar->setValue(value);
+    qApp->processEvents();
 }
 
 void bulkLoadDialog::loadG5L()         // ************************************ G5L File Format***************************
-{	
+{
+    data.truncate(368143);
     unsigned char msb = (char)data[34];     // find patch count msb bit in G5L file at byte 34
     unsigned char lsb = (char)data[35];     // find patch count lsb bit in G5L file at byte 35
     bool ok;
@@ -475,7 +519,7 @@ void bulkLoadDialog::loadG5L()         // ************************************ G
     {
         QByteArray temp;
         temp = data.mid(a, 128);
-       default_data.replace(11, 128, temp);      //address "00"
+        default_data.replace(11, 128, temp);      //address "00"
         temp = data.mid(a+128, 114);
         default_data.replace(152, 114, temp);     //address "01"
         temp = data.mid(a+250, 14);
@@ -522,20 +566,20 @@ void bulkLoadDialog::loadSYX()        //********************************* SYX Fi
 
 void bulkLoadDialog::loadSMF()    // **************************** SMF FILE FORMAT ***************************
 {	
- // TRANSLATION of GR-55 SMF PATCHES, data read from smf patch **************
+    // TRANSLATION of GR-55 SMF PATCHES, data read from smf patch **************
     if ( data.at(30) != default_data.at(5) ){    // check if a valid GR-55B file
         QMessageBox *msgBox = new QMessageBox();
-	msgBox->setWindowTitle(QObject::tr("SMF file import"));
-	msgBox->setIcon(QMessageBox::Warning);
-	msgBox->setTextFormat(Qt::RichText);
-	QString msgText;
-	msgText.append("<font size='+1'><b>");
-	msgText.append(QObject::tr("This is not a GR-55 file!"));
-	msgText.append("<b></font><br>");
-	msgText.append(QObject::tr("*Loading this file may have unpredictable results*."));
-	msgBox->setText(msgText);
-    msgBox->show();
-    QTimer::singleShot(3000, msgBox, SLOT(deleteLater()));
+        msgBox->setWindowTitle(QObject::tr("SMF file import"));
+        msgBox->setIcon(QMessageBox::Warning);
+        msgBox->setTextFormat(Qt::RichText);
+        QString msgText;
+        msgText.append("<font size='+1'><b>");
+        msgText.append(QObject::tr("This is not a GR-55 file!"));
+        msgText.append("<b></font><br>");
+        msgText.append(QObject::tr("*Loading this file may have unpredictable results*."));
+        msgBox->setText(msgText);
+        msgBox->show();
+        QTimer::singleShot(3000, msgBox, SLOT(deleteLater()));
     };
     int count = (data.size()-26)/1320;
     int a=0;                             // offset is set to first patch
@@ -570,6 +614,6 @@ void bulkLoadDialog::DialogClose()
     SysxIO *sysxIO = SysxIO::Instance();
     QObject::disconnect(sysxIO, SIGNAL(sysxReply(QString)), this, SLOT(sendSequence()));
     sysxIO->setDeviceReady(true); // Free the device after finishing interaction.
-    setStatusMessage(tr("Ready"));
+    emit setStatusMessage(tr("Ready"));
     close();
 }

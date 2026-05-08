@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GT-100B Fx FloorBoard".
@@ -27,7 +27,7 @@
 #include <QGraphicsPathItem>
 #include "Preferences.h"
 
-customParaEQGraph::customParaEQGraph (QWidget *parent)
+customParaEQGraph::customParaEQGraph ()
 {
     QFrame::setFrameShape(QFrame::Panel);
     QFrame::setFrameShadow(QFrame::Sunken);
@@ -38,7 +38,7 @@ customParaEQGraph::~customParaEQGraph (void)
 
 }
 
-void customParaEQGraph::setLowCut ( unsigned short iLowCut )
+void customParaEQGraph::setLowCut ( ushort iLowCut )
 {
     if (m_iLowCut != iLowCut) {
         m_iLowCut  = iLowCut;
@@ -47,13 +47,13 @@ void customParaEQGraph::setLowCut ( unsigned short iLowCut )
     };
 }
 
-unsigned short customParaEQGraph::LowCut (void) const
+ushort customParaEQGraph::LowCut (void) const
 {
     return m_iLowCut;
 }
 
 
-void customParaEQGraph::setLowGain ( unsigned short iLowGain )
+void customParaEQGraph::setLowGain ( ushort iLowGain )
 {
     if (m_iLowGain != iLowGain) {
         m_iLowGain  = iLowGain;
@@ -62,13 +62,13 @@ void customParaEQGraph::setLowGain ( unsigned short iLowGain )
     };
 }
 
-unsigned short customParaEQGraph::LowGain (void) const
+ushort customParaEQGraph::LowGain (void) const
 {
     return m_iLowGain;
 }
 
 
-void customParaEQGraph::setLowMidFreq ( unsigned short iLowMidFreq )
+void customParaEQGraph::setLowMidFreq ( ushort iLowMidFreq )
 {
     if (m_iLowMidFreq != iLowMidFreq) {
         m_iLowMidFreq  = iLowMidFreq;
@@ -77,13 +77,13 @@ void customParaEQGraph::setLowMidFreq ( unsigned short iLowMidFreq )
     };
 }
 
-unsigned short customParaEQGraph::LowMidFreq (void) const
+ushort customParaEQGraph::LowMidFreq (void) const
 {
     return m_iLowMidFreq;
 }
 
 
-void customParaEQGraph::setLowMidQ ( unsigned short iLowMidQ )
+void customParaEQGraph::setLowMidQ ( ushort iLowMidQ )
 {
     if (m_iLowMidQ != iLowMidQ) {
         m_iLowMidQ  = iLowMidQ;
@@ -92,13 +92,13 @@ void customParaEQGraph::setLowMidQ ( unsigned short iLowMidQ )
     }
 }
 
-unsigned short customParaEQGraph::LowMidQ (void) const
+ushort customParaEQGraph::LowMidQ (void) const
 {
     return m_iLowMidQ;
 }
 
 
-void customParaEQGraph::setLowMidGain ( unsigned short iLowMidGain )
+void customParaEQGraph::setLowMidGain ( ushort iLowMidGain )
 {
     if (m_iLowMidGain != iLowMidGain) {
         m_iLowMidGain  = iLowMidGain;
@@ -107,13 +107,13 @@ void customParaEQGraph::setLowMidGain ( unsigned short iLowMidGain )
     }
 }
 
-unsigned short customParaEQGraph::LowMidGain (void) const
+ushort customParaEQGraph::LowMidGain (void) const
 {
     return m_iLowMidGain;
 }
 
 
-void customParaEQGraph::setHighMidFreq ( unsigned short iHighMidFreq )
+void customParaEQGraph::setHighMidFreq ( ushort iHighMidFreq )
 {
     if (m_iHighMidFreq != iHighMidFreq) {
         m_iHighMidFreq  = iHighMidFreq;
@@ -122,12 +122,12 @@ void customParaEQGraph::setHighMidFreq ( unsigned short iHighMidFreq )
     }
 }
 
-unsigned short customParaEQGraph::HighMidFreq (void) const
+ushort customParaEQGraph::HighMidFreq (void) const
 {
     return m_iHighMidFreq;
 }
 
-void customParaEQGraph::setHighMidQ ( unsigned short iHighMidQ )
+void customParaEQGraph::setHighMidQ ( ushort iHighMidQ )
 {
     if (m_iHighMidQ != iHighMidQ) {
         m_iHighMidQ  = iHighMidQ;
@@ -136,13 +136,13 @@ void customParaEQGraph::setHighMidQ ( unsigned short iHighMidQ )
     }
 }
 
-unsigned short customParaEQGraph::HighMidQ (void) const
+ushort customParaEQGraph::HighMidQ (void) const
 {
     return m_iHighMidQ;
 }
 
 
-void customParaEQGraph::setHighMidGain ( unsigned short iHighMidGain )
+void customParaEQGraph::setHighMidGain ( ushort iHighMidGain )
 {
     if (m_iHighMidGain != iHighMidGain) {
         m_iHighMidGain  = iHighMidGain;
@@ -151,12 +151,12 @@ void customParaEQGraph::setHighMidGain ( unsigned short iHighMidGain )
     }
 }
 
-unsigned short customParaEQGraph::HighMidGain (void) const
+ushort customParaEQGraph::HighMidGain (void) const
 {
     return m_iHighMidGain;
 }
 
-void customParaEQGraph::setHighGain ( unsigned short iHighGain )
+void customParaEQGraph::setHighGain ( ushort iHighGain )
 {
     if (m_iHighGain != iHighGain) {
         m_iHighGain  = iHighGain;
@@ -165,12 +165,12 @@ void customParaEQGraph::setHighGain ( unsigned short iHighGain )
     };
 }
 
-unsigned short customParaEQGraph::HighGain (void) const
+ushort customParaEQGraph::HighGain (void) const
 {
     return m_iHighGain;
 }
 
-void customParaEQGraph::setHighCut ( unsigned short iHighCut )
+void customParaEQGraph::setHighCut ( ushort iHighCut )
 {
     if (m_iHighCut != iHighCut) {
         m_iHighCut  = iHighCut;
@@ -179,12 +179,12 @@ void customParaEQGraph::setHighCut ( unsigned short iHighCut )
     };
 }
 
-unsigned short customParaEQGraph::HighCut (void) const
+ushort customParaEQGraph::HighCut (void) const
 {
     return m_iHighCut;
 }
 
-void customParaEQGraph::setLevel ( unsigned short iLevel )
+void customParaEQGraph::setLevel ( ushort iLevel )
 {
     if (m_iLevel != iLevel) {
         m_iLevel  = iLevel;
@@ -193,7 +193,7 @@ void customParaEQGraph::setLevel ( unsigned short iLevel )
     };
 }
 
-unsigned short customParaEQGraph::Level (void) const
+ushort customParaEQGraph::Level (void) const
 {
     return m_iLevel;
 }
@@ -203,7 +203,7 @@ void customParaEQGraph::paintEvent ( QPaintEvent *pPaintEvent )
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QPixmap image = QPixmap(":images/EQ_graph.png");
     QRectF target(0.0, 0.0, image.width()*110/100*ratio, image.height()*40/100*ratio);
@@ -229,7 +229,7 @@ void customParaEQGraph::paintEvent ( QPaintEvent *pPaintEvent )
     int hg  = h - (m_iHighGain*3)-15;
     int hc  = w/2 + (m_iHighCut*35)+50;
 
-    int lev = -30 - (m_iLevel*130/100);
+    int lev = -20 - (m_iLevel*2);
 
     QLinearGradient grad(0, 0, w << 1, h << 1);
     grad.setColorAt(0.0f, Qt::yellow);
@@ -277,8 +277,8 @@ void customParaEQGraph::paintEvent ( QPaintEvent *pPaintEvent )
     QPen pen;
     pen.setWidth(3);
     painter.setPen(pen);
-    //painter.setRenderHint(QPainter::Antialiasing, true);
-    painter.setRenderHint(QPainter::HighQualityAntialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    painter.setRenderHint(QPainter::Antialiasing, true);
 
     QPainterPath graph;
     graph.moveTo(0, h);
@@ -325,30 +325,31 @@ void customParaEQGraph::paintEvent ( QPaintEvent *pPaintEvent )
 // Mouse interaction.
 void customParaEQGraph::mousePressEvent ( QMouseEvent *pMouseEvent )
 {
-
+    Q_UNUSED(pMouseEvent);
 }
 
 
 void customParaEQGraph::mouseMoveEvent ( QMouseEvent *pMouseEvent )
 {
-
+    Q_UNUSED(pMouseEvent);
 }
 
 
 void customParaEQGraph::mouseReleaseEvent ( QMouseEvent *pMouseEvent )
 {
-
+    Q_UNUSED(pMouseEvent);
 }
 
 
 int customParaEQGraph::nodeIndex ( const QPoint& pos ) const
 {
+    Q_UNUSED(pos);
         return -1;
 }
 
 void customParaEQGraph::dragNode ( const QPoint& pos )
 {
-
+    Q_UNUSED(pos);
 }
 
 void customParaEQGraph::updateSlot(  QString hex_1, QString hex_2, QString hex_3,
@@ -379,7 +380,6 @@ void customParaEQGraph::updateSlot(  QString hex_1, QString hex_2, QString hex_3
     setHighGain(this->hex_9.toShort(&ok, 16));
     setHighCut(this->hex_10.toShort(&ok, 16));
     setLevel(this->hex_11.toShort(&ok, 16));
-
 }
 
 

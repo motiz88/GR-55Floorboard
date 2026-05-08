@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -32,7 +32,6 @@
 summaryDialogSystem::summaryDialogSystem(QWidget *parent)
     : QWidget(parent)
 {
-
     SysxIO *sysxIO = SysxIO::Instance();
     QObject::connect(this, SIGNAL(setStatusSymbol(int)), sysxIO, SIGNAL(setStatusSymbol(int)));
     QObject::connect(this, SIGNAL(setStatusProgress(int)), sysxIO, SIGNAL(setStatusProgress(int)));
@@ -41,7 +40,6 @@ summaryDialogSystem::summaryDialogSystem(QWidget *parent)
     this->textDialog = new QTextEdit(parent);
     textDialog->setReadOnly(true);
     textDialog->setDocumentTitle(deviceType + tr(" Patch List"));
-    textDialog->setMinimumHeight(600);
     
     if(sysxIO->deviceReady())
     {
@@ -62,7 +60,7 @@ summaryDialogSystem::summaryDialogSystem(QWidget *parent)
         else
         {
             QString snork = tr("Ensure connection is active and retry<br>");
-            snork.append(tr("System data not transfered, current settings are to be used<br>"));
+            snork.append(tr("System data not transfered, no settings to display<br>"));
             QMessageBox *msgBox = new QMessageBox();
             msgBox->setWindowTitle(deviceType + tr(" midi connection not found!!"));
             msgBox->setIcon(QMessageBox::Information);
@@ -77,6 +75,10 @@ summaryDialogSystem::summaryDialogSystem(QWidget *parent)
 
 void summaryDialogSystem::do_the_list()
 {
+    Preferences *preferences = Preferences::Instance();
+    bool ok;
+    double ratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+
     /*********************************************************************/
     /************** The System List **************************************/
     /*********************************************************************/
@@ -247,7 +249,7 @@ void summaryDialogSystem::do_the_list()
     finish = 71;
     makeList();
 
-    /*
+  /*
   text.append("<br><br><b><u>********** MIDI ***********</b></u><br>");
   address1= "02";
   address2= "00";
@@ -287,12 +289,8 @@ void summaryDialogSystem::do_the_list()
   address1= "02";
   address2= "08";
   finish = 72;
-  makeMidiMapList();
-  
+  makeMidiMapList(); 
   */
-
-
-
 
     textDialog->setText(text);
     textDialog->show();
@@ -318,16 +316,16 @@ void summaryDialogSystem::do_the_list()
     QHBoxLayout *buttonsLayout = new QHBoxLayout;
     buttonsLayout->addStretch(1);
     buttonsLayout->addWidget(printButton);
-    buttonsLayout->addSpacing(12);
+    buttonsLayout->addSpacing(12*ratio);
     buttonsLayout->addWidget(saveAsButton);
-    buttonsLayout->addSpacing(12);
+    buttonsLayout->addSpacing(12*ratio);
     buttonsLayout->addWidget(cancelButton);
 
     QVBoxLayout *mainLayout = new QVBoxLayout;
-    mainLayout->addLayout(horizontalLayout);
-    mainLayout->addStretch(1);
-    mainLayout->addSpacing(12);
     mainLayout->addLayout(buttonsLayout);
+    //mainLayout->addStretch(1);
+    //mainLayout->addSpacing(12*ratio);
+    mainLayout->addLayout(horizontalLayout);
     setLayout(mainLayout);
 
     setWindowTitle(deviceType + tr(" System and Global List Summary"));
@@ -464,7 +462,7 @@ void summaryDialogSystem::saveAs()
         for (unsigned int x=0; x<size; x++)
         {
             QString str(text.at(x));
-            out.append(str);
+            out.append(str.toLatin1());
         };
 
         if (file.open(QIODevice::WriteOnly))
@@ -531,7 +529,7 @@ void summaryDialogSystem::makeMidiMapList()
             ++row;
             if (row >= 5) {row = 1; text.append("<br>"); };
         };
-        ++i;
+        i=i+1;
     };
 }
 

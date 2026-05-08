@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -34,10 +34,12 @@ class customSystemOverride : public QWidget
 
 public:
     customSystemOverride(QWidget *parent = 0,
-		QString hex1 = "void",
+        QString hex0 = "void",
+        QString hex1 = "void",
 		QString hex2 = "void",
 		QString hex3 = "void",
         QString index = "01",
+        QString type = "more_than",
         int rowSpan = 1, int columnSpan = 1);
 
 protected:
@@ -55,6 +57,8 @@ private:
     QString index;
     int rowSpan;
     int columnSpan;
+    QString area;
+    QString type;
 };
 
 #endif // CUSTOMSYSTEMOVERRIDE_H

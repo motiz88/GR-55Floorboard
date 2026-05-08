@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -33,8 +33,9 @@ customControlRange::customControlRange(QWidget *parent,
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-    QFont Sfont( "Arial", 9*ratio, QFont::Bold);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+    QFont Sfont( "Arial", 9*fratio, QFont::Normal);
 
     this->displayMin = new QLineEdit(this);
     this->labelMin = new customControlLabel(this);
@@ -63,7 +64,7 @@ customControlRange::customControlRange(QWidget *parent,
     this->displayMin->setObjectName("editdisplay");
     this->displayMin->setFont(Sfont);
     this->displayMin->setFixedWidth(45*ratio);
-    this->displayMin->setFixedHeight(15*ratio);
+    this->displayMin->setFixedHeight(16*ratio);
     this->displayMin->setAlignment(Qt::AlignCenter);
     this->displayMin->setDisabled(true);
 
@@ -74,13 +75,13 @@ customControlRange::customControlRange(QWidget *parent,
     this->displayMax->setObjectName("editdisplay");
     this->displayMax->setFont(Sfont);
     this->displayMax->setFixedWidth(45*ratio);
-    this->displayMax->setFixedHeight(15*ratio);
+    this->displayMax->setFixedHeight(16*ratio);
     this->displayMax->setAlignment(Qt::AlignCenter);
     this->displayMax->setDisabled(true);
 
 
     QVBoxLayout *minLayout = new QVBoxLayout;
-    minLayout->setMargin(0);
+    minLayout->setContentsMargins(0,0,0,0);
     minLayout->setSpacing(0);
     minLayout->addWidget(this->labelMin, 0, Qt::AlignCenter);
     minLayout->addWidget(this->knobMin, 0, Qt::AlignCenter);
@@ -88,7 +89,7 @@ customControlRange::customControlRange(QWidget *parent,
     minLayout->addStretch(0);
 
     QVBoxLayout *maxLayout = new QVBoxLayout;
-    maxLayout->setMargin(0);
+    maxLayout->setContentsMargins(0,0,0,0);
     maxLayout->setSpacing(0);
     maxLayout->addWidget(this->labelMax, 0, Qt::AlignCenter);
     maxLayout->addWidget(this->knobMax, 0, Qt::AlignCenter);
@@ -96,7 +97,7 @@ customControlRange::customControlRange(QWidget *parent,
     maxLayout->addStretch(0);
 
     QHBoxLayout *mainLayout = new QHBoxLayout;
-    mainLayout->setMargin(0);
+    mainLayout->setContentsMargins(0,0,0,0);
     mainLayout->setSpacing(0);
     mainLayout->addLayout(minLayout);
     mainLayout->setSpacing(10*ratio);
@@ -104,8 +105,8 @@ customControlRange::customControlRange(QWidget *parent,
     mainLayout->addStretch(0);
 
     this->setLayout(mainLayout);
-    this->setFixedHeight((this->knobMin->height() + 13 + 12)*ratio);
-    this->setFixedHeight((this->knobMax->height() + 13 + 12)*ratio);
+    this->setFixedHeight((this->knobMin->height() + 18 + 12)*ratio);
+    this->setFixedHeight((this->knobMax->height() + 18 + 12)*ratio);
 
 
 

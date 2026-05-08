@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -36,12 +36,23 @@
 #include "summaryDialogSystem.h"
 #include "globalVariables.h"
 
+// Platform-dependent sleep routines.
+#ifdef Q_OS_WIN
+#include <windows.h>
+#define SLEEP( milliseconds ) Sleep( (DWORD) milliseconds )
+#else // Unix variants
+#include <unistd.h>
+#define SLEEP( milliseconds ) usleep( (unsigned long) (milliseconds * 1000.0) )
+#endif
 
 mainWindow::mainWindow()
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    //const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+    QFont Wfont("Arial", 9*fratio);
+    this->setFont(Wfont);
+    this->ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     /*int current_version = preferences->getPreferences("General", "Application", "version").toInt(&ok, 10);
     QDate date = QDate::currentDate();
@@ -63,50 +74,183 @@ mainWindow::mainWindow()
 //#endif
 
     floorBoard *fxsBoard = new floorBoard(this);
-    //fxsBoard->scroll(600, 300);
+    /*this->setCentralWidget(fxsBoard);
+    QScrollArea* scrollArea = new QScrollArea();
+    scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    scrollArea->setWidget(fxsBoard);
+    scrollArea->setWidgetResizable(true);
+    setCentralWidget(scrollArea);
+    scrollArea->show();*/
 
     QString setting = preferences->getPreferences("Scheme", "Style", "select");
     int choice = setting.toInt(&ok, 16);
     QString style;
-    if(choice == 3) {style = "motif"; }
-    else if(choice == 2) {style = "cleanlooks"; }
-    else if(choice == 1) {style = "plastique"; }
-    else {style = ""; };
+    if(choice == 3)
+    {
+        style = "motif";
+    }
+    else if(choice == 2)
+    {
+        style = "cleanlooks";
+    }
+    else if(choice == 1)
+    {
+#ifdef Q_OS_MAC
+        style = "aqua";
+#else
+        // set style
+        // increase font size for better reading
+        QFont defaultFont = QApplication::font();
+        defaultFont.setPointSize(defaultFont.pointSize()+2);
+        qApp->setFont(defaultFont);
+        // modify palette to dark
+        QPalette darkPalette;
+        darkPalette.setColor(QPalette::Window,QColor(53,53,53));
+        darkPalette.setColor(QPalette::WindowText,Qt::white);
+        darkPalette.setColor(QPalette::Disabled,QPalette::WindowText,QColor(127,127,127));
+        darkPalette.setColor(QPalette::Base,QColor(42,42,42));
+        darkPalette.setColor(QPalette::AlternateBase,QColor(66,66,66));
+        darkPalette.setColor(QPalette::ToolTipBase,Qt::white);
+        darkPalette.setColor(QPalette::ToolTipText,Qt::white);
+        darkPalette.setColor(QPalette::Text,Qt::white);
+        darkPalette.setColor(QPalette::Disabled,QPalette::Text,QColor(127,127,127));
+        darkPalette.setColor(QPalette::Dark,QColor(35,35,35));
+        darkPalette.setColor(QPalette::Shadow,QColor(20,20,20));
+        darkPalette.setColor(QPalette::Button,QColor(53,53,53));
+        darkPalette.setColor(QPalette::ButtonText,Qt::white);
+        darkPalette.setColor(QPalette::Disabled,QPalette::ButtonText,QColor(127,127,127));
+        darkPalette.setColor(QPalette::BrightText,Qt::red);
+        darkPalette.setColor(QPalette::Link,QColor(42,130,218));
+        darkPalette.setColor(QPalette::Highlight,QColor(42,130,218));
+        darkPalette.setColor(QPalette::Disabled,QPalette::Highlight,QColor(80,80,80));
+        darkPalette.setColor(QPalette::HighlightedText,Qt::white);
+        darkPalette.setColor(QPalette::Disabled,QPalette::HighlightedText,QColor(127,127,127));
+
+        qApp->setPalette(darkPalette);
+#endif
+    }
+    else
+    {
+        style = "";
+    };
+
+#ifdef Q_OS_WIN
+    QApplication::setStyle(QStyleFactory::create("Fusion"));
+#endif
+#ifdef Q_OS_MAC
+    QApplication::setStyle(QStyleFactory::create("Aqua"));
+#endif
 
     setting = preferences->getPreferences("Scheme", "Colour", "select");
     choice = setting.toInt(&ok, 16);
     QString colour;
     if(choice == 4) {colour = ":qss/white.qss"; }
     else if(choice == 3) {colour = ":qss/green.qss"; }
-    else if(choice == 2) {colour = ":qss/blue.qss"; }
+    else if(choice == 2) {colour = ":qss/aqua.qss"; }
     else if(choice == 1) {colour = ":qss/black.qss"; }
-    else {colour = ":qss/black.qss"; };
-    /* Loads the stylesheet for the current platform if present */
-    QApplication::setStyle(QStyleFactory::create(style));
+    else {colour = ":qss/blue.qss"; };
+
     if(QFile(colour).exists())
     {
         QFile file(colour);
-        file.open(QFile::ReadOnly);
+        if(file.open(QFile::ReadOnly))
+    {
         QString styleSheet = QLatin1String(file.readAll());
         fxsBoard->setStyleSheet(styleSheet);
     };
+    };
+
 
     setWindowTitle(deviceType + tr(" FloorBoard"));
     createActions();
     createMenus();
+    this->menuBar()->setFont(Wfont);
     createStatusBar();
     setCentralWidget(fxsBoard);
     statusBar()->setWhatsThis("StatusBar<br>midi activity is displayed here<br>and some status messages are displayed.");
 
     QObject::connect(fxsBoard, SIGNAL( sizeChanged(QSize, QSize) ),
                      this, SLOT( updateSize(QSize, QSize) ) );
+
+    QObject::connect(this, SIGNAL( modeChangeSignal() ),
+                     fxsBoard, SLOT( updateMode() ) );
+
+   /* QString version = preferences->getPreferences("General", "Application", "version");
+    QDate date = QDate::currentDate();
+    int current_date = date.toString("yyyyMMdd").toInt(&ok,10);
+    QDate exp = QDate(version.mid
+                      (0,4).toInt(&ok,10),version.mid(4,2).toInt(&ok,10),version.mid(6,2).toInt(&ok,10));
+    exp = exp.addDays(364); // expiry date 6 months from version release date.
+    int expiry_date = exp.toString("yyyyMMdd").toInt(&ok, 10);
+    exp = exp.addDays(-14);
+    int pending_expiry_date = exp.toString("yyyyMMdd").toInt(&ok, 10);
+    //qDebug() << "current=" << current_date << " expiry=" << expiry_date << " pending expiry=" << pending_expiry_date;
+    if(current_date>expiry_date)
+    {
+        QMessageBox *msgBox = new QMessageBox();
+        msgBox->setWindowTitle(deviceType + "FloorBoard Version expired on " + exp.toString("yyyyMMdd"));
+        msgBox->setIcon(QMessageBox::Warning);
+        msgBox->setTextFormat(Qt::RichText);
+        QString msgText;
+        msgText.append("<font size='+2'><b>");
+        msgText.append("This version of " + deviceType + "FxFloorBoard has expired on " + exp.toString("yyyyMMdd"));
+        msgText.append(tr("<br>please download and install a newer version"));
+        msgText.append(tr("<br> to be able to continue use .... closing app"));
+        msgText.append("<b></font>");
+        msgBox->setText(msgText);
+        msgBox->show();
+        uint x=10;
+        while (x>0)
+        {
+            QApplication::processEvents();
+            //QString num = QString::number(x, 10).toUpper();
+            msgText.append("<font size='+2'><b>");
+            msgText.append("* ");
+            msgText.append("<b></font>");
+            msgBox->setText(msgText);
+            SLEEP(1000);
+            QApplication::processEvents();
+            x--;
+        };
+        QDesktopServices::openUrl(QUrl("https://sourceforge.net/projects/grfloorboard/files/GR-55/"));
+        exit(1);  // program exit with code 1 (normal app close).
+    }
+    else if(current_date>pending_expiry_date)
+    {
+        QMessageBox *msgBox = new QMessageBox();
+        msgBox->setWindowTitle(QString("This ") + deviceType + QString("FloorBoard version will expire on ") + QString::number(expiry_date));
+        msgBox->setIcon(QMessageBox::Warning);
+        msgBox->setTextFormat(Qt::RichText);
+        QString msgText;
+        msgText.append("<font size='+2'><b>");
+        msgText.append("This version of " + deviceType + "FloorBoard will expire soon");
+        msgText.append(tr("<br>please download and install a newer version"));
+        msgText.append(tr("<br> to be able to continue use"));
+        msgText.append("<b></font>");
+        msgBox->setText(msgText);
+        msgBox->show();
+        uint x=10;
+        while (x>0)
+        {
+            QApplication::processEvents();
+            //QString num = QString::number(x, 10).toUpper();
+            msgText.append("<font size='+2'><b>");
+            msgText.append("* ");
+            msgText.append("<b></font>");
+            msgBox->setText(msgText);
+            SLEEP(100);
+            QApplication::processEvents();
+            x--;
+        };
+    };*/
 }
 
 mainWindow::~mainWindow()
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
     if(preferences->getPreferences("Window", "Restore", "window")=="true")
     {
         QString posx, width;
@@ -142,7 +286,7 @@ void mainWindow::updateSize(QSize floorSize, QSize oldFloorSize)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->setFixedWidth(floorSize.width()*ratio);
     int x = this->geometry().x() - ((floorSize.width() - oldFloorSize.width()) / 2);
@@ -279,9 +423,9 @@ void mainWindow::createActions()
     donationAct->setWhatsThis(tr("Even though the software is free,<br>a donation is very much appreciated<br>for my un-paid efforts to provide this software."));
     connect(donationAct, SIGNAL(triggered()), this, SLOT(donate()));
 
-    manualAct = new QAction(QIcon(":/images/manual.png"), tr("Owner's Manual"), this);
-    manualAct->setStatusTip(tr("download the Owner's Manual"));
-    manualAct->setWhatsThis(tr("download the Owner's Manual"));
+    manualAct = new QAction(QIcon(":/images/manual.png"), tr("GR-55 Owner's Manuals"), this);
+    manualAct->setStatusTip(tr("download the GR-55 Owner's Manuals"));
+    manualAct->setWhatsThis(tr("download the GR-55 Owner's Manuals"));
     connect(manualAct, SIGNAL(triggered()), this, SLOT(manual()));
 
     licenseAct = new QAction(QIcon(":/images/licence.png"), tr("&License"), this);
@@ -298,10 +442,20 @@ void mainWindow::createActions()
     aboutQtAct->setStatusTip(tr("Show the Qt library's About box"));
     aboutQtAct->setWhatsThis(tr("Show the Qt library's About box"));
     connect(aboutQtAct, SIGNAL(triggered()), qApp, SLOT(aboutQt()));
+
+    readMeAct = new QAction(QIcon(":/images/GR-55FloorBoard.png"), tr("&Read Me"), this);
+    readMeAct->setStatusTip(tr("Show the application's history and notes"));
+    readMeAct->setWhatsThis(tr("Show the application's history and notes"));
+    connect(readMeAct, SIGNAL(triggered()), this, SLOT(readMeDoc()));
 }
 
 void mainWindow::createMenus()
 {
+    Preferences *preferences = Preferences::Instance();
+    bool ok;
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+    QFont Wfont( "Arial", 9*fratio);
+
     fileMenu = menuBar()->addMenu(tr("&File"));
     fileMenu->addAction(openAct);
     fileMenu->addSeparator();
@@ -317,6 +471,7 @@ void mainWindow::createMenus()
     fileMenu->addSeparator();
     fileMenu->addAction(exitAct);
     fileMenu->setWhatsThis(tr("File Saving and Loading,<br> and application Exit."));
+    fileMenu->setFont(Wfont);
 
     toolsMenu = menuBar()->addMenu(tr("&Tools"));
     toolsMenu->addAction(uploadAct);
@@ -324,16 +479,20 @@ void mainWindow::createMenus()
     toolsMenu->addAction(summaryAct);
     toolsMenu->addAction(summarySystemAct);
     toolsMenu->addAction(summaryPatchListAct);
+    toolsMenu->setFont(Wfont);
 
     settingsMenu = menuBar()->addMenu(tr("&Settings"));
     settingsMenu->addAction(settingsAct);
+    settingsMenu->setFont(Wfont);
 
     modeMenu = menuBar()->addMenu(tr("&Mode"));
     modeMenu->addAction(guitarModeAct);
     modeMenu->addAction(bassModeAct);
+    modeMenu->setFont(Wfont);
 
     notesMenu = menuBar()->addMenu(tr("&Notes"));
     notesMenu->addAction(notesAct);
+    notesMenu->setFont(Wfont);
 
     helpMenu = menuBar()->addMenu(tr("&Help"));
     helpMenu->addAction(helpAct);
@@ -347,6 +506,8 @@ void mainWindow::createMenus()
     helpMenu->addSeparator();
     helpMenu->addAction(aboutAct);
     helpMenu->addAction(aboutQtAct);
+    helpMenu->addAction(readMeAct);
+    helpMenu->setFont(Wfont);
 }
 
 void mainWindow::createStatusBar()
@@ -376,7 +537,7 @@ void mainWindow::open()
             this,
             tr("Choose a file"),
             dir,
-            tr("for GR-55   (*.syx *.mid *.g5l)"));
+            "for GR-55   (*.syx *.mid *.g5l)");
     if (!fileName.isEmpty())
     {
         file.setFile(fileName);
@@ -410,7 +571,7 @@ void mainWindow::save()
                 this,
                 tr("Export *.syx"),
                 dir,
-                tr("System Exclusive (*.syx)"));
+                "System Exclusive (*.syx)");
         if (!fileName.isEmpty())
         {
             if(!fileName.contains(".syx"))
@@ -445,7 +606,7 @@ void mainWindow::saveAs()
             this,
             tr("Export *.syx"),
             dir,
-            tr("System Exclusive (*.syx)"));
+            "System Exclusive (*.syx)");
     if (!fileName.isEmpty())
     {
         if(!fileName.contains(".syx"))
@@ -475,7 +636,7 @@ void mainWindow::importSMF()
             this,
             tr("Choose a file"),
             dir,
-            tr("Standard Midi File (*.mid)"));
+            "Standard Midi File (*.mid)");
     if (!fileName.isEmpty())
     {
         file.setFile(fileName);
@@ -504,7 +665,7 @@ void mainWindow::exportSMF()
             this,
             tr("Export SMF"),
             dir,
-            tr("Standard Midi File (*.mid)"));
+            "Standard Midi File (*.mid)");
     if (!fileName.isEmpty())
     {
         if(!fileName.contains(".mid"))
@@ -535,7 +696,7 @@ void mainWindow::openG5L()
             this,
             tr("Choose a file"),
             dir,
-            tr("ROLAND Librarian File (*.g5l)"));
+            "ROLAND Librarian File (*.g5l)");
     if (!fileName.isEmpty())
     {
         file.setFile(fileName);
@@ -565,7 +726,7 @@ void mainWindow::saveG5L()
             this,
             tr("Save Patch *.g5l"),
             dir,
-            tr("ROLAND Librarian File (*.g5l)"));
+            "ROLAND Librarian File (*.g5l)");
     if (!fileName.isEmpty())
     {
         if(!fileName.contains(".g5l"))
@@ -599,7 +760,7 @@ void mainWindow::systemLoad()
                 this,
                 tr("Choose a file"),
                 dir,
-                deviceType + tr(" System Data File (*.GR55_system_syx)"));
+                deviceType + " System Data File (*.GR55_system_syx)");
         if (!fileName.isEmpty())
         {
             file.setFile(fileName);
@@ -661,7 +822,7 @@ void mainWindow::systemSave()
                 this,
                 tr("Save System Data"),
                 dir,
-                tr("System Exclusive File (*.GR55_system_syx)"));
+                "System Exclusive File (*.GR55_system_syx)");
         if (!fileName.isEmpty())
         {
             if(!fileName.contains(".GR55_system_syx"))
@@ -750,12 +911,16 @@ void mainWindow::settings()
         QString singleWindow = (dialog->windowSettings->singleWindowCheckBox->checkState())?QString("true"):QString("false");
         QString autoScale = (dialog->windowSettings->autoRatioCheckBox->checkState())?QString("true"):QString("false");
         QString scaleRatio =QString::number(dialog->windowSettings->ratioSpinBox->value());
+        QString scaleFontRatio =QString::number(dialog->windowSettings->fontRatioSpinBox->value());
         QString splash = (dialog->windowSettings->splashCheckBox->checkState())?QString("true"):QString("false");
         QString dBug = (dialog->midiSettings->dBugCheckBox->checkState())?QString("true"):QString("false");
         QString auto_device = (dialog->midiSettings->autoCheckBox->checkState())?QString("true"):QString("false");
-        QString midiIn = QString::number(dialog->midiSettings->midiInCombo->currentIndex() - 1, 10); // -1 because there is a default entry at index 0
-        QString midiOut = QString::number(dialog->midiSettings->midiOutCombo->currentIndex() - 1, 10);
-        QString midiTxChSet =QString::number(dialog->midiSettings->midiTxChSpinBox->value());
+        QString midiIn = QString::number(dialog->midiSettings->midiInCombo->currentIndex(), 10); // -1 because there is a default entry at index 0
+        QString midiOut = QString::number(dialog->midiSettings->midiOutCombo->currentIndex(), 10);
+        QString midiInDeviceName = (dialog->midiSettings->midiInDeviceName);
+        QString midiOutDeviceName = (dialog->midiSettings->midiOutDeviceName);
+
+        //QString midiTxChSet =QString::number(dialog->midiSettings->midiTxChSpinBox->value());
        // QString receiveTimeout =QString::number(dialog->midiSettings->midiDelaySpinBox->value());
         QString lang;
         if (dialog->languageSettings->chineseButton->isChecked() ) {lang="6"; }
@@ -785,18 +950,51 @@ void mainWindow::settings()
         preferences->setPreferences("General", "Files", "dir", dir);
         preferences->setPreferences("Midi", "MidiIn", "device", midiIn);
         preferences->setPreferences("Midi", "MidiOut", "device", midiOut);
+        preferences->setPreferences("Midi", "MidiIn", "name", midiInDeviceName);
+        preferences->setPreferences("Midi", "MidiOut", "name", midiOutDeviceName);
         preferences->setPreferences("Midi", "DBug", "bool", dBug);
         preferences->setPreferences("Midi", "Device", "bool", auto_device);
-        preferences->setPreferences("Midi", "TxCh", "set", midiTxChSet);
+        //preferences->setPreferences("Midi", "TxCh", "set", midiTxChSet);
         //preferences->setPreferences("Midi", "Delay", "set", receiveTimeout);
         preferences->setPreferences("Window", "AutoScale", "bool", autoScale);
         preferences->setPreferences("Window", "Restore", "sidepanel", sidepanel);
         preferences->setPreferences("Window", "Restore", "window", window);
         preferences->setPreferences("Window", "Scale", "ratio", scaleRatio);
+        preferences->setPreferences("Window", "Font", "ratio", scaleFontRatio);
         preferences->setPreferences("Window", "Single", "bool", singleWindow);  
         preferences->setPreferences("Window", "Splash", "bool", splash);
 
         preferences->savePreferences();
+
+        QMessageBox *msgBox = new QMessageBox();
+               msgBox->setWindowTitle(tr("Settings saving to File - Restarting"));
+               msgBox->setIcon(QMessageBox::Warning);
+               msgBox->setTextFormat(Qt::RichText);
+               QString msgText;
+               msgText.append("<font size='+2'><b>");
+               msgText.append(tr("Preference settings have been saved"));
+               msgText.append(tr("<br>GR-55FloorBoard will now restart"));
+               msgText.append(tr("<br>with new settings applied"));
+               msgText.append("<b></font>");
+               msgBox->setText(msgText);
+               msgBox->show();
+               int x=15;
+               while (x>0)
+               {
+                   QApplication::processEvents();
+                   //QString num = QString::number(x, 10).toUpper();
+                   msgText.append("<font size='+2'><b>");
+                   msgText.append(". ");
+                   msgText.append("<b></font>");
+                   msgBox->setText(msgText);
+                   SLEEP(70);
+                   QApplication::processEvents();
+                   x--;
+               };
+
+               // restart:
+               qApp->quit();
+               QProcess::startDetached(qApp->arguments()[0], qApp->arguments());
     };
     dialog->deleteLater();
 }
@@ -808,14 +1006,14 @@ void mainWindow::guitarMode()
     if(mode_check > 0)
     {
         sysxIO->setFileSource("Structure", "00", "00", "00", "00");
-        emit updateSignal();
+        emit modeChangeSignal();
         QString snork = tr("Ensure GR-55 mode matches the patch mode or else Modeling and Assigns realtime control will not work correctly");
         QMessageBox *msgBox = new QMessageBox();
         msgBox->setWindowTitle(tr("Patch Mode changed !!"));
         msgBox->setIcon(QMessageBox::Information);
         msgBox->setText(snork);
         msgBox->show();
-        QTimer::singleShot(3000, msgBox, SLOT(deleteLater()));
+        QTimer::singleShot(5000, msgBox, SLOT(deleteLater()));
     } else {
         QString snork = tr("Patch is already set to Guitar Mode, Patch Mode change not required");
         QMessageBox *msgBox = new QMessageBox();
@@ -835,14 +1033,15 @@ void mainWindow::bassMode()
     if(mode_check < 1)
     {
         sysxIO->setFileSource("Structure", "00", "00", "00", "01");
-        emit updateSignal();
+        emit modeChangeSignal();
+        //emit updateSignal();
         QString snork = tr("Ensure GR-55 mode matches the patch mode or else Modeling and Assigns realtime control will not work correctly");
         QMessageBox *msgBox = new QMessageBox();
         msgBox->setWindowTitle(tr("Patch Mode changed !!"));
         msgBox->setIcon(QMessageBox::Information);
         msgBox->setText(snork);
         msgBox->show();
-        QTimer::singleShot(3000, msgBox, SLOT(deleteLater()));
+        QTimer::singleShot(5000, msgBox, SLOT(deleteLater()));
     } else {
         QString snork = tr("Patch is already set to Bass Mode, Patch Mode change is not required");
         QMessageBox *msgBox = new QMessageBox();
@@ -858,7 +1057,7 @@ void mainWindow::notes()
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
     notesDialog *notes = new notesDialog();
     notes->setMinimumWidth(900*ratio);
     notes->setMinimumHeight(700*ratio);
@@ -886,24 +1085,36 @@ void mainWindow::upload()
 void mainWindow::summaryPage()
 {
     summaryDialog *summary = new summaryDialog();
-    summary->setMinimumWidth(800);
-    summary->setMinimumHeight(650);
+    QRect screen = QGuiApplication::primaryScreen()->availableGeometry();
+    int screenWidth = screen.width()*0.8;
+    int screenHeight = screen.height()*0.95;
+    summary->setMaximumWidth(screenWidth);
+    summary->setMaximumHeight(screenHeight);
+    summary->showMaximized();
     summary->show();
 }
 
 void mainWindow::summarySystemPage()
 {
     summaryDialogSystem *summarySystem = new summaryDialogSystem();
-    summarySystem->setMinimumWidth(800);
-    summarySystem->setMinimumHeight(650);
+    QRect screen = QGuiApplication::primaryScreen()->availableGeometry();
+    int screenWidth = screen.width()*0.8;
+    int screenHeight = screen.height()*0.95;
+    summarySystem->setMaximumWidth(screenWidth);
+    summarySystem->setMaximumHeight(screenHeight);
+    summarySystem->showMaximized();
     summarySystem->show();
 }
 
 void mainWindow::summaryPatchList()
 {
     summaryDialogPatchList *summaryPatchList = new summaryDialogPatchList();
-    summaryPatchList->setMinimumWidth(800);
-    summaryPatchList->setMinimumHeight(650);
+    QRect screen = QGuiApplication::primaryScreen()->availableGeometry();
+    int screenWidth = screen.width()*0.8;
+    int screenHeight = screen.height()*0.95;
+    summaryPatchList->setMaximumWidth(screenWidth);
+    summaryPatchList->setMaximumHeight(screenHeight);
+    summaryPatchList->showMaximized();
     summaryPatchList->show();
 }
 
@@ -915,7 +1126,7 @@ void mainWindow::homepage()
 
 void mainWindow::donate()
 {
-    QDesktopServices::openUrl(QUrl( "https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=YTT3NR4L7TTX8" ));
+    QDesktopServices::openUrl(QUrl( "https://paypal.me/gumtown?country.x=NZ&locale.x=en_US" ));
 }
 
 void mainWindow::manual()
@@ -931,19 +1142,28 @@ void mainWindow::license()
 
 void mainWindow::about()
 {
+    //bool ok;
     Preferences *preferences = Preferences::Instance();
     QString version = preferences->getPreferences("General", "Application", "version");
     QDate date = QDate::currentDate();
     QString dateText = date.toString("yyyy");
-
+    //QDate exp = QDate(version.mid(0,4).toInt(&ok,10),version.mid(4,2).toInt(&ok,10),version.mid(6,2).toInt(&ok,10));
+    //exp = exp.addDays(364); // expiry date 6 months from version release date.
+   // QString expDate = exp.toString("yyyyMMdd").insert(6, "/").insert(4,"/").append(" (YYYY/MM/DD)");
     QFile file(":about");
     if(file.open(QIODevice::ReadOnly))
     {
-        QMessageBox::about(this, deviceType + tr(" FloorBoard - About"),
-                           deviceType + tr(" FloorBoard - ") + tr("version") + " " + version + "<br>"
-                           + tr("© Copyright ") + dateText + "<br>"
-                           + file.readAll());
+        QMessageBox::about(this, deviceType + tr("FloorBoard - About"),
+                           deviceType + "FloorBoard - " + version + "<br>"
+                               + char(169) + tr(" Copyright ") + dateText + "<br>"
+                          // + tr("this version expires on ") +  expDate + "<br>"
+                               + file.readAll());
     };
+}
+
+void mainWindow::readMeDoc()
+{
+    QDesktopServices::openUrl(QUrl("file:readMe.txt"));
 }
 
 void mainWindow::closeEvent(QCloseEvent* ce)

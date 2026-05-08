@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -31,7 +31,7 @@
 #include "editPage.h"
 #include "customControlLabel.h"
 
-class editWindow : public QDialog
+class editWindow : public QWidget
 {
     Q_OBJECT
 
@@ -57,12 +57,12 @@ public slots:
     virtual void closeEvent(QCloseEvent* ce);
     void hideWindow();
     void bulkEdit();
+    void synth_copy();
     void temp1();
     void temp2();
     void temp3();
     void temp4();
     void temp5();
-    void temp_paste();
     void assign1_paste();
     void assign2_paste();
     void assign3_paste();
@@ -86,9 +86,10 @@ private:
     QLabel* title;
     QLabel* comboBoxLabel;
     QStackedWidget* pagesWidget;
-    QComboBox* pageComboBox;
+    QTabBar* pageComboBox;
     customControlLabel* bulkEdit_Button;
     customControlLabel* swap_Button;
+    customControlLabel* synth_Button;
     customControlLabel* temp1_Button;
     customControlLabel* temp2_Button;
     customControlLabel* temp3_Button;
@@ -105,14 +106,17 @@ private:
     customControlLabel* closeButton;
     editPage* tempPage;
     QList<editPage*> editPages;
-    int position;
-    int length;
+    QList<int> position;
+    QList<int> length;
     QString temp;
-    QString temp_hex1;
-    QString temp_hex3;
-    int start_int;
-    int length_int;
+    QList<QString> temp_hex1;
+    QList<QString> temp_hex3;
+    QList<int> start_int;
+    QList<int> length_int;
     int pageIndex;
+    bool pcm1;
+    bool pcm2;
+    QList<QString> pcm_store;
 };
 
 #endif // EDITWINDOW_H

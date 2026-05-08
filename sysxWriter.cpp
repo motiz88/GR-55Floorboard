@@ -1,6 +1,6 @@
-/****************************************************************************
+ /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -59,39 +59,50 @@ bool sysxWriter::readFile()
         QByteArray hextable;
         QFile file(":default.syx");           // Read the default GR-55 sysx file .
         if (file.open(QIODevice::ReadOnly))
-        {	default_data = file.readAll(); };
+        {
+            default_data = file.readAll();
+        };
         QFile G5Lfile(":default.g5l");           // Read the default GR-55 G5L file .
         if (G5Lfile.open(QIODevice::ReadOnly))
-        {	G5L_default = G5Lfile.readAll(); };
+        {
+            G5L_default = G5Lfile.readAll();
+        };
         QFile hexfile(":HexLookupTable.hex");           // Read the HexLookupTable for the SMF header file .
         if (hexfile.open(QIODevice::ReadOnly))
-        {	hextable = hexfile.readAll(); };
+        {
+            hextable = hexfile.readAll();
+        };
 
         QByteArray default_header = default_data.mid(0, 7);           // copy header from default.syx
         QByteArray file_header = data.mid(0, 7);                      // copy header from read file.syx
         QByteArray G5L_header = G5L_default.mid(3, 20);                // copy header from default.g5l
         QByteArray SMF_header = hextable.mid(144,18);
-        QByteArray SMF_file = data.mid(0, 18);
         bool isHeader = false;
-        if (default_header == file_header) {isHeader = true;};
+        if (default_header == file_header)
+        {
+            isHeader = true;
+        };
         bool isG5L = false;
         if (data.contains(G5L_header)){isG5L = true; };             // see if file is a G5L type and set isG5L flag.
         bool isSMF = false;
         if (data.contains(SMF_header)) {isSMF = true; };
-        if((data.size() == 1186 || data.size() == 52002) && isHeader == true){ // if GR-55 system file size is correct- load file.
+        if((data.size() == 1186 || data.size() == 52002) && isHeader == true)   // if GR-55 system file size is correct- load file.
+        {
             SysxIO *sysxIO = SysxIO::Instance();
             QString area = "System";
             sysxIO->setFileSource(area, data);
             this->systemSource = sysxIO->getSystemSource();
             return true;
         }
-        else if(data.size() == 1333 && isHeader == true){         //1333 if GR-55 standard patch file size is correct- load file >>>  currently at 1763 bytes.
-
+        else if(data.size() == 1333 && isHeader == true)           //1333 if GR-55 standard patch file size is correct- load file >>>  currently at 1763 bytes.
+        {
             SysxIO *sysxIO = SysxIO::Instance();
             QString area = "Structure";
             sysxIO->setFileSource(area, data);
             sysxIO->setFileName(this->fileName);
             this->fileSource = sysxIO->getFileSource();
+            if(sysxIO->isConnected()) { sysxIO->writeToBuffer(); };
+            clear_history();
             return true;
         }
         else if (isSMF)                      // SMF ******************************************************************
@@ -99,10 +110,13 @@ bool sysxWriter::readFile()
             QByteArray smf_data = data;
             QFile file(":default.syx");              // Read the default GR-55 sysx file so we don't start empty handed.
             if (file.open(QIODevice::ReadOnly))
-            {	data = file.readAll(); };
-            QByteArray temp;                         // TRANSLATION of GR-55 SMF PATCHES, data read from smf patch **************
+            {
+                data = file.readAll();
+            };
+                        // TRANSLATION of GR-55 SMF PATCHES, data read from smf patch **************
 
-            if ( smf_data.at(30) != data.at(5) ){    // check if a valid GR-55 file
+            if ( smf_data.at(30) != data.at(5) )      // check if a valid GR-55 file
+            {
                 QMessageBox *msgBox = new QMessageBox();
                 msgBox->setWindowTitle(QObject::tr("SMF file import"));
                 msgBox->setIcon(QMessageBox::Warning);
@@ -124,10 +138,10 @@ bool sysxWriter::readFile()
                 QString msgText;
                 QString patchText;
                 QString patchNumber;
-                unsigned char r;
+                char r;
                 this->patchList.clear();
                 this->patchList.append(QObject::tr("Select Patch"));
-                unsigned int a = 36; // locate patch text start position from the start of the file
+                uint a = 36; // locate patch text start position from the start of the file
                 for (int h=0;h<patchCount;h++)
                 {
                     for (int b=1;b<17;b++)
@@ -181,21 +195,27 @@ bool sysxWriter::readFile()
                 sysxIO->setFileSource(area, data);
                 sysxIO->setFileName(this->fileName);
                 this->fileSource = sysxIO->getFileSource();
+                if(sysxIO->isConnected()) { sysxIO->writeToBuffer(); };
+                clear_history();
                 return true;
-            } else {return false; }
+            }
+            else
+            {
+                return false;
+            };
         }
         else if (isG5L)      // if the read file is a ROLAND Librarian type. ***************************************
         {
             index=1;
-            unsigned char msb = (char)data[34];     // find patch count msb bit in G5L file at byte 34
-            unsigned char lsb = (char)data[35];     // find patch count lsb bit in G5L file at byte 35
+            uchar msb = (char)data[34];     // find patch count msb bit in G5L file at byte 34
+            uchar lsb = (char)data[35];     // find patch count lsb bit in G5L file at byte 35
             bool ok;
             int patchCount;
             patchCount = (256*QString::number(msb, 16).toUpper().toInt(&ok, 16)) + (QString::number(lsb, 16).toUpper().toInt(&ok, 16));
             if (patchCount>1)
             {
                 int m_step = 162;
-                unsigned int a = m_step + 10;
+                uint a = m_step + 10;
                 QString msgText;
                 QString patchText;
                 QString patchNumber;
@@ -205,7 +225,7 @@ bool sysxWriter::readFile()
                 {
                     for (int b=1;b<17;b++)
                     {
-                        unsigned char r = (char)data[a+b];
+                        char r = (char)data[a+b];
                         patchText.append(r);
                     };
                     patchNumber = QString::number(h+1, 10).toUpper();
@@ -228,7 +248,7 @@ bool sysxWriter::readFile()
             };
 
             int m_step = 162;
-            unsigned int a = m_step + 10;                                   // offset is set in front of marker
+            uint a = m_step + 10;                                   // offset is set in front of marker
             if (patchCount>1)
             {
                 int q=index-1;
@@ -251,8 +271,8 @@ bool sysxWriter::readFile()
             default_data.replace(293, 78, temp);     //address "02" +
             temp = data.mid(a+350, 128);
             default_data.replace(384, 128, temp);     //address "03" +
-            temp = data.mid(a+478, 72);
-            default_data.replace(525, 72, temp);     //address "04" +
+            temp = data.mid(a+478, 114);
+            default_data.replace(525, 114, temp);     //address "04" +
             temp = data.mid(a+606, 18);
             default_data.replace(666, 18, temp);     //address "05" +
             temp = data.mid(a+640, 30);
@@ -290,8 +310,14 @@ bool sysxWriter::readFile()
                 sysxIO->setFileSource(area, default_data);
                 sysxIO->setFileName(this->fileName);
                 this->fileSource = sysxIO->getFileSource();
+                if(sysxIO->isConnected()) { sysxIO->writeToBuffer(); };
+                clear_history();
                 return true;
-            } else { return false; };
+            }
+            else
+            {
+                return false;
+            };
         }
         else
         {
@@ -319,6 +345,7 @@ bool sysxWriter::readFile()
 
 void sysxWriter::patchIndex(int listIndex)
 {
+    Q_UNUSED(listIndex);
     SysxIO *sysxIO = SysxIO::Instance();
     this->index=sysxIO->patchListValue;
 }
@@ -332,7 +359,7 @@ void sysxWriter::writeFile(QString fileName)
         this->fileSource = sysxIO->getFileSource();
 
         QByteArray out;
-        unsigned int count=0;
+
         for (QList< QList<QString> >::iterator dev = fileSource.hex.begin(); dev != fileSource.hex.end(); ++dev)
         {
             QList<QString> data(*dev);
@@ -340,9 +367,8 @@ void sysxWriter::writeFile(QString fileName)
             {
                 QString str(*code);
                 bool ok;
-                unsigned int n = str.toInt(&ok, 16);
-                out[count] = (char)n;
-                count++;
+                uint n = str.toInt(&ok, 16);
+                out.append((char)n);
             };
         };
         file.write(out);
@@ -359,7 +385,7 @@ void sysxWriter::writeSystemFile(QString fileName)
         this->systemSource = sysxIO->getSystemSource();
 
         QByteArray out;
-        unsigned int count=0;
+
         for (QList< QList<QString> >::iterator dev = systemSource.hex.begin(); dev != systemSource.hex.end(); ++dev)
         {
             QList<QString> data(*dev);
@@ -367,9 +393,8 @@ void sysxWriter::writeSystemFile(QString fileName)
             {
                 QString str(*code);
                 bool ok;
-                unsigned int n = str.toInt(&ok, 16);
-                out[count] = (char)n;
-                count++;
+                uint n = str.toInt(&ok, 16);
+                out.append((char)n);
             };
         };
         file.write(out);
@@ -385,7 +410,7 @@ void sysxWriter::writeSMF(QString fileName)
         this->fileSource = sysxIO->getFileSource();
 
         QByteArray syx;
-        unsigned int count=0;
+
         for (QList< QList<QString> >::iterator dev = fileSource.hex.begin(); dev != fileSource.hex.end(); ++dev)
         {
             QList<QString> data(*dev);
@@ -393,9 +418,8 @@ void sysxWriter::writeSMF(QString fileName)
             {
                 QString str(*code);
                 bool ok;
-                unsigned int n = str.toInt(&ok, 16);
-                syx[count] = (char)n;                   // copy current filesource patch and convert to QByteArray
-                count++;
+                uint n = str.toInt(&ok, 16);
+                syx.append((char)n);                   // copy current filesource patch and convert to QByteArray
             };
         };
 
@@ -433,14 +457,14 @@ void sysxWriter::writeSMF(QString fileName)
         int dataSize = 110; int offset = 0;
         for(int i=0;i<smf.size();i++)
         {
-            unsigned char byte = (char)smf[i];
-            unsigned int n = (int)byte;
+            uchar byte = (char)smf[i];
+            uint n = (int)byte;
             QString hex = QString::number(n, 16).toUpper();
             if (hex.length() < 2) hex.prepend("0");
             sysxBuffer.append(hex);
 
-            unsigned char nextbyte = (char)smf[i+1];
-            unsigned int nextn = (int)nextbyte;
+            uchar nextbyte = (char)smf[i+1];
+            uint nextn = (int)nextbyte;
             QString nexthex = QString::number(nextn, 16).toUpper();
             if (nexthex.length() < 2) nexthex.prepend("0");
 
@@ -471,9 +495,9 @@ void sysxWriter::writeSMF(QString fileName)
         for (int k=0; k<rebuild.size(); k++)
         {
             bool ok;
-            unsigned int n = rebuild.mid(k, 2).toInt(&ok, 16);
+            uint n = rebuild.mid(k, 2).toInt(&ok, 16);
             smf[k/2] = (char)n;
-            ++k;
+            k=k+1;
         };
         smf.prepend(header);
         smf.append(footer);             // place smf footer after "F7" EOF
@@ -490,7 +514,7 @@ void sysxWriter::writeG5L(QString fileName)
         this->fileSource = sysxIO->getFileSource();
 
         QByteArray out;
-        unsigned int count=0;
+
         for (QList< QList<QString> >::iterator dev = fileSource.hex.begin(); dev != fileSource.hex.end(); ++dev)
         {
             QList<QString> data(*dev);
@@ -498,9 +522,8 @@ void sysxWriter::writeG5L(QString fileName)
             {
                 QString str(*code);
                 bool ok;
-                unsigned int n = str.toInt(&ok, 16);
-                out[count] = (char)n;
-                count++;
+                uint n = str.toInt(&ok, 16);
+                out.append((char)n);
             };
         };
         QByteArray G5L_default;
@@ -514,7 +537,7 @@ void sysxWriter::writeG5L(QString fileName)
         G5L_default.replace(a+250, 14, out.mid(266, 14));       //address "01 B"
         G5L_default.replace(a+264, 78, out.mid(293, 78));       //address "02"
         G5L_default.replace(a+350, 128, out.mid(384, 128));     //address "03"
-        G5L_default.replace(a+478, 72, out.mid(525, 72));       //address "04"
+        G5L_default.replace(a+478, 114, out.mid(525, 114));       //address "04"
         G5L_default.replace(a+606, 18, out.mid(666, 18));       //address "05"
         G5L_default.replace(a+640, 30, out.mid(697, 30));       //address "06"
         G5L_default.replace(a+678, 125, out.mid(740, 125));     //address "07"
@@ -549,9 +572,9 @@ void sysxWriter::writeG5L(QString fileName)
         for(int i=0;i<hex.size();++i)
         {
             bool ok;
-            unsigned char byte = (char)hex.mid(i, 2).toInt(&ok, 16);
+            uchar byte = char(hex.mid(i, 2).toInt(&ok, 16));
             fileSize.append(byte);
-            ++i;
+            i=i+1;
         };
         G5L_default.replace(161, 3, fileSize);
         file.write(G5L_default);
@@ -573,32 +596,23 @@ QString sysxWriter::getFileName()
     return fileName;
 }
 
+void sysxWriter::clear_history()
+{
+    SysxIO *sysxIO = SysxIO::Instance();
+    sysxIO->history("clear");
+    sysxIO->patchHistory.clear();
 
-/* QString snork;
- snork.append("<font size='-1'>");
- snork.append("{ size=");
- snork.append(QString::number(sysxBuffer.size()/2, 10));
- snork.append("}");
- snork.append("<br>{ checksum="+checksum+" }");
+    QByteArray out;
 
- snork.append("<br> midi data received");
- for(int i=0;i<sysxBuffer.size();++i)
- {
-     bool ok;
-     unsigned char byte = (char)sysxBuffer.mid(i, 2).toInt(&ok, 16);
-     unsigned int n = (int)byte;
-     QString hex = QString::number(n, 16).toUpper();
-     if (hex.length() < 2) hex.prepend("0");
-     snork.append(hex);
-     snork.append(" ");
-     ++i;
- };
- snork.replace("F7", "F7 } <br>");
- snork.replace("F0", "{ F0");
- QMessageBox *msgBox = new QMessageBox();
- msgBox->setWindowTitle("dBug Result for re-formatted GR-55 patch data");
- msgBox->setIcon(QMessageBox::Information);
- msgBox->setText(snork);
- msgBox->setStandardButtons(QMessageBox::Ok);
- msgBox->exec();
-msgBox->deleteLater();*/
+    for (QList< QList<QString> >::iterator dev = sysxIO->fileSource.hex.begin(); dev != sysxIO->fileSource.hex.end(); ++dev)
+    {
+        QList<QString> data(*dev);
+        for (QList<QString>::iterator code = data.begin(); code != data.end(); ++code)
+        {
+            QString str(*code);
+            bool ok;
+            out.append(char(str.toInt(&ok, 16)));
+        };
+    };
+    sysxIO->patchHistory.append(out.toHex().toUpper());
+}

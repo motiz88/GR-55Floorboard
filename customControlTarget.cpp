@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55B FloorBoard".
@@ -31,10 +31,13 @@ customControlTarget::customControlTarget(QWidget *parent,
                                          QString background, QString direction, int lenght)
     : QWidget(parent)
 {
+    Q_UNUSED(background);
+    Q_UNUSED(direction);
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-    QFont Sfont( "Arial", 9*ratio, QFont::Bold);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok)*1.5;
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok)*1.5;
+    QFont Sfont( "Arial", 9*fratio, QFont::Normal);
 
     this->displayMin = new QLineEdit(this);
     this->displayMax = new QLineEdit(this);
@@ -44,13 +47,6 @@ customControlTarget::customControlTarget(QWidget *parent,
     this->hex1 = hex1;
     this->hex2 = hex2;
     this->hex3 = hex3;
-    this->hex4 = hex4;
-    this->hex5 = hex5;
-    this->hexMsb = hexMsb;
-    this->hexLsb = hexLsb;
-    this->hexTarget = hexTarget;
-    this->hexTemp1 = hexTemp1;
-    this->hexTemp2 = hexTemp2;
 
     //bool ok;
     this->hexMin = QString::number((hex3.toInt(&ok, 16) + 3), 16).toUpper();             // go forward 3 to select target Min address
@@ -105,7 +101,7 @@ customControlTarget::customControlTarget(QWidget *parent,
     this->displayMin->setObjectName("editdisplay");
     this->displayMin->setFont(Sfont);
     this->displayMin->setFixedWidth(lenght*ratio);
-    this->displayMin->setFixedHeight(15*ratio);
+    this->displayMin->setFixedHeight(16*ratio);
     this->displayMin->setAlignment(Qt::AlignCenter);
     this->displayMin->setDisabled(true);
     this->labelMin->setText("MINIMUM");
@@ -115,14 +111,14 @@ customControlTarget::customControlTarget(QWidget *parent,
     this->displayMax->setObjectName("editdisplay");
     this->displayMax->setFont(Sfont);
     this->displayMax->setFixedWidth(lenght*ratio);
-    this->displayMax->setFixedHeight(15*ratio);
+    this->displayMax->setFixedHeight(16*ratio);
     this->displayMax->setAlignment(Qt::AlignCenter);
     this->displayMax->setDisabled(true);
     this->labelMax->setText("MAXIMUM");
     this->labelMax->setAlignment(Qt::AlignCenter);
 
     QVBoxLayout *targetLayout = new QVBoxLayout;
-    targetLayout->setMargin(0);
+    targetLayout->setContentsMargins(0,0,0,0);
     targetLayout->setSpacing(0);
     targetLayout->addWidget(this->label, 0, Qt::AlignCenter);
     targetLayout->addWidget(this->knobTarget, 0, Qt::AlignCenter);
@@ -130,7 +126,7 @@ customControlTarget::customControlTarget(QWidget *parent,
     targetLayout->addStretch(0);
 
     QVBoxLayout *minLayout = new QVBoxLayout;
-    minLayout->setMargin(0);
+    minLayout->setContentsMargins(0,0,0,0);
     minLayout->setSpacing(0);
     minLayout->addWidget(this->labelMin, 0, Qt::AlignCenter);
     minLayout->addWidget(this->knobMin, 0, Qt::AlignCenter);
@@ -138,7 +134,7 @@ customControlTarget::customControlTarget(QWidget *parent,
     minLayout->addStretch(0);
 
     QVBoxLayout *maxLayout = new QVBoxLayout;
-    maxLayout->setMargin(0);
+    maxLayout->setContentsMargins(0,0,0,0);
     maxLayout->setSpacing(0);
     maxLayout->addWidget(this->labelMax, 0, Qt::AlignCenter);
     maxLayout->addWidget(this->knobMax, 0, Qt::AlignCenter);
@@ -146,7 +142,7 @@ customControlTarget::customControlTarget(QWidget *parent,
     maxLayout->addStretch(0);
 
     QHBoxLayout *mainLayout = new QHBoxLayout;
-    mainLayout->setMargin(0);
+    mainLayout->setContentsMargins(0,0,0,0);
     mainLayout->setSpacing(0);
     mainLayout->addLayout(targetLayout);
     mainLayout->addLayout(minLayout);
@@ -154,9 +150,9 @@ customControlTarget::customControlTarget(QWidget *parent,
     mainLayout->addStretch(0);
 
     this->setLayout(mainLayout);
-    this->setFixedHeight((this->knobTarget->height() + 15 + 12)*ratio);
-    this->setFixedHeight((this->knobMin->height() + 15 + 12)*ratio);
-    this->setFixedHeight((this->knobMax->height() + 15 + 12)*ratio);
+    this->setFixedHeight((this->knobTarget->height() + 16 + 12)*ratio);
+    this->setFixedHeight((this->knobMin->height() + 16 + 12)*ratio);
+    this->setFixedHeight((this->knobMax->height() + 16 + 12)*ratio);
 
     QObject::connect(this->parent(), SIGNAL( dialogUpdateSignal() ),
                      this, SLOT( dialogUpdateSignal() ));
@@ -185,6 +181,8 @@ void customControlTarget::paintEvent(QPaintEvent *)
 
 void customControlTarget::knobSignal(QString hexMsb, QString hex2, QString hexLsb)
 {
+    Q_UNUSED(hexMsb);
+    Q_UNUSED(hex2);
     // Set value for TARGET Knob
     SysxIO *sysxIO = SysxIO::Instance();
     int value = sysxIO->getSourceValue("Structure", this->hex1, "00", this->hex3);        // read target value as integer from sysx.
@@ -202,11 +200,11 @@ void customControlTarget::knobSignal(QString hexMsb, QString hex2, QString hexLs
 
     //Set value for Target MIN
     MidiTable *midiTable = MidiTable::Instance();
-    value = midiTable->getRangeMinimum("Tables", "00", "00", hexLsb);
+    value = midiTable->getRangeMinimum("Tables", "00", hexMsb, hexLsb);
     this->knobMin->setValue(value);                                                             // sets knob initial position
     valueHex = QString::number(value, 16).toUpper();
     if(valueHex.length() < 2) valueHex.prepend("0");
-    QString valueStr = midiTable->getValue("Tables", "00", "00", hexLsb, valueHex);
+    QString valueStr = midiTable->getValue("Tables", "00", hexMsb, hexLsb, valueHex);
     emit updateDisplayMin(valueStr);                                                            // initial value only is displayed under knob
 
     // Set Value for Target MAX
@@ -256,7 +254,7 @@ void customControlTarget::dialogUpdateSignal()
     this->hexLsb = items.customdesc;
     emit updateHex("00", "00", hexLsb);
     //emit knobSignal("00", this->hex2, hexLsb);
-    //////////////////////////
+    //*********************************************************//
     value = this->hexMin.toInt(&ok, 16) +1;
     QString msb = QString::number(value, 16).toUpper();
     if(msb.length() < 2) msb.prepend("0");
@@ -270,18 +268,20 @@ void customControlTarget::dialogUpdateSignal()
     value = sysxIO->getSourceValue("Structure", this->hex_a, this->hex2, lsb);      // read target value as integer from sysx.
     valueHex.append(QString::number(value, 16).toUpper());
     value = (valueHex.toInt(&ok, 16));
-    int minValue = midiTable->getRangeMinimum("Tables", "00", "00", hexLsb);
+    int minValue = midiTable->getRangeMinimum("Tables", "00", hexMsb, hexLsb);
     if(value<minValue){value=minValue;};
-    int maxValue = midiTable->getRange("Tables", "00", "00", hexLsb);
+    int maxValue = midiTable->getRange("Tables", "00", hexMsb, hexLsb);
     if(value>maxValue){value=maxValue;};
     this->knobMin->setValue(value);   // sets knob initial position
-    if(!midiTable->isData("Tables", "00", "00", hexLsb) && !midiTable->isRange("Tables", "00", "00", hexLsb)) {
-        value = value - midiTable->getRangeMinimum("Tables", "00", "00", hexLsb); };
+    if(!midiTable->isData("Tables", "00", hexMsb, hexLsb) && !midiTable->isRange("Tables", "00", hexMsb, hexLsb))
+    {
+        value = value - midiTable->getRangeMinimum("Tables", "00", hexMsb, hexLsb);
+    };
     valueHex = QString::number(value, 16).toUpper();
     if(valueHex.length() < 2) valueHex.prepend("0");
-    valueStr = midiTable->getValue("Tables", "00", "00", hexLsb, valueHex);// };
+    valueStr = midiTable->getValue("Tables", "00", hexMsb, hexLsb, valueHex);// };
     emit updateDisplayMin(valueStr);                                                       // initial value only is displayed under knob
-    ////////////////////////////////////
+    //***********************************************************//
     value = this->hexMax.toInt(&ok, 16) +1;
     msb = QString::number(value, 16).toUpper();
     if(msb.length() < 2) msb.prepend("0");
@@ -295,16 +295,18 @@ void customControlTarget::dialogUpdateSignal()
     value = sysxIO->getSourceValue("Structure", this->hex_a, this->hex2, lsb);      // read target value as integer from sysx.
     valueHex.append(QString::number(value, 16).toUpper());
     value = (valueHex.toInt(&ok, 16));
-    minValue = midiTable->getRangeMinimum("Tables", "00", "00", hexLsb);
+    minValue = midiTable->getRangeMinimum("Tables", "00", hexMsb, hexLsb);
     if(value<minValue){value=minValue;};
-    maxValue = midiTable->getRange("Tables", "00", "00", hexLsb);
+    maxValue = midiTable->getRange("Tables", "00", hexMsb, hexLsb);
     if(value>maxValue){value=maxValue;};
     this->knobMax->setValue(value);   // sets knob initial position
-    if(!midiTable->isData("Tables", "00", "00", hexLsb) && !midiTable->isRange("Tables", "00", "00", hexLsb))
-    { value = value - midiTable->getRangeMinimum("Tables", "00", "00", hexLsb); };
+    if(!midiTable->isData("Tables", "00", hexMsb, hexLsb) && !midiTable->isRange("Tables", "00", hexMsb, hexLsb))
+    {
+        value = value - midiTable->getRangeMinimum("Tables", "00", hexMsb, hexLsb);
+    };
     valueHex = QString::number(value, 16).toUpper();
     if(valueHex.length() < 2) valueHex.prepend("0");
-    valueStr = midiTable->getValue("Tables", "00", "00", hexLsb, valueHex);
+    valueStr = midiTable->getValue("Tables", "00", hexMsb, hexLsb, valueHex);
     emit updateDisplayMax(valueStr);
 }
 

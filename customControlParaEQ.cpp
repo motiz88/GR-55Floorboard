@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GT-100B Fx FloorBoard".
@@ -28,12 +28,15 @@
 
 customControlParaEQ::customControlParaEQ(QWidget *parent, 
                                          QString hex1, QString hex2, QString hex3,
+
                                          QString background, QString direction, int lenght)
     : QWidget(parent)
 {
+    Q_UNUSED(direction);
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
     this->hex1 = hex1;
     this->hex2 = hex2;
@@ -133,7 +136,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     };
     MidiTable *midiTable = MidiTable::Instance();
     if (this->area != "System") {this->area = "Structure";};
-    QFont Sfont( "Arial", 9*ratio, QFont::Bold);
+    QFont Sfont( "Arial", 9*fratio, QFont::Normal);
 
     Midi items = midiTable->getMidiMap(this->area, addr_1, hex2, hex_1);
     this->label_1 = new customControlLabel(this);
@@ -150,7 +153,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     this->display_1->setDisabled(true);
 
     QVBoxLayout *knob_1Layout = new QVBoxLayout;
-    knob_1Layout->setMargin(0);
+    knob_1Layout->setContentsMargins(0,0,0,0);
     knob_1Layout->setSpacing(0);
     knob_1Layout->addWidget(this->label_1, 0, Qt::AlignCenter);
     knob_1Layout->addWidget(this->knob_1, 0, Qt::AlignCenter);
@@ -172,7 +175,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     this->display_2->setDisabled(true);
 
     QVBoxLayout *knob_2Layout = new QVBoxLayout;
-    knob_2Layout->setMargin(0);
+    knob_2Layout->setContentsMargins(0,0,0,0);
     knob_2Layout->setSpacing(0);
     knob_2Layout->addWidget(this->label_2, 0, Qt::AlignCenter);
     knob_2Layout->addWidget(this->knob_2, 0, Qt::AlignCenter);
@@ -194,7 +197,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     this->display_3->setDisabled(true);
 
     QVBoxLayout *knob_3Layout = new QVBoxLayout;
-    knob_3Layout->setMargin(0);
+    knob_3Layout->setContentsMargins(0,0,0,0);
     knob_3Layout->setSpacing(0);
     knob_3Layout->addWidget(this->label_3, 0, Qt::AlignCenter);
     knob_3Layout->addWidget(this->knob_3, 0, Qt::AlignCenter);
@@ -216,7 +219,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     this->display_4->setDisabled(true);
 
     QVBoxLayout *knob_4Layout = new QVBoxLayout;
-    knob_4Layout->setMargin(0);
+    knob_4Layout->setContentsMargins(0,0,0,0);
     knob_4Layout->setSpacing(0);
     knob_4Layout->addWidget(this->label_4, 0, Qt::AlignCenter);
     knob_4Layout->addWidget(this->knob_4, 0, Qt::AlignCenter);
@@ -238,7 +241,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     this->display_5->setDisabled(true);
 
     QVBoxLayout *knob_5Layout = new QVBoxLayout;
-    knob_5Layout->setMargin(0);
+    knob_5Layout->setContentsMargins(0,0,0,0);
     knob_5Layout->setSpacing(0);
     knob_5Layout->addWidget(this->label_5, 0, Qt::AlignCenter);
     knob_5Layout->addWidget(this->knob_5, 0, Qt::AlignCenter);
@@ -260,7 +263,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     this->display_6->setDisabled(true);
 
     QVBoxLayout *knob_6Layout = new QVBoxLayout;
-    knob_6Layout->setMargin(0);
+    knob_6Layout->setContentsMargins(0,0,0,0);
     knob_6Layout->setSpacing(0);
     knob_6Layout->addWidget(this->label_6, 0, Qt::AlignCenter);
     knob_6Layout->addWidget(this->knob_6, 0, Qt::AlignCenter);
@@ -282,7 +285,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     this->display_7->setDisabled(true);
 
     QVBoxLayout *knob_7Layout = new QVBoxLayout;
-    knob_7Layout->setMargin(0);
+    knob_7Layout->setContentsMargins(0,0,0,0);
     knob_7Layout->setSpacing(0);
     knob_7Layout->addWidget(this->label_7, 0, Qt::AlignCenter);
     knob_7Layout->addWidget(this->knob_7, 0, Qt::AlignCenter);
@@ -304,7 +307,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     this->display_8->setDisabled(true);
 
     QVBoxLayout *knob_8Layout = new QVBoxLayout;
-    knob_8Layout->setMargin(0);
+    knob_8Layout->setContentsMargins(0,0,0,0);
     knob_8Layout->setSpacing(0);
     knob_8Layout->addWidget(this->label_8, 0, Qt::AlignCenter);
     knob_8Layout->addWidget(this->knob_8, 0, Qt::AlignCenter);
@@ -326,7 +329,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     this->display_9->setDisabled(true);
 
     QVBoxLayout *knob_9Layout = new QVBoxLayout;
-    knob_9Layout->setMargin(0);
+    knob_9Layout->setContentsMargins(0,0,0,0);
     knob_9Layout->setSpacing(0);
     knob_9Layout->addWidget(this->label_9, 0, Qt::AlignCenter);
     knob_9Layout->addWidget(this->knob_9, 0, Qt::AlignCenter);
@@ -348,7 +351,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     this->display_10->setDisabled(true);
 
     QVBoxLayout *knob_10Layout = new QVBoxLayout;
-    knob_10Layout->setMargin(0);
+    knob_10Layout->setContentsMargins(0,0,0,0);
     knob_10Layout->setSpacing(0);
     knob_10Layout->addWidget(this->label_10, 0, Qt::AlignCenter);
     knob_10Layout->addWidget(this->knob_10, 0, Qt::AlignCenter);
@@ -370,7 +373,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     this->display_11->setDisabled(true);
 
     QVBoxLayout *knob_11Layout = new QVBoxLayout;
-    knob_11Layout->setMargin(0);
+    knob_11Layout->setContentsMargins(0,0,0,0);
     knob_11Layout->setSpacing(0);
     knob_11Layout->addWidget(this->label_11, 0, Qt::AlignCenter);
     knob_11Layout->addWidget(this->knob_11, 0, Qt::AlignCenter);
@@ -392,7 +395,7 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     highMidLayout->addLayout(hMLayout);
 
     QHBoxLayout *knobLayout = new QHBoxLayout;
-    knobLayout->setMargin(0);
+    knobLayout->setContentsMargins(0,0,0,0);
     knobLayout->setSpacing(10*ratio);
     knobLayout->addLayout(knob_1Layout);  //LowCut
     knobLayout->addLayout(knob_2Layout);  //LowGain
@@ -408,11 +411,11 @@ customControlParaEQ::customControlParaEQ(QWidget *parent,
     knobLayout->addStretch(0);
 
 
-    this->frame = new customParaEQGraph(this);
+    this->frame = new customParaEQGraph();
     this->frame->setMinimumSize(QSize(700*ratio, 160*ratio));
 
     QVBoxLayout *frameLayout = new QVBoxLayout;
-    frameLayout->setMargin(0);
+    frameLayout->setContentsMargins(0,0,0,0);
     frameLayout->setSpacing(10*ratio);
     frameLayout->addWidget(this->frame, 0, Qt::AlignCenter);
     frameLayout->addLayout(knobLayout);
@@ -637,103 +640,103 @@ void customControlParaEQ::dialogUpdateSignal()
 
 }
 
-void customControlParaEQ::LowCutChanged(unsigned short iLowCut)
+void customControlParaEQ::LowCutChanged(ushort iLowCut)
 {
     QString hex = QString::number(iLowCut, 16).toUpper();
     if (hex.size() < 2) hex.prepend("0");
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->setFileSource(this->area, hex1, hex2, hex_1, hex);
-    emit dialogUpdateSignal();
+    dialogUpdateSignal();
 }
 
-void customControlParaEQ::LowGainChanged(unsigned short iLowGain)
+void customControlParaEQ::LowGainChanged(ushort iLowGain)
 {
     QString hex = QString::number(iLowGain, 16).toUpper();
     if (hex.size() < 2) hex.prepend("0");
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->setFileSource(this->area, addr_2, hex2, hex_2, hex);
-    emit dialogUpdateSignal();
+    dialogUpdateSignal();
 }
 
-void customControlParaEQ::LowMidFreqChanged(unsigned short iLowMidFreq)
+void customControlParaEQ::LowMidFreqChanged(ushort iLowMidFreq)
 {
     QString hex = QString::number(iLowMidFreq, 16).toUpper();
     if (hex.size() < 2) hex.prepend("0");
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->setFileSource(this->area, addr_3, hex2, hex_3, hex);
-    emit dialogUpdateSignal();
+    dialogUpdateSignal();
 }
 
-void customControlParaEQ::LowMidQChanged(unsigned short iLowMidQ)
+void customControlParaEQ::LowMidQChanged(ushort iLowMidQ)
 {
     QString hex = QString::number(iLowMidQ, 16).toUpper();
     if (hex.size() < 2) hex.prepend("0");
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->setFileSource(this->area, addr_4, hex2, hex_4, hex);
-    emit dialogUpdateSignal();
+    dialogUpdateSignal();
 }
 
-void customControlParaEQ::LowMidGainChanged(unsigned short iLowMidGain)
+void customControlParaEQ::LowMidGainChanged(ushort iLowMidGain)
 {
     QString hex = QString::number(iLowMidGain, 16).toUpper();
     if (hex.size() < 2) hex.prepend("0");
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->setFileSource(this->area, addr_5, hex2, hex_5, hex);
-    emit dialogUpdateSignal();
+    dialogUpdateSignal();
 }
 
-void customControlParaEQ::HighMidFreqChanged(unsigned short iHighMidFreq)
+void customControlParaEQ::HighMidFreqChanged(ushort iHighMidFreq)
 {
     QString hex = QString::number(iHighMidFreq, 16).toUpper();
     if (hex.size() < 2) hex.prepend("0");
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->setFileSource(this->area, addr_6, hex2, hex_6, hex);
-    emit dialogUpdateSignal();
+    dialogUpdateSignal();
 }
 
-void customControlParaEQ::HighMidQChanged(unsigned short iHighMidQ)
+void customControlParaEQ::HighMidQChanged(ushort iHighMidQ)
 {
     QString hex = QString::number(iHighMidQ, 16).toUpper();
     if (hex.size() < 2) hex.prepend("0");
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->setFileSource(this->area, addr_7, hex2, hex_7, hex);
-    emit dialogUpdateSignal();
+    dialogUpdateSignal();
 }
 
-void customControlParaEQ::HighMidGainChanged(unsigned short iHighMidGain)
+void customControlParaEQ::HighMidGainChanged(ushort iHighMidGain)
 {
     QString hex = QString::number(iHighMidGain, 16).toUpper();
     if (hex.size() < 2) hex.prepend("0");
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->setFileSource(this->area, addr_8, hex2, hex_8, hex);
-    emit dialogUpdateSignal();
+    dialogUpdateSignal();
 }
 
-void customControlParaEQ::HighGainChanged(unsigned short iHighGain)
+void customControlParaEQ::HighGainChanged(ushort iHighGain)
 {
     QString hex = QString::number(iHighGain, 16).toUpper();
     if (hex.size() < 2) hex.prepend("0");
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->setFileSource(this->area, addr_9, hex2, hex_9, hex);
-    emit dialogUpdateSignal();
+    dialogUpdateSignal();
 }
 
-void customControlParaEQ::HighCutChanged(unsigned short iHighCut)
+void customControlParaEQ::HighCutChanged(ushort iHighCut)
 {
     QString hex = QString::number(iHighCut, 16).toUpper();
     if (hex.size() < 2) hex.prepend("0");
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->setFileSource(this->area, addr_10, hex2, hex_10, hex);
-    emit dialogUpdateSignal();
+    dialogUpdateSignal();
 }
 
-void customControlParaEQ::LevelChanged(unsigned short iLevel)
+void customControlParaEQ::LevelChanged(ushort iLevel)
 {
     QString hex = QString::number(iLevel, 16).toUpper();
     if (hex.size() < 2) hex.prepend("0");
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->setFileSource(this->area, addr_11, hex2, hex_11, hex);
-    emit dialogUpdateSignal();
+    dialogUpdateSignal();
 }
 
 

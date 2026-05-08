@@ -1,6 +1,6 @@
 #############################################################################
 ##
-## Copyright (C) 2007~2016 Colin Willcocks.
+## Copyright (C) 2007~2023 Colin Willcocks.
 ## Copyright (C) 2005~2007 Uco Mesdag. 
 ## All rights reserved.
 ##
@@ -28,6 +28,7 @@ HEADERS += ./editPage.h \
     ./globalVariables.h \
     ./mainWindow.h \
     ./bankTreeList.h \
+    ./bluetoothIO.h \
     ./bulkEditDialog.h \
     ./bulkLoadDialog.h \
     ./bulkSaveDialog.h \
@@ -89,6 +90,7 @@ HEADERS += ./editPage.h \
     ./menuPage_pdl.h \
     ./menuPage_system.h \
     ./notesDialog.h \
+    ./patchWriteDialog.h \
     ./renameDialog.h \
     ./renameWidget.h \
     ./statusBarSymbol.h \
@@ -132,6 +134,7 @@ SOURCES += ./editPage.cpp \
     ./main.cpp \
     ./mainWindow.cpp \
     ./bankTreeList.cpp \
+    ./bluetoothIO.cpp \
     ./bulkEditDialog.cpp \
     ./bulkLoadDialog.cpp \
     ./bulkSaveDialog.cpp \
@@ -193,6 +196,7 @@ SOURCES += ./editPage.cpp \
     ./menuPage_pdl.cpp \
     ./menuPage_system.cpp \
     ./notesDialog.cpp \
+    ./patchWriteDialog.cpp \
     ./renameDialog.cpp \
     ./renameWidget.cpp \
     ./RtMidi.cpp \

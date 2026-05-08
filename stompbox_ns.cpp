@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -45,13 +45,13 @@ void stompbox_ns::updateSignal()
 
 void stompbox_ns::setEditPages()
 {
-    editDetails()->page()->newGroupBox("Effect");
+    editDetails()->page()->newGroupBox("Effect_nsup");
     editDetails()->page()->addSwitch(0, 0, 1, 1, "07", "00", "5A", "middle", Qt::AlignCenter);
     editDetails()->page()->addGroupBox(0, 0, 1, 1);
 
-    editDetails()->page()->newGroupBox("Noise Suppressor");
-    editDetails()->page()->addKnob(0, 0, 1, 1, "07", "00", "5B");
-    editDetails()->page()->addKnob(0, 1, 1, 1, "07", "00", "5C");
+    editDetails()->page()->newGroupBox("Noise Suppressor_nsup");
+    editDetails()->page()->addKnob(0, 0, 1, 1, "07", "00", "5B", "ratio2");
+    editDetails()->page()->addKnob(0, 1, 1, 1, "07", "00", "5C", "ratio2");
     editDetails()->page()->addGroupBox(0, 1, 1, 1);
     editDetails()->addPage();
 }

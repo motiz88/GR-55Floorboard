@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2020 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -25,7 +25,7 @@
 #define STOMPBOX_H
 
 #include <QtWidgets>
-#include "MidiTable.h"
+//#include "MidiTable.h"
 #include "editWindow.h"
 #include "customButton.h"
 #include "customLed.h"
@@ -33,7 +33,7 @@
 #include "customSlider.h"
 #include "customSwitch.h"
 #include "customComboBox.h"
-#include "editPage.h"
+//#include "editPage.h"
 
 class stompBox : public QWidget
 {
@@ -79,7 +79,6 @@ public:
     unsigned int getId();
     virtual void setEditPages() {}
     editWindow* editDetails();
-    void getStompOrder();
     unsigned int id;
 
 public slots:

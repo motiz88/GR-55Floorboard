@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -29,11 +29,12 @@
 #include "Preferences.h"
 
 editWindow::editWindow(QWidget *parent)
-    : QDialog(parent)
+    : QWidget(parent)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
     this->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     if(preferences->getPreferences("Window", "Single", "bool")=="true")
@@ -65,18 +66,23 @@ editWindow::editWindow(QWidget *parent)
         this->image = QPixmap(mesh);
     };
 
+    QFont Cfont("Arial", 12*fratio, QFont::Bold);
     this->title = new QLabel;
     this->title->setObjectName("title");
+    this->title->setFont(Cfont);
 
+    QFont boxfont( "Arial", 10*fratio, QFont::Normal);
     this->comboBoxLabel = new QLabel(tr("Select"));
     this->comboBoxLabel->setObjectName("selectlabel");
+    this->comboBoxLabel->setFont(boxfont);
     this->comboBoxLabel->setVisible(false);
 
-    this->pageComboBox = new QComboBox;
-    this->pageComboBox->setObjectName("largecombo");
-    this->pageComboBox->setEditable(false);
-    this->pageComboBox->setFrame(false);
+    this->pageComboBox = new QTabBar;
+    this->pageComboBox->setObjectName("pagecombobox");;
+    this->pageComboBox->setShape(QTabBar::RoundedNorth);
     this->pageComboBox->setVisible(false);
+    this->pageComboBox->setFont(Cfont);
+    this->pageComboBox->setUsesScrollButtons(false);
 
     this->bulkEdit_Button = new customControlLabel;
     this->bulkEdit_Button->setButton(true);
@@ -84,6 +90,14 @@ editWindow::editWindow(QWidget *parent)
     this->bulkEdit_Button->setText(tr("Bulk Write"));
     this->bulkEdit_Button->setAlignment(Qt::AlignCenter);
     this->bulkEdit_Button->setWhatsThis(tr("Multiple Patch Edit Button<br>will write only the currently displayed effect edit-page to a selected range of User Patches."));
+
+    this->synth_Button = new customControlLabel;
+    this->synth_Button->setButton(true);
+    this->synth_Button->setImage(":/images/pushbutton_dark.png");
+    this->synth_Button->setText("Copy Synth-2");
+    this->synth_Button->setAlignment(Qt::AlignCenter);
+    this->synth_Button->setWhatsThis(tr("Copy PCM Synth Button<br>will copy and paste the other PCM Synth settings."
+                                        "<br>can be used to quickly duplicate PCM Synth settings from the other synth page."));
 
     this->temp1_Button = new customControlLabel;
     this->temp1_Button->setButton(true);
@@ -200,6 +214,7 @@ editWindow::editWindow(QWidget *parent)
 
     QHBoxLayout *pastebuttonLayout = new QHBoxLayout;
     pastebuttonLayout->addWidget(this->bulkEdit_Button);
+    pastebuttonLayout->addWidget(this->synth_Button);
     pastebuttonLayout->addWidget(this->temp1_Button);
     pastebuttonLayout->addWidget(this->temp2_Button);
     pastebuttonLayout->addWidget(this->temp3_Button);
@@ -207,14 +222,14 @@ editWindow::editWindow(QWidget *parent)
     pastebuttonLayout->addWidget(this->temp5_Button);
 
     QHBoxLayout *top4buttonLayout = new QHBoxLayout;
-    top4buttonLayout->addSpacing(170*ratio);
+    top4buttonLayout->addSpacing(170*fratio);
     top4buttonLayout->addWidget(this->assign1_Button);
     top4buttonLayout->addWidget(this->assign2_Button);
     top4buttonLayout->addWidget(this->assign3_Button);
     top4buttonLayout->addWidget(this->assign4_Button);
 
     QHBoxLayout *bottom4buttonLayout = new QHBoxLayout;
-    bottom4buttonLayout->addSpacing(170*ratio);
+    bottom4buttonLayout->addSpacing(170*fratio);
     bottom4buttonLayout->addWidget(this->assign5_Button);
     bottom4buttonLayout->addWidget(this->assign6_Button);
     bottom4buttonLayout->addWidget(this->assign7_Button);
@@ -222,7 +237,7 @@ editWindow::editWindow(QWidget *parent)
 
     QVBoxLayout *buttonLayout = new QVBoxLayout;
     buttonLayout->addLayout(pastebuttonLayout);
-    buttonLayout->addSpacing(10*ratio);
+    buttonLayout->addSpacing(10*fratio);
     buttonLayout->addLayout(top4buttonLayout);
     buttonLayout->addLayout(bottom4buttonLayout);
 
@@ -239,22 +254,19 @@ editWindow::editWindow(QWidget *parent)
     this->pagesWidget = new QStackedWidget;
 
     QHBoxLayout *pagesLayout = new QHBoxLayout;
-    pagesLayout->addStretch();
     pagesLayout->addWidget(this->pagesWidget);
-    pagesLayout->addStretch();
 
     QVBoxLayout *mainLayout = new QVBoxLayout;
     mainLayout->addLayout(headerLayout);
-    mainLayout->addStretch();
     mainLayout->addLayout(pagesLayout);
-    mainLayout->addStretch();
     setLayout(mainLayout);
 
     this->tempPage = new editPage;
 
-    QObject::connect(this->pageComboBox, SIGNAL(activated(int)), this->pagesWidget, SLOT(setCurrentIndex(int)));
+    QObject::connect(this->pageComboBox, SIGNAL(tabBarClicked(int)), this->pagesWidget, SLOT(setCurrentIndex(int)));
 
     QObject::connect(this->bulkEdit_Button, SIGNAL(mouseReleased()), this, SLOT(bulkEdit()));
+    QObject::connect(this->synth_Button, SIGNAL(mouseReleased()), this, SLOT(synth_copy()));
     QObject::connect(this->temp1_Button, SIGNAL(mouseReleased()), this, SLOT(temp1()));
     QObject::connect(this->temp2_Button, SIGNAL(mouseReleased()), this, SLOT(temp2()));
     QObject::connect(this->temp3_Button, SIGNAL(mouseReleased()), this, SLOT(temp3()));
@@ -276,7 +288,7 @@ editWindow::editWindow(QWidget *parent)
 
     QObject::connect(this, SIGNAL( dialogUpdateSignal() ), this, SLOT( pageUpdateSignal() ));
 
-    QObject::connect(this->pageComboBox, SIGNAL(activated(int)), this, SLOT(valueChanged(int)));
+    QObject::connect(this->pageComboBox, SIGNAL(currentChanged(int)), this, SLOT(valueChanged(int)));
 
     this->pageIndex = 0;
 }
@@ -285,12 +297,12 @@ void editWindow::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QRectF target(0.0, 0.0, image.width()*ratio, image.height()*ratio);
     QRectF source(0.0, 0.0, image.width(), image.height());
-
     QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawPixmap(target, image, source);
 }
 
@@ -333,7 +345,7 @@ void editWindow::addPage(QString hex1, QString hex2, QString hex3, QString hex4,
     QObject::connect(editPages.last(), SIGNAL( updateSignal() ),
                      this, SIGNAL( updateSignal() ));
 
-    if (this->area != "Structure" || this->temp_hex1.isEmpty() || this->temp_hex1.contains("void"))
+    if (this->temp_hex1.isEmpty() || this->temp_hex1.contains("void"))
     {
         this->bulkEdit_Button->hide();
         this->temp1_Button->hide();
@@ -344,7 +356,7 @@ void editWindow::addPage(QString hex1, QString hex2, QString hex3, QString hex4,
     };
 
     //If not within assigns area then hide assigns paste buttons.
-    if ((this->temp_hex1 != "01" && this->temp_hex1 != "02") || this->position < 327 || this->position > 620)
+    if ((!this->temp_hex1.contains("01") && !this->temp_hex1.contains("02")) || this->position.at(0) < 327 || this->position.at(0) > 620)
     {
         this->assign1_Button->hide();
         this->assign2_Button->hide();
@@ -355,14 +367,27 @@ void editWindow::addPage(QString hex1, QString hex2, QString hex3, QString hex4,
         this->assign7_Button->hide();
         this->assign8_Button->hide();
     };
-    if(this->position == 328) {this->assign1_Button->hide(); };
-    if(this->position == 366) {this->assign2_Button->hide(); };
-    if(this->position == 404) {this->assign3_Button->hide(); };
-    if(this->position == 442) {this->assign4_Button->hide(); };
-    if(this->position == 480) {this->assign5_Button->hide(); };
-    if(this->position == 518) {this->assign6_Button->hide(); };
-    if(this->position == 556) {this->assign7_Button->hide(); };
-    if(this->position == 620) {this->assign8_Button->hide(); };
+    if(!this->position.isEmpty())
+    {
+        if(this->position.at(0) == 328) {this->assign1_Button->hide(); };
+        if(this->position.at(0) == 366) {this->assign2_Button->hide(); };
+        if(this->position.at(0) == 404) {this->assign3_Button->hide(); };
+        if(this->position.at(0) == 442) {this->assign4_Button->hide(); };
+        if(this->position.at(0) == 480) {this->assign5_Button->hide(); };
+        if(this->position.at(0) == 518) {this->assign6_Button->hide(); };
+        if(this->position.at(0) == 556) {this->assign7_Button->hide(); };
+        if(this->position.at(0) == 620) {this->assign8_Button->hide(); };
+
+
+        if(this->position.at(0) != 2236 && this->position.at(0) != 2332)
+        {
+            this->synth_Button->hide();
+        };
+    }
+    else
+    {
+        this->synth_Button->hide();
+    };
 
     if(hex1 != "void" && hex2 != "void" && hex3 != "void")
     {
@@ -392,15 +417,12 @@ void editWindow::addPage(QString hex1, QString hex2, QString hex3, QString hex4,
             item = desc;
         };
 
-
-        this->pageComboBox->addItem(item);
+        this->pageComboBox->addTab(item);
         this->tempPage = new editPage;
-        this->pageComboBox->setMaxVisibleItems(this->pages);
 
         if(this->pages > 1)
         {
             this->pageComboBox->setVisible(true);
-            this->comboBoxLabel->setVisible(true);
         };
     };
 }
@@ -419,7 +441,6 @@ void editWindow::pageUpdateSignal()
     {
         int index = this->pageIndex;
         this->pageComboBox->setCurrentIndex(index);
-        this->pagesWidget->setCurrentIndex(index);
     };
 }
 
@@ -430,10 +451,24 @@ editPage* editWindow::page()
 
 void editWindow::patchPos(int pos, int len, QString t_hex1, QString t_hex3)
 {
-    this->position = pos;
-    this->length = len;
-    this->temp_hex1 = t_hex1;
-    this->temp_hex3 = t_hex3;
+        this->position.append(pos);
+        this->length.append(len);
+        this->temp_hex1.append(t_hex1);
+        this->temp_hex3.append(t_hex3);
+
+        if(this->temp_hex1.contains("20")) // PCM Synth 1 address
+        {
+            this->synth_Button->setText("Copy Synth-2");
+            this->pcm1 = true;
+            this->pcm2 = false;
+        };
+
+        if(this->temp_hex1.contains("21"))  // PCM Synth 2 address
+        {
+            this->synth_Button->setText("Copy Synth-1");
+            this->pcm1 = false;
+            this->pcm2 = true;
+        };
 }
 
 void editWindow::closeEvent(QCloseEvent* ce)
@@ -444,7 +479,7 @@ void editWindow::closeEvent(QCloseEvent* ce)
 void editWindow::hideWindow()
 {
     QApplication::beep();
-    emit hide();
+    this->hide();
 }
 
 void editWindow::bulkEdit()
@@ -453,8 +488,7 @@ void editWindow::bulkEdit()
     if (sysxIO->isConnected())
     {	
         bulkEditDialog *editDialog = new bulkEditDialog(this->position, this->length, this->temp_hex1, this->temp_hex3);
-        editDialog->exec();
-        editDialog->deleteLater();
+        editDialog->show();
     }
     else
     {
@@ -468,13 +502,96 @@ void editWindow::bulkEdit()
     };
 }
 
+void editWindow::synth_copy()
+{
+    SysxIO *sysxIO = SysxIO::Instance();
+    QList<QList<QString>> patchData = sysxIO->getFileSource().hex; // Get the loaded patch data.
+    QString sysxMsg;
+    for(int i=0;i<patchData.size();++i)
+    {
+        QList<QString> data = patchData.at(i);
+        for(int x=0;x<data.size();++x)
+        {
+            QString hex = data.at(x);
+            if (hex.length() < 2) hex.prepend("0");
+            sysxMsg.append(hex);
+        };
+    };
+
+    if(pcm1)
+    {
+        if(pcm_store.isEmpty())
+        {
+            this->synth_Button->setText("Revert Synth-1");
+            pcm_store.append(sysxMsg.mid(2236, 70));   // copy synth 1
+            pcm_store.append(sysxMsg.mid(2428, 104));  // copy synth 1
+            start_int.append(2332);  // copy synth 2
+            length_int.append(70);
+            start_int.append(2558);
+            length_int.append(104);
+            assign_paste();
+        }
+        else
+        {
+            this->synth_Button->setText("Copy Synth-2");
+            sysxMsg.replace(2236, 70, pcm_store[0]);
+            sysxMsg.replace(2428, 104, pcm_store[1]);
+            pcm_store.clear();
+            sysxIO->setFileSource("Structure", sysxMsg);  // update the current patch data.
+            start_int.append(2236);  // copy synth 1
+            length_int.append(70);
+            start_int.append(2428);
+            length_int.append(104);
+            assign_paste();
+        };
+    };
+
+    if(pcm2)
+    {
+        if(pcm_store.isEmpty())
+        {
+            this->synth_Button->setText("Revert Synth-2");
+            pcm_store.append(sysxMsg.mid(2332, 70));    // copy synth 2
+            pcm_store.append(sysxMsg.mid(2558, 104));   // copy synth 2
+            start_int.append(2236);  // copy synth 1
+            length_int.append(70);
+            start_int.append(2428);
+            length_int.append(104);
+            assign_paste();
+        }
+        else
+        {
+            this->synth_Button->setText("Copy Synth-1");
+            sysxMsg.replace(2332, 70, pcm_store.at(0));
+            sysxMsg.replace(2558, 104, pcm_store.at(1));
+            pcm_store.clear();
+            sysxIO->setFileSource("Structure", sysxMsg); // update the current patch data.
+            start_int.append(2332);  // copy synth 2
+            length_int.append(70);
+            start_int.append(2558);
+            length_int.append(104);
+            assign_paste();
+        };
+    };
+}
+
 void editWindow::temp1()
 {
     SysxIO *sysxIO = SysxIO::Instance();
-    if (!sysxIO->temp1_sysxMsg.isEmpty() && !temp_hex1.isEmpty() && !temp_hex1.contains("void") )
+    if (!sysxIO->temp1_sysxMsg.isEmpty() && !temp_hex1[0].isEmpty() && !temp_hex1[0].contains("void") )
     {
-        temp = sysxIO->temp1_sysxMsg.mid(this->position, this->length);
-        temp_paste();
+        for(int z=0; z<this->position.count(); z++) //count how many sections need to be copied.
+        {
+            QString temp = sysxIO->temp1_sysxMsg.mid(this->position[z], this->length[z]);
+            QList<QString> partial;
+            for(int p=0; p<temp.size(); p++)
+            {
+                partial.append(temp.mid(p, 2));
+                p=p+1;
+            };
+            sysxIO->setFileSource("Structure", this->temp_hex1[z], "00", this->temp_hex3[z], partial);
+        };
+        sysxIO->relayUpdateSignal();
     }
     else
     {
@@ -486,10 +603,16 @@ void editWindow::temp1()
 void editWindow::temp2()
 {
     SysxIO *sysxIO = SysxIO::Instance();
-    if (!sysxIO->temp2_sysxMsg.isEmpty() && !temp_hex1.isEmpty() && !temp_hex1.contains("void")  )
+    if (!sysxIO->temp2_sysxMsg.isEmpty() && !temp_hex1[0].isEmpty() && !temp_hex1[0].contains("void") )
     {
-        temp = sysxIO->temp2_sysxMsg.mid(this->position, this->length);
-        temp_paste();
+        for(int z=0; z<this->position.count(); z++) //count how many sections need to be copied.
+        {
+            QString temp = sysxIO->temp2_sysxMsg.mid(this->position[z], this->length[z]);
+            QList<QString> partial;
+            for(int p=0; p<temp.size(); p++){partial.append(temp.mid(p,2)); p=p+1;};
+            sysxIO->setFileSource("Structure", this->temp_hex1[z], "00", this->temp_hex3[z], partial);
+        };
+        sysxIO->relayUpdateSignal();
     }
     else
     {
@@ -501,10 +624,16 @@ void editWindow::temp2()
 void editWindow::temp3()
 {
     SysxIO *sysxIO = SysxIO::Instance();
-    if (!sysxIO->temp3_sysxMsg.isEmpty() && !temp_hex1.isEmpty() && !temp_hex1.contains("void")  )
+    if (!sysxIO->temp3_sysxMsg.isEmpty() && !temp_hex1[0].isEmpty() && !temp_hex1[0].contains("void") )
     {
-        temp = sysxIO->temp3_sysxMsg.mid(this->position, this->length);
-        temp_paste();
+        for(int z=0; z<this->position.count(); z++) //count how many sections need to be copied.
+        {
+            QString temp = sysxIO->temp3_sysxMsg.mid(this->position[z], this->length[z]);
+            QList<QString> partial;
+            for(int p=0; p<temp.size(); p++){partial.append(temp.mid(p,2)); p=p+1;};
+            sysxIO->setFileSource("Structure", this->temp_hex1[z], "00", this->temp_hex3[z], partial);
+        };
+        sysxIO->relayUpdateSignal();
     }
     else
     {
@@ -516,10 +645,16 @@ void editWindow::temp3()
 void editWindow::temp4()
 {
     SysxIO *sysxIO = SysxIO::Instance();
-    if (!sysxIO->temp4_sysxMsg.isEmpty() && !temp_hex1.isEmpty() && !temp_hex1.contains("void")  )
+    if (!sysxIO->temp4_sysxMsg.isEmpty() && !temp_hex1[0].isEmpty() && !temp_hex1[0].contains("void") )
     {
-        temp = sysxIO->temp4_sysxMsg.mid(this->position, this->length);
-        temp_paste();
+        for(int z=0; z<this->position.count(); z++) //count how many sections need to be copied.
+        {
+            QString temp = sysxIO->temp4_sysxMsg.mid(this->position[z], this->length[z]);
+            QList<QString> partial;
+            for(int p=0; p<temp.size(); p++){partial.append(temp.mid(p,2)); p=p+1;};
+            sysxIO->setFileSource("Structure", this->temp_hex1[z], "00", this->temp_hex3[z], partial);
+        };
+        sysxIO->relayUpdateSignal();
     }
     else
     {
@@ -531,10 +666,16 @@ void editWindow::temp4()
 void editWindow::temp5()
 {
     SysxIO *sysxIO = SysxIO::Instance();
-    if (!sysxIO->temp5_sysxMsg.isEmpty() && !temp_hex1.isEmpty() && !temp_hex1.contains("void")  )
+    if (!sysxIO->temp5_sysxMsg.isEmpty() && !temp_hex1[0].isEmpty() && !temp_hex1[0].contains("void") )
     {
-        temp = sysxIO->temp5_sysxMsg.mid(this->position, this->length);
-        temp_paste();
+        for(int z=0; z<this->position.count(); z++) //count how many sections need to be copied.
+        {
+            QString temp = sysxIO->temp5_sysxMsg.mid(this->position[z], this->length[z]);
+            QList<QString> partial;
+            for(int p=0; p<temp.size(); p++){partial.append(temp.mid(p,2)); p=p+1;};
+            sysxIO->setFileSource("Structure", this->temp_hex1[z], "00", this->temp_hex3[z], partial);
+        };
+        sysxIO->relayUpdateSignal();
     }
     else
     {
@@ -543,100 +684,68 @@ void editWindow::temp5()
     };
 }
 
-void editWindow::temp_paste()
-{
-    SysxIO *sysxIO = SysxIO::Instance();
-    QList< QList<QString> > patchData = sysxIO->getFileSource().hex; // Get the loaded patch data.
-    QString addr1 = tempBulkWrite;  // temp address
-    QString addr2 = QString::number(0, 16).toUpper();
-    QString sysxMsg;
-    for(int i=0;i<patchData.size();++i)
-    {
-        QList<QString> data = patchData.at(i);
-        for(int x=0;x<data.size();++x)
-        {
-            QString hex;
-            if(x == sysxAddressOffset)
-            { hex = addr1; }
-            else if(x == sysxAddressOffset + 1)
-            {	hex = addr2; }
-            else
-            {	hex = data.at(x);	};
-            if (hex.length() < 2) hex.prepend("0");
-            sysxMsg.append(hex);
-        };
-    };
-    if(this->position == 2236){    //pcm synth 1 is in two sections
-        sysxMsg = sysxMsg.replace(2236, 70, temp.mid(0, 70));
-        sysxIO->setFileSource("Structure", this->temp_hex1, "00", this->temp_hex3, temp.mid(0, 70));
-        sysxMsg = sysxMsg.replace(2428, 104, temp.mid(192, 104));
-        sysxIO->setFileSource("Structure", this->temp_hex1, "00", this->temp_hex3, temp.mid(192, 104));
-    } else if(this->position == 2332){    //pcm synth 2 is in two sections
-        sysxMsg = sysxMsg.replace(2332, 70, temp.mid(0, 70));
-        sysxIO->setFileSource("Structure", this->temp_hex1, "00", this->temp_hex3, temp.mid(0, 70));
-        sysxMsg = sysxMsg.replace(2558, 104, temp.mid(226, 104));
-        sysxIO->setFileSource("Structure", this->temp_hex1, "00", this->temp_hex3, temp.mid(226, 104));
-    } else {
-        sysxMsg = sysxMsg.replace(this->position, this->length, temp);
-        sysxIO->setFileSource("Structure", this->temp_hex1, "00", this->temp_hex3, temp); };
-    sysxIO->setFileSource("Structure", sysxMsg );
-    emit dialogUpdateSignal();
-}
-
 void editWindow::assign1_paste()
 {
-    start_int = 328; length_int = 38;
+    start_int.append(328);
+    length_int.append(38);
     assign_paste();
 }
 
 void editWindow::assign2_paste()
 {
-    start_int = 366; length_int = 38;
+    start_int.append(366);
+    length_int.append(38);
     assign_paste();
 }
 
 void editWindow::assign3_paste()
 {
-    start_int = 404; length_int = 38;
+    start_int.append(404);
+    length_int.append(38);
     assign_paste();
 }
 
 void editWindow::assign4_paste()
 {
-    start_int = 442; length_int = 38;
+    start_int.append(442);
+    length_int.append(38);
     assign_paste();
 }
 
 void editWindow::assign5_paste()
 {
-    start_int = 480; length_int = 38;
+    start_int.append(480);
+    length_int.append(38);
     assign_paste();
 }
 
 void editWindow::assign6_paste()
 {
-    start_int = 518; length_int = 38;
+    start_int.append(518);
+    length_int.append(38);
     assign_paste();
 }
 
 void editWindow::assign7_paste()
 {
-    start_int = 556; length_int = 64;
+    start_int.append(556);
+    length_int.append(64);
     assign_paste();
 }
 
 void editWindow::assign8_paste()
 {
-    start_int = 620; length_int = 38;
+    start_int.append(620);
+    length_int.append(38);
     assign_paste();
 }
 
 void editWindow::assign_paste()
 {
     SysxIO *sysxIO = SysxIO::Instance();
-    QList< QList<QString> > patchData = sysxIO->getFileSource().hex; // Get the loaded patch data.
+    QList<QList<QString>> patchData = sysxIO->getFileSource().hex; // Get the loaded patch data.
     QString addr1 = tempBulkWrite;  // temp address
-    QString addr2 = QString::number(0, 16).toUpper();
+    QString addr2 = "00";
     QString sysxMsg;
     for(int i=0;i<patchData.size();++i)
     {
@@ -645,20 +754,34 @@ void editWindow::assign_paste()
         {
             QString hex;
             if(x == sysxAddressOffset)
-            { hex = addr1; }
+            {
+                hex = addr1;
+            }
             else if(x == sysxAddressOffset + 1)
-            { hex = addr2; }
+            {
+                hex = addr2;
+            }
             else
-            { hex = data.at(x);	};
-            if (hex.length() < 2) hex.prepend("0");
+            {
+                hex = data.at(x);
+            };
+            if(hex.length()<2) hex.prepend("0");
             sysxMsg.append(hex);
         };
     };
-    temp = sysxMsg.mid(start_int, length_int);
-    if(length_int == 64) {temp.remove(4, 26); };   // if the assign comes from assign 7
-    if(this->position == 556){temp.insert(4, sysxMsg.mid(560, 26)); }; // if the assign is pasted to assign 7
-    sysxMsg = sysxMsg.replace(this->position, this->length, temp);
-    sysxIO->setFileSource("Structure", this->temp_hex1, "00", this->temp_hex3, temp);
+
+    for(int z=0; z<start_int.count(); z++)
+    {
+        temp = sysxMsg.mid(start_int[z], length_int[z]);
+        if(length_int[0] == 64){temp.remove(4, 26);};   // if the assign comes from assign 7
+        if(this->position.at(0) == 556){temp.insert(4, sysxMsg.mid(560, 26));}; // if the assign is pasted to assign 7
+        sysxMsg = sysxMsg.replace(this->position[z], this->length[z], temp);
+        QList<QString> msg;
+        msg.append(temp);
+        sysxIO->setFileSource("Structure", this->temp_hex1[z], "00", this->temp_hex3[z], msg);
+    };
+    start_int.clear();
+    length_int.clear();
     sysxIO->setFileSource("Structure", sysxMsg );
     emit dialogUpdateSignal();
 }

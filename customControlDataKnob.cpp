@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -29,11 +29,17 @@
 customControlDataKnob::customControlDataKnob(QWidget *parent,
                                              QString hex1, QString hex2, QString hex3,
                                              QString background, QString direction, int lenght)
-                                                 : QWidget(parent)
+    : QWidget(parent)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double multiplier = 1.00;
+    if(background.contains("ratio1.25")){multiplier = 1.25;};
+    if(background.contains("ratio1.5")){multiplier = 1.5;};
+    if(background.contains("ratio1.75")){multiplier = 1.75;};
+    if(background.contains("ratio2")){multiplier = 2;};
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok)*multiplier;
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok)*multiplier;
 
     this->display = new QLineEdit(this);
     this->label = new customControlLabel(this);
@@ -48,16 +54,16 @@ customControlDataKnob::customControlDataKnob(QWidget *parent,
     this->hex_c = "00";
     this->byteSize = "3";
 
-    if (background == "DELAY3400") { this->hex_c = "04"; };
-    if (background == "DELAY2600") { this->hex_c = "09"; };
-    if (background == "DELAY1300") { this->hex_c = "0B"; };
-    if (background == "BPM")       { this->hex_c = "06";   this->byteSize = "2"; };
-    if (background == "0~100")     { this->hex_c = "07";   this->byteSize = "2"; };
-    if (background == "0~200")     { this->hex_c = "14";   this->byteSize = "2"; };
-    if (background == "RATE")      { this->hex_c = "08";   this->byteSize = "2"; };
-    if (background == "PORTAMENTO") {this->hex_c = "11";   this->byteSize = "2"; };
-    if (background == "SCALE") {this->hex_c = "15";   this->byteSize = "2"; this->area = "System"; };
-    if (background == "SCALE_BASS") {this->hex_c = "16";   this->byteSize = "2"; this->area = "System"; };
+    if (background.contains("DELAY3400")) { this->hex_c = "04"; };
+    if (background.contains("DELAY2600")) { this->hex_c = "09"; };
+    if (background.contains("DELAY1300")) { this->hex_c = "0B"; };
+    if (background.contains("BPM"))       { this->hex_c = "06";   this->byteSize = "2"; };
+    if (background.contains("0~100"))     { this->hex_c = "07";   this->byteSize = "2"; };
+    if (background.contains("0~200"))     { this->hex_c = "14";   this->byteSize = "2"; };
+    if (background.contains("RATE"))      { this->hex_c = "08";   this->byteSize = "2"; };
+    if (background.contains("PORTAMENTO")) {this->hex_c = "11";   this->byteSize = "2"; };
+    if (background.contains("SCALE")) {this->hex_c = "15";   this->byteSize = "2"; this->area = "System"; };
+    if (background.contains("SCALE_BASS")) {this->hex_c = "16";   this->byteSize = "2"; this->area = "System"; };
 
     Midi items = midiTable->getMidiMap(this->area, hex1, hex2, hex3);
 
@@ -67,24 +73,24 @@ customControlDataKnob::customControlDataKnob(QWidget *parent,
     this->knob = new customDataKnob(this, hex1, hex2, hex3, background, this->area);
 
     this->display->setObjectName("editdisplay");
-    QFont Sfont( "Arial", 9*ratio, QFont::Bold);
+    QFont Sfont( "Arial", 10*fratio, QFont::Normal);
     this->display->setFont(Sfont);
     this->display->setFixedWidth(lenght*ratio);
-    this->display->setFixedHeight(16*ratio);
+    this->display->setFixedHeight(18*ratio);
     this->display->setAlignment(Qt::AlignCenter);
     this->display->setDisabled(true);
 
-    if(direction == "left")
+    if(direction.contains("left"))
     {
-	
+
     }
-    else if(direction == "right")
+    else if(direction.contains("right"))
     {
         this->label->setAlignment(Qt::AlignLeft);
         this->display->setFixedWidth(lenght*ratio);
 
         QVBoxLayout *displayLayout = new QVBoxLayout;
-        displayLayout->setMargin(0);
+        displayLayout->setContentsMargins(0,0,0,0);
         displayLayout->setSpacing(0);
         displayLayout->addStretch(0);
         displayLayout->addWidget(this->label, 0, Qt::AlignLeft);
@@ -92,27 +98,25 @@ customControlDataKnob::customControlDataKnob(QWidget *parent,
         displayLayout->addStretch(0);
 
         QHBoxLayout *mainLayout = new QHBoxLayout;
-        mainLayout->setMargin(0);
+        mainLayout->setContentsMargins(0,0,0,0);
         mainLayout->setSpacing(0);
         mainLayout->addWidget(this->knob, 0, Qt::AlignCenter);
         mainLayout->addLayout(displayLayout);
 
-
         this->setLayout(mainLayout);
         this->setFixedHeight(this->knob->height()*ratio);
+    }
+    else if(direction.contains("top"))
+    {
 
     }
-    else if(direction == "top")
-    {
-	
-    }
-    else if(direction == "bottom")
+    else if(direction.contains("bottom"))
     {
         this->label->setAlignment(Qt::AlignCenter);
         this->display->setFixedWidth(lenght*ratio);
 
         QVBoxLayout *mainLayout = new QVBoxLayout;
-        mainLayout->setMargin(0);
+        mainLayout->setContentsMargins(0,0,0,0);
         mainLayout->setSpacing(0);
         mainLayout->addWidget(this->label, 0, Qt::AlignCenter);
         mainLayout->addWidget(this->knob, 0, Qt::AlignCenter);
@@ -120,16 +124,16 @@ customControlDataKnob::customControlDataKnob(QWidget *parent,
         mainLayout->addStretch(0);
 
         this->setLayout(mainLayout);
-        this->setFixedHeight((this->knob->height() + 16 + 12)*ratio);
+        this->setFixedHeight((this->knob->height() + 18 + 12)*ratio);
 
     }
-    else if(direction == "System")
+    else if(direction.contains("System"))
     {
         this->label->setAlignment(Qt::AlignCenter);
         this->display->setFixedWidth(lenght*ratio);
 
         QVBoxLayout *mainLayout = new QVBoxLayout;
-        mainLayout->setMargin(0);
+        mainLayout->setContentsMargins(0,0,0,0);
         mainLayout->setSpacing(0);
         mainLayout->addWidget(this->label, 0, Qt::AlignCenter);
         mainLayout->addWidget(this->knob, 0, Qt::AlignCenter);
@@ -137,8 +141,7 @@ customControlDataKnob::customControlDataKnob(QWidget *parent,
         mainLayout->addStretch(0);
 
         this->setLayout(mainLayout);
-        this->setFixedHeight((this->knob->height() + 16 + 12)*ratio);
-        //this->area = "System";
+        this->setFixedHeight((this->knob->height() + 18 + 12)*ratio);
     };
 
 
@@ -154,14 +157,7 @@ customControlDataKnob::customControlDataKnob(QWidget *parent,
 
 void customControlDataKnob::paintEvent(QPaintEvent *)
 {
-    /*DRAWS RED BACKGROUND FOR DEBUGGING PURPOSE */
-    /*QPixmap image(":images/dragbar.png");
 
-	QRectF target(0.0, 0.0, this->width(), this->height());
-	QRectF source(0.0, 0.0, this->width(), this->height());
-
-	QPainter painter(this);
-	painter.drawPixmap(target, image, source);*/
 }
 
 void customControlDataKnob::dialogUpdateSignal()
@@ -171,15 +167,20 @@ void customControlDataKnob::dialogUpdateSignal()
     QString hex3_msb = QString::number((hex3.toInt(&ok, 16) + 1), 16).toUpper();                // go forward 1 to select target MSB address
     if(hex3_msb.length() < 2) hex3_msb.prepend("0");                                            // prepend with "0" if single digit.
     QString hex3_lsb;
-    if (this->byteSize == "3") { hex3_lsb = QString::number((hex3.toInt(&ok, 16) + 2), 16).toUpper();           // go forward 2 to select target LSB address
-        if(hex3_lsb.length() < 2) hex3_lsb.prepend("0");   };                                   // prepend with "0" if single digit.
-
+    if (this->byteSize == "3")
+    {
+        hex3_lsb = QString::number((hex3.toInt(&ok, 16) + 2), 16).toUpper();           // go forward 2 to select target LSB address
+        if(hex3_lsb.length() < 2) hex3_lsb.prepend("0");                                     // prepend with "0" if single digit.
+    };
     int value = sysxIO->getSourceValue(this->area, this->hex1, this->hex2, this->hex3);        // read target value as integer from sysx.
     QString valueHex = QString::number(value, 16).toUpper();                                    // convert to hex qstring.
     value = sysxIO->getSourceValue(this->area, this->hex1, this->hex2, hex3_msb);              // read target value as integer from sysx.
     valueHex.append(QString::number(value, 16).toUpper());
-    if (this->byteSize == "3") { value = sysxIO->getSourceValue(this->area, this->hex1, this->hex2, hex3_lsb);  // read target value as integer from sysx.
-        valueHex.append(QString::number(value, 16).toUpper());  };
+    if (this->byteSize == "3")
+    {
+        value = sysxIO->getSourceValue(this->area, this->hex1, this->hex2, hex3_lsb);  // read target value as integer from sysx.
+        valueHex.append(QString::number(value, 16).toUpper());
+    };
 
     value = valueHex.toInt(&ok, 16);
     this->knob->setValue(value);

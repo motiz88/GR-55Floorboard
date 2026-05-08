@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -46,6 +46,7 @@ protected:
 	void paintEvent(QPaintEvent *event);
 
 public slots:
+    void setText(QString mainText, Qt::Alignment alignment = Qt::AlignCenter);
 
 signals:
 

@@ -1,9 +1,9 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
-** This file is part of "GR-55 FloorBoard".
+** This file is part of "SY-1000 FloorBoard".
 **
 ** This program is free software; you can redistribute it and/or modify
 ** it under the terms of the GNU General Public License as published by
@@ -17,29 +17,35 @@
 **
 ** You should have received a copy of the GNU General Public License along
 ** with this program; if not, write to the Free Software Foundation, Inc.,
-** 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+** 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. 
 **
 ****************************************************************************/
 
 #ifndef PREFERENCES_H
 #define PREFERENCES_H
 
+#include <QObject>
 #include <QString>
 #include <QList>
 #include <qdom.h>
 
 class PreferencesDestroyer;
 
-class Preferences
+class Preferences: public QObject
 {
+    Q_OBJECT
 
 public:
     static Preferences* Instance(); //Singleton pattern design
 	
 	QString getPreferences(QString prefGroupName, QString prefTypeName, QString prefItemName);
 	void setPreferences(QString prefGroupName, QString prefTypeName, QString prefItemName, QString prefValueData);
-	void loadPreferences(QString fileName);
+
 	void savePreferences();
+
+public slots:
+    void loadPreferences(QString fileName);
+
 
 protected :
 	Preferences();

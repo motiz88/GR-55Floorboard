@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -24,14 +24,11 @@
 #include <QChar>
 #include "floorBoardDisplay.h"
 #include "Preferences.h"
-#include "MidiTable.h"
 #include "SysxIO.h"
-#include "midiIO.h"
 #include "renameWidget.h"
-#include "customRenameWidget.h"
-#include "customComboBox.h"
 #include "globalVariables.h"
 #include <QTimer>
+#include "patchWriteDialog.h"
 
 // Platform-dependent sleep routines.
 #ifdef Q_OS_WIN
@@ -48,10 +45,10 @@ floorBoardDisplay::floorBoardDisplay(QWidget *parent, QPoint pos)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-    QFont Lfont( "Arial", 11*ratio, QFont::Bold);
-    QFont Mfont( "Arial", 10*ratio, QFont::Bold);
-    QFont Sfont( "Arial", 9*ratio, QFont::Bold);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
+    QFont Lfont("Arial", 11*fratio, QFont::Bold);
+    QFont Mfont("Arial", 10*fratio, QFont::Bold);
 
     this->pos = pos;
     this->timer = new QTimer(this);
@@ -64,7 +61,7 @@ floorBoardDisplay::floorBoardDisplay(QWidget *parent, QPoint pos)
     int editButtonRowOffset = 75*ratio;
     int assignButtonRowOffset = 32*ratio;
     int tempRowOffset = 597*ratio;
-    this->patchNumDisplay = new customDisplay(QRect(8*ratio, patchDisplayRowOffset, 50*ratio, 34*ratio), this);
+    this->patchNumDisplay = new customDisplay(QRect(4*ratio, patchDisplayRowOffset, 58*ratio, 34*ratio), this);
     this->patchNumDisplay->setLabelPosition(true);
     this->patchNumDisplay->setMainObjectName("bankMain");
     this->patchNumDisplay->setSubObjectName("bankSub");
@@ -103,12 +100,11 @@ floorBoardDisplay::floorBoardDisplay(QWidget *parent, QPoint pos)
     this->temp5Display->setMainText(tr("Empty"), Qt::AlignCenter);
     this->temp5Display->setWhatsThis(tr("Name of the currently stored patch in the clipboard."));
 
-    //Preferences *preferences = Preferences::Instance();
     QString version = preferences->getPreferences("General", "Application", "version");
     this->patchDisplay->setMainText(deviceType + tr(" FloorBoard"));
     this->patchDisplay->setSubText(tr("version"), version);
 
-    initPatch = new initPatchListMenu(QRect(390*ratio, patchDisplayRowOffset+(19*ratio), 168*ratio, 15*ratio), this);
+    initPatch = new initPatchListMenu(QRect(390*ratio, patchDisplayRowOffset+(19*ratio), 168*ratio, 16*ratio), this);
     initPatch->setFont(Mfont);
     initPatch->setWhatsThis(tr("Clicking on this will load a patch from a predefined selection.<br>patches place in the init_patches folder will appear in this list at the start of the next session."));
     renameWidget *nameEdit = new renameWidget(this);
@@ -197,6 +193,19 @@ floorBoardDisplay::floorBoardDisplay(QWidget *parent, QPoint pos)
     this->temp5_paste_Button = new customButton(tr("Patch Paste"), false, QPoint(889*ratio, tempRowOffset), this, ":/images/pushbutton.png");
     this->temp5_paste_Button->setWhatsThis(tr("Paste current patch from clipboard<br>pressing this button will load the current patch to a clipboard<br>the clipboard is re-loaded<br>from the previous session copy."));
 
+    this->undo_Button = new customButton(tr("Undo"), false, QPoint(45*ratio, patchDisplayRowOffset+(110*ratio)), this, ":/images/pushbutton2.png");
+    this->undo_Button->setWhatsThis(tr("undo the last edit event"));
+    this->undo_Display = new customLabelDisplay(QRect(45*ratio, patchDisplayRowOffset+(94*ratio), 60*ratio, 16*ratio), this);
+    this->undo_Display->setMainObjectName("nameMain");
+    this->redo_Button = new customButton(tr("Redo"), false, QPoint(110*ratio, patchDisplayRowOffset+(110*ratio)), this, ":/images/pushbutton2.png");
+    this->redo_Button->setWhatsThis(tr("redo the last edit event"));
+    this->redo_Display = new customLabelDisplay(QRect(110*ratio, patchDisplayRowOffset+(94*ratio), 60*ratio, 16*ratio), this);
+    this->redo_Display->setMainObjectName("nameMain");
+    this->revert_Button = new customButton(tr("Revert"), false, QPoint(175*ratio, patchDisplayRowOffset+(110*ratio)), this, ":/images/pushbutton2.png");
+    this->revert_Button->setWhatsThis(tr("revert patch changes back to last loaded settings and flush undo history"));
+    this->initialise_Button = new customButton(tr("Initialize"), false, QPoint(175*ratio, patchDisplayRowOffset+(90*ratio)), this, ":/images/pushbutton2.png");
+    this->initialise_Button->setWhatsThis(tr("replace current patch with default initialized settings and flush undo history"));
+
     SysxIO *sysxIO = SysxIO::Instance();
     QObject::connect(this, SIGNAL(setStatusSymbol(int)), sysxIO, SIGNAL(setStatusSymbol(int)));
     QObject::connect(this, SIGNAL(setStatusProgress(int)), sysxIO, SIGNAL(setStatusProgress(int)));
@@ -204,6 +213,7 @@ floorBoardDisplay::floorBoardDisplay(QWidget *parent, QPoint pos)
 
     QObject::connect(sysxIO, SIGNAL(notConnectedSignal()), this, SLOT(notConnected()));
     QObject::connect(this, SIGNAL(notConnectedSignal()), this, SLOT(notConnected()));
+    QObject::connect(this, SIGNAL(notConnectedSignal()), sysxIO, SIGNAL(closeMidiPorts()));
 
     QObject::connect(this->parent(), SIGNAL(updateSignal()), this, SLOT(updateDisplay()));
     QObject::connect(this, SIGNAL(updateSignal()), this->parent(), SIGNAL(updateSignal()));
@@ -273,27 +283,44 @@ floorBoardDisplay::floorBoardDisplay(QWidget *parent, QPoint pos)
     QObject::connect(this->temp5_copy_Button, SIGNAL(valueChanged(bool)),  this, SLOT(temp5_copy(bool)));
     QObject::connect(this->temp5_paste_Button, SIGNAL(valueChanged(bool)), this, SLOT(temp5_paste(bool)));
 
+    QObject::connect(this->undo_Button, SIGNAL(valueChanged(bool)),  this, SLOT(undo(bool)));
+    QObject::connect(this->redo_Button, SIGNAL(valueChanged(bool)),  this, SLOT(redo(bool)));
+    QObject::connect(this->revert_Button, SIGNAL(valueChanged(bool)),  this, SLOT(revert(bool)));
+    QObject::connect(this->initialise_Button, SIGNAL(valueChanged(bool)),  this, SLOT(initialise(bool)));
+    QObject::connect(sysxIO, SIGNAL(undo_Display_Signal(QString)),  this->undo_Display, SLOT(setText(QString)));
+    QObject::connect(sysxIO, SIGNAL(redo_Display_Signal(QString)),  this->redo_Display, SLOT(setText(QString)));
 
     set_temp();
+    auto_retry=0;
 
-    autoconnect();
-    QString midiIn = preferences->getPreferences("Midi", "MidiIn", "device");
-    QString midiOut = preferences->getPreferences("Midi", "MidiOut", "device");
-    if(!midiIn.isEmpty() && !midiOut.isEmpty() && midiIn != "")
-    {autoconnect(); } else {
-        QMessageBox *msgBox = new QMessageBox();
-        msgBox->isTopLevel();
-        msgBox->setWindowTitle(deviceType + tr(" FloorBoard"));
-        msgBox->setIcon(QMessageBox::Warning);
-        msgBox->setTextFormat(Qt::RichText);
-        QString msgText;
-        msgText.append("<font size='+1'><b>");
-        msgText.append(tr("Midi device not selected in Preferences Menu."));
-        msgText.append("<b></font><br>");
-        msgText.append(tr("Select the GR-55 or a midi adapter from the Preferences USB/Midi menu and press the 'Connect' button"));
-        msgBox->setText(msgText);
-        msgBox->show();
-        QTimer::singleShot(5000, msgBox, SLOT(deleteLater()));
+    if(preferences->getPreferences("Midi", "Source", "device") != "0")  // if source is bluetooth
+    {
+        QTimer::singleShot(6000, this, SLOT(autoconnect()));  // delay connection start until BLE scan and discovery finished.
+    }
+    else
+    {
+        QString midiIn = preferences->getPreferences("Midi", "MidiIn", "device");
+        QString midiOut = preferences->getPreferences("Midi", "MidiOut", "device");
+        if(!midiIn.isEmpty() && !midiOut.isEmpty())
+        {
+            QTimer::singleShot(3000, this, SLOT(autoconnect()));  // delay connection start until signals and slots are connected.
+        }
+        else
+        {
+            QMessageBox *msgBox = new QMessageBox();
+            msgBox->isWindow();
+            msgBox->setWindowTitle(deviceType + tr(" FloorBoard"));
+            msgBox->setIcon(QMessageBox::Warning);
+            msgBox->setTextFormat(Qt::RichText);
+            QString msgText;
+            msgText.append("<font size='+1'><b>");
+            msgText.append(tr("Midi device not selected in Preferences Menu."));
+            msgText.append("<b></font><br>");
+            msgText.append(tr("Select the GR-55 or a midi adapter from the Preferences USB/Midi menu and press the 'Connect' button"));
+            msgBox->setText(msgText);
+            msgBox->show();
+            QTimer::singleShot(5000, msgBox, SLOT(deleteLater()));
+        };
     };
 }
 
@@ -324,7 +351,7 @@ void floorBoardDisplay::setPatchDisplay(QString patchName)
         this->patchDisplay->setSubText(fileName.section('/', -1, -1));
         this->patchName = patchName;
     };
-    if(sysxIO->getFileName() == tr("init patch") || sysxIO->getFileName() == ":default.syx")
+    if(sysxIO->getFileName() == ":default.syx")
     {
         sysxIO->setFileName("");
         this->patchName = tr("Empty");
@@ -353,7 +380,6 @@ void floorBoardDisplay::setPatchDisplay(QString patchName)
                 sysxIO->setPatch(0);
             };
         };
-        this->initPatch->setIndex(0);
     };
 }
 
@@ -386,13 +412,15 @@ void floorBoardDisplay::setPatchNumDisplay(int bank, int patch)
         QString str;
         if(bank < 100)
         {
-            str.append("U");
-            if(bank < 10) {	str.append("0"); };
+            if(bank < 10)
+            {
+                str.append("0");
+            };
             str.append(QString::number(bank, 10));
         }
         else
         {
-            int mode_check = sysxIO->getSourceValue("Structure", "00", "00", "00");     //check for guitar mode
+            int mode_check = sysxIO->getSourceValue("System", "02", "00", "1A");     //check for system guitar mode
             if(mode_check > 0)
             {
                 if(bank>99 && bank<112){ bank=bank-99; };
@@ -405,8 +433,10 @@ void floorBoardDisplay::setPatchNumDisplay(int bank, int patch)
                 if(bank>139 && bank<180){ bank=bank-139; };
                 if(bank>179){ bank=bank-179; };
             };
-            str.append("P");
-            if(bank < 10) {	str.append("0"); };
+            if(bank < 10)
+            {
+                str.append("0");
+            };
             str.append(QString::number(bank, 10));
         };
         str.append(":");
@@ -502,6 +532,7 @@ void floorBoardDisplay::autoconnect()
     {
         emit setStatusSymbol(2);
         emit setStatusMessage(tr("Connecting"));
+        this->connectButton->setText("Connecting");
 
         this->connectButton->setBlink(true);
         sysxIO->setDeviceReady(false); // Reserve the device for interaction.
@@ -509,12 +540,12 @@ void floorBoardDisplay::autoconnect()
         QObject::disconnect(sysxIO, SIGNAL(sysxReply(QString)));
         QObject::connect(sysxIO, SIGNAL(sysxReply(QString)),
                          this, SLOT(autoConnectionResult(QString)));
-
+        //qDebug() << "floorBoardDisplay::autoConnect()";
         sysxIO->sendSysx(idRequestString); // GR-55 Identity Request.
     }
     else
     {
-        emit notConnected();
+        notConnected();
         sysxIO->setNoError(true);		// Reset the error status (else we could never retry :) ).
     };
 }
@@ -534,24 +565,66 @@ void floorBoardDisplay::autoConnectionResult(QString sysxMsg)
             this->connectButton->setValue(true);
             sysxIO->setConnected(true);
             emit connectedSignal();
+            this->connectButton->setText("On Line");
 
             if(sysxIO->getBank() != 0)
             {
                 this->writeButton->setBlink(false);
                 this->writeButton->setValue(false);
             };
-        }else
+        }
+        else
         {
             this->connectButton->setBlink(false);
             this->connectButton->setValue(false);
             sysxIO->setConnected(false);
+            this->connectButton->setText("Connect");
+            if(auto_retry<4)
+            {
+                auto_retry++;
+                QTimer::singleShot(2000, this, SLOT(autoconnect()));
+            };
         };
     }
     else
     {
         notConnected();
         sysxIO->setNoError(true);		// Reset the error status (else we could never retry :) ).
+        this->connectButton->setText("Connect");
+        if(auto_retry<4)
+        {
+            auto_retry++;
+            QTimer::singleShot(2000, this, SLOT(autoconnect()));
+        };
     };
+}
+
+void floorBoardDisplay::undo(bool value)
+{
+    Q_UNUSED(value);
+        SysxIO *sysxIO = SysxIO::Instance();
+        sysxIO->history("undo");
+}
+
+void floorBoardDisplay::redo(bool value)
+{
+    Q_UNUSED(value);
+        SysxIO *sysxIO = SysxIO::Instance();
+        sysxIO->history("redo");
+}
+
+void floorBoardDisplay::revert(bool value)
+{
+    Q_UNUSED(value);
+        SysxIO *sysxIO = SysxIO::Instance();
+        sysxIO->history("revert");
+}
+
+void floorBoardDisplay::initialise(bool value)
+{
+    Q_UNUSED(value);
+        SysxIO *sysxIO = SysxIO::Instance();
+        sysxIO->history("initialise");
 }
 
 void floorBoardDisplay::set_temp()
@@ -561,22 +634,16 @@ void floorBoardDisplay::set_temp()
 
     QFile file1("temp-1.syx");   // Read the sysx file .
     if (file1.open(QIODevice::ReadOnly))
-    {	data = file1.readAll(); };
-
-    QString sysxBuffer;
-    for(int i=0;i<data.size();i++)
     {
-        unsigned char byte = (char)data[i];
-        unsigned int n = (int)byte;
-        QString hex = QString::number(n, 16).toUpper();     // convert QByteArray to QString
-        if (hex.length() < 2) hex.prepend("0");
-        sysxBuffer.append(hex);
+        data = file1.readAll();
     };
+
+    QString sysxBuffer = data.toHex().toUpper();
     if( data.size() == fullPatchSize)
     {
         QString patchText;
-        unsigned char r;
-        unsigned int a = sysxNameOffset; // locate patch text start position from the start of the file
+        char r;
+        int a = sysxNameOffset; // locate patch text start position from the start of the file
         for (int b=0;b<nameLength;b++)
         {
             r = (char)data[a+b];
@@ -589,22 +656,16 @@ void floorBoardDisplay::set_temp()
     data.clear();
     QFile file2("temp-2.syx");   // Read the sysx file .
     if (file2.open(QIODevice::ReadOnly))
-    {	data = file2.readAll(); };
-
-    sysxBuffer.clear();
-    for(int i=0;i<data.size();i++)
     {
-        unsigned char byte = (char)data[i];
-        unsigned int n = (int)byte;
-        QString hex = QString::number(n, 16).toUpper();     // convert QByteArray to QString
-        if (hex.length() < 2) hex.prepend("0");
-        sysxBuffer.append(hex);
+        data = file2.readAll();
     };
+
+    sysxBuffer = data.toHex().toUpper();
     if( data.size() == fullPatchSize)
     {
         QString patchText;
-        unsigned char r;
-        unsigned int a = sysxNameOffset; // locate patch text start position from the start of the file
+        char r;
+        int a = sysxNameOffset; // locate patch text start position from the start of the file
         for (int b=0;b<nameLength;b++)
         {
             r = (char)data[a+b];
@@ -615,25 +676,17 @@ void floorBoardDisplay::set_temp()
     };
 
     data.clear();
-    QFile file3("temp-3.syx");   // Read the default GT-3 sysx file so we don't start empty handed.
+    QFile file3("temp-3.syx");
     if (file3.open(QIODevice::ReadOnly))
-    {	data = file3.readAll(); };
-
-
-    sysxBuffer.clear();
-    for(int i=0;i<data.size();i++)
     {
-        unsigned char byte = (char)data[i];
-        unsigned int n = (int)byte;
-        QString hex = QString::number(n, 16).toUpper();     // convert QByteArray to QString
-        if (hex.length() < 2) hex.prepend("0");
-        sysxBuffer.append(hex);
+        data = file3.readAll();
     };
+    sysxBuffer = data.toHex().toUpper();
     if( data.size() == fullPatchSize)
     {
         QString patchText;
-        unsigned char r;
-        unsigned int a = sysxNameOffset; // locate patch text start position from the start of the file
+        char r;
+        int a = sysxNameOffset; // locate patch text start position from the start of the file
         for (int b=0;b<nameLength;b++)
         {
             r = (char)data[a+b];
@@ -646,23 +699,16 @@ void floorBoardDisplay::set_temp()
     data.clear();
     QFile file4("temp-4.syx");   // Read the sysx file .
     if (file4.open(QIODevice::ReadOnly))
-    {	data = file4.readAll(); };
-
-    sysxBuffer.clear();
-    for(int i=0;i<data.size();i++)
     {
-        unsigned char byte = (char)data[i];
-        unsigned int n = (int)byte;
-        QString hex = QString::number(n, 16).toUpper();     // convert QByteArray to QString
-        if (hex.length() < 2) hex.prepend("0");
-        sysxBuffer.append(hex);
+        data = file4.readAll();
     };
-    if( data.size() == fullPatchSize)
 
+    sysxBuffer = data.toHex().toUpper();
+    if( data.size() == fullPatchSize)
     {
         QString patchText;
-        unsigned char r;
-        unsigned int a = sysxNameOffset; // locate patch text start position from the start of the file
+        char r;
+        int a = sysxNameOffset; // locate patch text start position from the start of the file
         for (int b=0;b<nameLength;b++)
         {
             r = (char)data[a+b];
@@ -675,23 +721,16 @@ void floorBoardDisplay::set_temp()
     data.clear();
     QFile file5("temp-5.syx");   // Read the sysx file .
     if (file5.open(QIODevice::ReadOnly))
-    {	data = file5.readAll(); };
-
-    sysxBuffer.clear();
-    for(int i=0;i<data.size();i++)
     {
-        unsigned char byte = (char)data[i];
-        unsigned int n = (int)byte;
-        QString hex = QString::number(n, 16).toUpper();     // convert QByteArray to QString
-        if (hex.length() < 2) hex.prepend("0");
-        sysxBuffer.append(hex);
+        data = file5.readAll();
     };
-    if( data.size() == fullPatchSize)
 
+    sysxBuffer = data.toHex().toUpper();
+    if( data.size() == fullPatchSize)
     {
         QString patchText;
-        unsigned char r;
-        unsigned int a = sysxNameOffset; // locate patch text start position from the start of the file
+        char r;
+        int a = sysxNameOffset; // locate patch text start position from the start of the file
         for (int b=0;b<nameLength;b++)
         {
             r = (char)data[a+b];
@@ -704,6 +743,7 @@ void floorBoardDisplay::set_temp()
 
 void floorBoardDisplay::temp1_copy(bool value)
 {
+    Q_UNUSED(value);
     SysxIO *sysxIO = SysxIO::Instance();
 
     QString sysxMsg;
@@ -733,7 +773,9 @@ void floorBoardDisplay::temp1_copy(bool value)
         this->temp1Display->setMainText(patchName, Qt::AlignCenter);
         sysxIO->temp1_sysxMsg = sysxMsg;
         save_temp("temp-1.syx", sysxMsg);
-    } else {
+    }
+    else
+    {
         QApplication::beep();
         QString size = QString::number(sysxMsg.size()/2, 10);
         sysxIO->emitStatusdBugMessage(tr("in-consistant patch data detected ") + size + tr("bytes: re-save or re-load file to correct"));
@@ -742,14 +784,19 @@ void floorBoardDisplay::temp1_copy(bool value)
 
 void floorBoardDisplay::temp1_paste(bool value)
 {
+    Q_UNUSED(value);
     SysxIO *sysxIO = SysxIO::Instance();
     this->temp1_sysxMsg = sysxIO->temp1_sysxMsg;
-    if (!temp1_sysxMsg.isEmpty() && sysxIO->deviceReady() )
+    if (!temp1_sysxMsg.isEmpty())
     {
         SysxIO *sysxIO = SysxIO::Instance();
         sysxIO->setFileSource("patch", temp1_sysxMsg);
-        emit updateSignal();
+        sysxIO->history("clear");
+        sysxIO->patchHistory.clear();
+        sysxIO->patchHistory.append(temp1_sysxMsg);
         if(sysxIO->isConnected()) { sysxIO->writeToBuffer(); };
+        emit updateSignal();
+        if(sysxIO->isConnected()) {sysxIO->writeToBuffer();};
     }
     else
     {
@@ -760,6 +807,7 @@ void floorBoardDisplay::temp1_paste(bool value)
 
 void floorBoardDisplay::temp2_copy(bool value)
 {
+    Q_UNUSED(value);
     SysxIO *sysxIO = SysxIO::Instance();
 
     QString sysxMsg;
@@ -789,7 +837,9 @@ void floorBoardDisplay::temp2_copy(bool value)
         this->temp2Display->setMainText(patchName, Qt::AlignCenter);
         sysxIO->temp2_sysxMsg = sysxMsg;
         save_temp("temp-2.syx", sysxMsg);
-    } else {
+    }
+    else
+    {
         QApplication::beep();
         QString size = QString::number(sysxMsg.size()/2, 10);
         sysxIO->emitStatusdBugMessage(tr("in-consistant patch data detected ") + size + tr("bytes: re-save or re-load file to correct"));
@@ -798,15 +848,21 @@ void floorBoardDisplay::temp2_copy(bool value)
 
 void floorBoardDisplay::temp2_paste(bool value)
 {
+    Q_UNUSED(value);
     SysxIO *sysxIO = SysxIO::Instance();
     this->temp2_sysxMsg = sysxIO->temp2_sysxMsg;
-    if (!temp2_sysxMsg.isEmpty() && sysxIO->deviceReady() )
+    if (!temp2_sysxMsg.isEmpty())
     {
         SysxIO *sysxIO = SysxIO::Instance();
         sysxIO->setFileSource("patch", temp2_sysxMsg);
-        emit updateSignal();
+        sysxIO->history("clear");
+        sysxIO->patchHistory.clear();
+        sysxIO->patchHistory.append(temp2_sysxMsg);
         if(sysxIO->isConnected()) { sysxIO->writeToBuffer(); };
-    }else
+        emit updateSignal();
+        if(sysxIO->isConnected()) {sysxIO->writeToBuffer();};
+    }
+    else
     {
         QApplication::beep();
         sysxIO->emitStatusdBugMessage(tr("patch must be copied to clipboard first"));
@@ -815,6 +871,7 @@ void floorBoardDisplay::temp2_paste(bool value)
 
 void floorBoardDisplay::temp3_copy(bool value)
 {
+    Q_UNUSED(value);
     SysxIO *sysxIO = SysxIO::Instance();
 
     QString sysxMsg;
@@ -844,7 +901,9 @@ void floorBoardDisplay::temp3_copy(bool value)
         this->temp3Display->setMainText(patchName, Qt::AlignCenter);
         sysxIO->temp3_sysxMsg = sysxMsg;
         save_temp("temp-3.syx", sysxMsg);
-    } else {
+    }
+    else
+    {
         QApplication::beep();
         QString size = QString::number(sysxMsg.size()/2, 10);
         sysxIO->emitStatusdBugMessage(tr("in-consistant patch data detected ") + size + tr("bytes: re-save or re-load file to correct"));
@@ -853,15 +912,21 @@ void floorBoardDisplay::temp3_copy(bool value)
 
 void floorBoardDisplay::temp3_paste(bool value)
 {
+    Q_UNUSED(value);
     SysxIO *sysxIO = SysxIO::Instance();
     this->temp3_sysxMsg = sysxIO->temp3_sysxMsg;
-    if (!temp3_sysxMsg.isEmpty() && sysxIO->deviceReady() )
+    if (!temp3_sysxMsg.isEmpty())
     {
         SysxIO *sysxIO = SysxIO::Instance();
         sysxIO->setFileSource("patch", temp3_sysxMsg);
-        emit updateSignal();
+        sysxIO->history("clear");
+        sysxIO->patchHistory.clear();
+        sysxIO->patchHistory.append(temp3_sysxMsg);
         if(sysxIO->isConnected()) { sysxIO->writeToBuffer(); };
-    }else
+        emit updateSignal();
+        if(sysxIO->isConnected()) {sysxIO->writeToBuffer();};
+    }
+    else
     {
         QApplication::beep();
         sysxIO->emitStatusdBugMessage(tr("patch must be copied to clipboard first"));
@@ -870,6 +935,7 @@ void floorBoardDisplay::temp3_paste(bool value)
 
 void floorBoardDisplay::temp4_copy(bool value)
 {
+    Q_UNUSED(value);
     SysxIO *sysxIO = SysxIO::Instance();
 
     QString sysxMsg;
@@ -899,7 +965,9 @@ void floorBoardDisplay::temp4_copy(bool value)
         this->temp4Display->setMainText(patchName, Qt::AlignCenter);
         sysxIO->temp4_sysxMsg = sysxMsg;
         save_temp("temp-4.syx", sysxMsg);
-    } else {
+    }
+    else
+    {
         QApplication::beep();
         QString size = QString::number(sysxMsg.size()/2, 10);
         sysxIO->emitStatusdBugMessage(tr("in-consistant patch data detected ") + size + tr("bytes: re-save or re-load file to correct"));
@@ -908,15 +976,21 @@ void floorBoardDisplay::temp4_copy(bool value)
 
 void floorBoardDisplay::temp4_paste(bool value)
 {
+    Q_UNUSED(value);
     SysxIO *sysxIO = SysxIO::Instance();
     this->temp4_sysxMsg = sysxIO->temp4_sysxMsg;
-    if (!temp4_sysxMsg.isEmpty() && sysxIO->deviceReady() )
+    if (!temp4_sysxMsg.isEmpty())
     {
         SysxIO *sysxIO = SysxIO::Instance();
         sysxIO->setFileSource("patch", temp4_sysxMsg);
+        sysxIO->history("clear");
+        sysxIO->patchHistory.clear();
+        sysxIO->patchHistory.append(temp4_sysxMsg);
+        if(sysxIO->isConnected()) {sysxIO->writeToBuffer();};
         emit updateSignal();
-        if(sysxIO->isConnected()) { sysxIO->writeToBuffer(); };
-    }else
+        if(sysxIO->isConnected()) {sysxIO->writeToBuffer();};
+    }
+    else
     {
         QApplication::beep();
         sysxIO->emitStatusdBugMessage(tr("patch must be copied to clipboard first"));
@@ -925,6 +999,7 @@ void floorBoardDisplay::temp4_paste(bool value)
 
 void floorBoardDisplay::temp5_copy(bool value)
 {
+    Q_UNUSED(value);
     SysxIO *sysxIO = SysxIO::Instance();
 
     QString sysxMsg;
@@ -963,15 +1038,21 @@ void floorBoardDisplay::temp5_copy(bool value)
 
 void floorBoardDisplay::temp5_paste(bool value)
 {
+    Q_UNUSED(value);
     SysxIO *sysxIO = SysxIO::Instance();
     this->temp5_sysxMsg = sysxIO->temp5_sysxMsg;
-    if (!temp5_sysxMsg.isEmpty() && sysxIO->deviceReady() )
+    if (!temp5_sysxMsg.isEmpty())
     {
         SysxIO *sysxIO = SysxIO::Instance();
         sysxIO->setFileSource("patch", temp5_sysxMsg);
+        sysxIO->history("clear");
+        sysxIO->patchHistory.clear();
+        sysxIO->patchHistory.append(temp5_sysxMsg);
+        if(sysxIO->isConnected()) {sysxIO->writeToBuffer();};
         emit updateSignal();
-        if(sysxIO->isConnected()) { sysxIO->writeToBuffer(); };
-    }else
+        if(sysxIO->isConnected()) {sysxIO->writeToBuffer();};
+    }
+    else
     {
         QApplication::beep();
         sysxIO->emitStatusdBugMessage(tr("patch must be copied to clipboard first"));
@@ -984,7 +1065,6 @@ void floorBoardDisplay::save_temp(QString fileName, QString sysxMsg)
     if (file.open(QIODevice::WriteOnly))
     {
         QByteArray out;
-        unsigned int count=0;
         QString data = sysxMsg;
         int x = data.size()/2;
         for (int a=0;a<x;++a)
@@ -992,9 +1072,7 @@ void floorBoardDisplay::save_temp(QString fileName, QString sysxMsg)
             QString str = data.at(a*2);
             str.append(data.at((a*2)+1));
             bool ok;
-            unsigned int n = str.toInt(&ok, 16);
-            out[count] = (char)n;
-            count++;
+            out.append((char)str.toInt(&ok, 16));
         };
         file.write(out);
     };
@@ -1020,8 +1098,9 @@ void floorBoardDisplay::connectSignal(bool value)
     }
     else
     {
-        emit notConnected();
+        notConnected();
         sysxIO->setNoError(true);		// Reset the error status (else we could never retry :) ).
+        this->connectButton->setText("Connect");
     };
 }
 
@@ -1039,6 +1118,7 @@ void floorBoardDisplay::connectionResult(QString sysxMsg)
     {
         this->connectButton->setBlink(false);
         this->connectButton->setValue(true);
+        this->connectButton->setText("Debug Mode");
         sysxIO->setConnected(true);
         emit connectedSignal();
         emit setStatusMessage(tr("Ready"));
@@ -1064,12 +1144,14 @@ void floorBoardDisplay::connectionResult(QString sysxMsg)
                 this->writeButton->setBlink(false);
                 this->writeButton->setValue(false);
             };
+            this->connectButton->setText("On Line");
         }
         else if(!sysxMsg.isEmpty())
         {
             this->connectButton->setBlink(false);
             this->connectButton->setValue(false);
             sysxIO->setConnected(false);
+            this->connectButton->setText("Connect");
 
             QMessageBox *msgBox = new QMessageBox();
             msgBox->setWindowTitle(deviceType + tr(" FloorBoard connection Error !!"));
@@ -1094,6 +1176,7 @@ void floorBoardDisplay::connectionResult(QString sysxMsg)
         {
             this->connectButton->setBlink(false);
             this->connectButton->setValue(false);
+            this->connectButton->setText("Connect");
             sysxIO->setConnected(false);
 
             QMessageBox *msgBox = new QMessageBox();
@@ -1121,195 +1204,53 @@ void floorBoardDisplay::connectionResult(QString sysxMsg)
     {
         notConnected();
         sysxIO->setNoError(true);		// Reset the error status (else we could never retry :) ).
+        this->connectButton->setText("Connect");
     };
 }
 
 void floorBoardDisplay::writeSignal(bool)
 {
     autosync_off(true);
+    this->writeButton->setValue(true);
+    this->writeButton->setBlink(true);
     SysxIO *sysxIO = SysxIO::Instance();
-    if(sysxIO->isConnected() && sysxIO->deviceReady()) /* Check if we are connected and if the device is free. */
-    {
-        this->writeButton->setBlink(true);
 
-        if(sysxIO->getBank() == 0) // Check if a bank is sellected.
-        {
-            sysxIO->setDeviceReady(false);			// Reserve the device for interaction.
-            writeToBuffer();
-        }
-        else // Bank is sellected.
-        {
-            sysxIO->setDeviceReady(false);			// Reserve the device for interaction.
-            {
-                if(sysxIO->getBank() > bankTotalUser) // Preset banks are NOT writable so we check.
-                {
-                    QMessageBox *msgBox = new QMessageBox();
-                    msgBox->setWindowTitle(deviceType + tr(" FloorBoard"));
-                    msgBox->setIcon(QMessageBox::Warning);
-                    msgBox->setTextFormat(Qt::RichText);
-                    QString msgText;
-                    msgText.append("<font size='+1'><b>");
-                    msgText.append(tr("You can't write to the preset banks."));
-                    msgText.append("<b></font><br>");
-                    msgText.append(tr("Please select a user bank to write this patch to and try again."));
-                    msgBox->setText(msgText);
-                    msgBox->show();
-                    QTimer::singleShot(3000, msgBox, SLOT(deleteLater()));
-                    this->writeButton->setBlink(false); // Allready sync with the buffer so no blinking
-                    this->writeButton->setValue(true);	// and so we will also leave the write button active.
-                    sysxIO->setDeviceReady(true);
-                }
-                else /* User bank so we can write to it after confirmation to overwrite stored data. */
-                {
-                    QString bankNum;
-                    QString patchNum;
-                    int bank = sysxIO->getBank();
-                    int patch = sysxIO->getPatch();
-                    bankNum.append(QString::number(bank, 10));
-                    if (bankNum.size() < 2){ bankNum.prepend("0"); };
-                    bankNum.prepend(" U");
-                    patchNum.append(QString::number(patch, 10));
-
-                    QMessageBox *msgBox = new QMessageBox();
-                    msgBox->setWindowTitle(deviceType + tr(" FloorBoard"));
-                    msgBox->setIcon(QMessageBox::Warning);
-                    msgBox->setTextFormat(Qt::RichText);
-                    QString msgText;
-                    msgText.append("<font size='+1'><b>");
-                    msgText.append(tr("You have chosen to write the patch into ") + deviceType + (" memory."));
-                    msgText.append("<b></font><br>");
-                    msgText.append(tr("This will overwrite the patch currently stored at patch location<br>"));
-                    msgText.append("<font size='+2'><b>");
-                    if (bank == 101){ msgText.append(("Quick Effects ") + patchNum); }
-                    else { msgText.append(bankNum +(":") +patchNum	); };
-                    msgText.append("<b></font><br>");
-                    msgText.append(tr (" and can't be undone. "));
-                    msgBox->setInformativeText(tr("Are you sure you want to continue?"));
-                    msgBox->setText(msgText);
-                    msgBox->setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-
-                    if(msgBox->exec() == QMessageBox::Yes)
-                    {	/* Accepted to overwrite data. So now we have to set destination address by replacing the default (buffer). */
-
-                        writeToMemory();
-                        sysxIO->setSyncStatus(true);
-                    }
-                    else if(sysxIO->isConnected())
-                    {
-                        sysxIO->setDeviceReady(true);
-                        this->writeButton->setBlink(false);
-                    };
-                    msgBox->deleteLater();
-                };
-            };
-        };
+    if(sysxIO->isConnected()/* && sysxIO->deviceReady()*/) /* Check if we are connected and if the device is free. */
+    {        
+        patchWriteDialog *writeDialog = new patchWriteDialog();
+        QObject::connect(writeDialog, SIGNAL(fileUpdateSignal()), this->initPatch, SLOT(updateCombo()));
+        writeDialog->show();
     };
+    this->writeButton->setBlink(false);
     this->writeButton->setValue(false);
 }
 
 void floorBoardDisplay::writeToBuffer()
 {
-    SysxIO *sysxIO = SysxIO::Instance();
-    QMessageBox *msgBox = new QMessageBox();
-    msgBox->setWindowTitle(deviceType + tr(" FloorBoard"));
-    msgBox->setIcon(QMessageBox::Warning);
-    msgBox->setTextFormat(Qt::RichText);
-    QString msgText;
-    msgText.append("<font size='+1'><b>");
-    msgText.append(tr("You have not chosen a User Patch address to Write the patch to"));
-    msgText.append("<b></font><br>");
-    msgText.append(tr("This will only update the GR-55 Temporary Buffer memory<br>"));
-    msgText.append(tr (" with the editor patch. "));
-    msgBox->setInformativeText(tr("Select the required destination patch <br>by a single-click on the left panel Patch-Tree"));
-    msgBox->setText(msgText);
-    msgBox->show();
-    QTimer::singleShot(5000, msgBox, SLOT(deleteLater()));
 
-    sysxIO->writeToBuffer();
-    sysxIO->setSyncStatus(true);
-
-    this->writeButton->setBlink(false);	// Sync so we stop blinking the button
-    this->writeButton->setValue(false);	// and activate the write button.
 }
 
 void floorBoardDisplay::writeToMemory()
 {
-    SysxIO *sysxIO = SysxIO::Instance();
 
-    qApp->setOverrideCursor(Qt::WaitCursor);
-    qApp->processEvents();
-
-    QString sysxMsg; bool ok;
-    QList< QList<QString> > patchData = sysxIO->getFileSource().hex; // Get the loaded patch data.
-    emit setStatusSymbol(2);
-    emit setStatusMessage(tr("Writing to Patch"));
-
-    int bank = sysxIO->getBank();
-    int patch = sysxIO->getPatch();
-    QString addr1;
-    QString addr2;
-    if (bank < 100)
-    {
-        int patchOffset = (((bank - 1 ) * patchPerBank) + patch) - 1;
-        int memmorySize = QString("7F").toInt(&ok, 16) + 1;
-        int emptyAddresses = (memmorySize) - ((bankTotalUser * patchPerBank) - (memmorySize));
-        if(bank > bankTotalUser) patchOffset += emptyAddresses; //System patches start at a new memmory range.
-        int addrMaxSize = QString("80").toInt(&ok, 16);
-        int n = (int)(patchOffset / addrMaxSize);
-
-        addr1 = QString::number(32 + n, 16).toUpper();
-        addr2 = QString::number(patchOffset - (addrMaxSize * n), 16).toUpper();
-    };
-    if (addr1.length() < 2) addr1.prepend("0");
-    if (addr2.length() < 2) addr2.prepend("0");
-    for(int i=0;i<patchData.size();++i)
-    {
-        QList<QString> data = patchData.at(i);
-        for(int x=0;x<data.size();++x)
-        {
-            QString hex;
-            if(x == sysxAddressOffset)
-            {
-                hex = addr1;
-            }
-            else if(x == sysxAddressOffset + 1)
-            {
-                hex = addr2;
-            }
-            else
-            {
-                hex = data.at(x);
-            };
-            if (hex.length() < 2) hex.prepend("0");
-            sysxMsg.append(hex);
-        };
-    };
-    sysxIO->setSyncStatus(true);		// Still in sync
-    this->writeButton->setBlink(false); // so no blinking here either...
-    this->writeButton->setValue(false);	// ... and still the button will be active also ...
-
-    QObject::connect(sysxIO, SIGNAL(sysxReply(QString)), this, SLOT(resetDevice(QString))); // Connect the result signal to a slot that will reset the device after sending.
-    sysxMsg.append("F04110000053120F000001016FF7");   // key code to write data to GR-55 memory
-    sysxIO->sendSysx(sysxMsg);	                      // Send the data.
-    set_bank = bank;
-    set_patch = patch;
 }
 
 void floorBoardDisplay::autosync_off(bool value)
 {
-    value = value;
+    Q_UNUSED(value);
     autosyncTimer->stop();
     this->autoButton->setBlink(false);
     this->autoButton->setValue(false);
     emit setStatusMessage(tr("Ready"));
 }
+
 void floorBoardDisplay::autosyncSignal(bool value)
 {
     SysxIO *sysxIO = SysxIO::Instance();
     this->autosyncButtonActive = value;
     if(autosyncButtonActive == true  && sysxIO->isConnected())
     {
-        autosyncTimer->start(200);
+        autosyncTimer->start(2000);
         autosync();
     }
     else
@@ -1385,7 +1326,7 @@ void floorBoardDisplay::autosyncResult(QString sysxMsg)
 
         sysxMsg = "";
         sysxMsg.append(part1).append(part2).append(part3).append(part4).append(part5).append(part6).append(part7)
-                .append(part8).append(part9).append(part10).append(part11).append(part12).append(part13).append(part14);
+            .append(part8).append(part9).append(part10).append(part11).append(part12).append(part13).append(part14);
 
         QString reBuild = "";       /* Add correct checksum to patch strings */
         QString sysxEOF = "";
@@ -1447,6 +1388,7 @@ void floorBoardDisplay::patchChangeFailed()
 
 void floorBoardDisplay::resetDevice(QString sysxMsg)
 {
+    Q_UNUSED(sysxMsg);
     SysxIO *sysxIO = SysxIO::Instance();
     QObject::disconnect(sysxIO, SIGNAL(sysxReply(QString)), this, SLOT(resetDevice(QString)));
 
@@ -1456,13 +1398,6 @@ void floorBoardDisplay::resetDevice(QString sysxMsg)
         sysxIO->setLoadedPatch(sysxIO->getPatch());
     };
 
-    SLEEP(1000);
-    if(set_bank < 999 && set_patch < 999) {sysxIO->requestPatchChange(set_bank, set_patch); };
-    set_bank = 999;
-    set_patch = 999;
-    SLEEP(500);
-    sysxIO->setDeviceReady(true);	// Free the device after finishing interaction.
-    emit connectedSignal();		// Emit this signal to tell we are still connected and to update the patch names in case they have changed.
     sysxIO->setDeviceReady(true);	// Free the device after finishing interaction.
     qApp->restoreOverrideCursor ();
 }
@@ -1522,13 +1457,11 @@ void floorBoardDisplay::blinkSellectedPatch(bool active)
         setPatchNumDisplay(bank,patch);
     };
     emit setStatusSymbol(1);
-    emit setStatusMessage(tr("Ready"));
 }
 
 void floorBoardDisplay::patchLoadSignal(int bank, int patch)
 {
     blinkSellectedPatch(false);
-
     SysxIO *sysxIO = SysxIO::Instance();
     sysxIO->setBank(bank);
     sysxIO->setPatch(patch);
@@ -1552,11 +1485,15 @@ void floorBoardDisplay::notConnected()
     emit setStatusSymbol(0);
     emit setStatusProgress(0);
     emit setStatusMessage(tr("Not connected"));
+    emit sysxIO->closeMidiPorts();
 }
 
 void floorBoardDisplay::valueChanged(bool value, QString hex1, QString hex2, QString hex3)
 {
-
+    Q_UNUSED(value);
+    Q_UNUSED(hex1);
+    Q_UNUSED(hex2);
+    Q_UNUSED(hex3);
 }
 
 

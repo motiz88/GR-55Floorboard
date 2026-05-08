@@ -96,5 +96,11 @@
         <file>images/editwindow_blue.png</file>
         <file>images/meshWindow_blue.png</file>
         <file>default.mid</file>
+        <file>qss/aqua.qss</file>
+        <file>images/pushbutton2.png</file>
+        <file>images/black_tolex.png</file>
+        <file>images/nsup.png</file>
+        <file>images/pedalfx.png</file>
+        <file>images/speaker_grill.png</file>
     </qresource>
 </RCC>

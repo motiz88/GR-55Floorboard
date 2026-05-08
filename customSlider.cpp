@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -30,10 +30,6 @@ customSlider::customSlider(double value, double min, double max, double single, 
 						QString slideImagePath, QString sliderButtonImagePath)
     : QWidget(parent)
 {
-    Preferences *preferences = Preferences::Instance();
-    bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-
 	this->hex1 = hex1;
 	this->hex2 = hex2;
 	this->hex3 = hex3;	
@@ -44,12 +40,12 @@ customSlider::customSlider(double value, double min, double max, double single, 
 	this->page = page;
 	this->slideImagePath = slideImagePath;
 	this->sliderButtonImagePath = sliderButtonImagePath;
-    this->slideSize = QPixmap(slideImagePath).size()*ratio;
-    this->sliderButtonSize = QPixmap(sliderButtonImagePath).size()*ratio;
+    this->slideSize = (QPixmap(slideImagePath).size()/2);
+    this->sliderButtonSize = (QPixmap(sliderButtonImagePath).size());
 	this->sliderPos = sliderPos;
 
 	setOffset(value);
-    setGeometry(sliderPos.x(), sliderPos.y(), slideSize.width()*ratio, slideSize.height()*ratio);
+    setGeometry(sliderPos.x(), sliderPos.y(), slideSize.width(), slideSize.height());
 
 	QObject::connect(this, SIGNAL( valueChanged(int, QString, QString, QString) ),
                 this->parent(), SLOT( valueChanged(int, QString, QString, QString) ));
@@ -59,17 +55,18 @@ void customSlider::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
-	QPixmap slide(slideImagePath);
+    QPixmap slide(slideImagePath);
 	QPixmap sliderButton(sliderButtonImagePath);
 
-    QRectF target(0.0 , yOffset*ratio, sliderButtonSize.width()*ratio, sliderButtonSize.height()*ratio);
-	QRectF source(0.0 , 0.0, sliderButtonSize.width(), sliderButtonSize.height());
-    QRectF screen(0.0 , 0.0, slideSize.width(), slideSize.height());
+    QRectF target(0.0 , yOffset, sliderButtonSize.width()/2, sliderButtonSize.height()/2);
+    QRectF source(0.0 , 0.0, (sliderButtonSize.width())*ratio, (sliderButtonSize.height())*ratio);
+    QRectF screen(0.0 , 0.0, (slideSize.width())*ratio, (slideSize.height())*ratio);
 
-	QPixmap buffer = slide;
+    QPixmap buffer = slide.scaled((slide.width())*ratio, (slide.height())*ratio);
 	QPainter painterBuffer(&buffer);
+    painterBuffer.setRenderHint(QPainter::SmoothPixmapTransform, true);
 	painterBuffer.drawPixmap(target, sliderButton, source);
 	painterBuffer.end();
 
@@ -84,7 +81,7 @@ void customSlider::setOffset(double _newValue)
 	double result = (max - _newValue) * (range / dataRange); 
 	
 	this->value = _newValue;	
-	this->yOffset = result;
+    this->yOffset = result;
 	this->update();
 }
 
@@ -132,11 +129,11 @@ void customSlider::mouseMoveEvent(QMouseEvent *event)
 
 void customSlider::wheelEvent(QWheelEvent *event)
 {
-    double numDegrees = (double)(event->delta() / 8);
+    double numDegrees = (event->angleDelta() / 8,0);
     double numSteps = numDegrees / 15;
 
-    if (event->orientation() == Qt::Vertical) 
-	{
+   // if (event->orientation() == Qt::Vertical)
+    //{
 		this->_lastValue = value;
 		
 		double _newValue = _lastValue + (numSteps * single);
@@ -151,7 +148,7 @@ void customSlider::wheelEvent(QWheelEvent *event)
 		};
 		setOffset(_newValue);
 		emitValue(_newValue);	
-    };
+   // };
 }
 
 void customSlider::keyPressEvent(QKeyEvent *event)

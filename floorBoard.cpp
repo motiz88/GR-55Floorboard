@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -30,10 +30,10 @@
 #include "floorPanelBar.h"
 #include "floorBoard.h"
 #include "Preferences.h"
-#include "MidiTable.h"
-#include "sysxWriter.h"
+//#include "MidiTable.h"
+//#include "sysxWriter.h"
 #include "SysxIO.h"
-#include "globalVariables.h"
+//#include "globalVariables.h"
 
 #include "menuPage_assign1.h"
 #include "menuPage_assign2.h"
@@ -60,6 +60,8 @@
 #include "stompbox_ce.h"
 #include "stompbox_rv.h"
 #include "stompbox_ns.h"
+#include "bluetoothIO.h"
+#include "midiIO.h"
 
 floorBoard::floorBoard(QWidget *parent,
                        QString imagePathFloor,
@@ -70,11 +72,13 @@ floorBoard::floorBoard(QWidget *parent,
                        unsigned int panelBarOffset,
                        unsigned int borderWidth,
                        QPoint pos)
-                           : QWidget(parent)
+    : QWidget(parent)
 {
+    rtIO = new midiIO();
+    btIO = new bluetoothIO();
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QString setting = preferences->getPreferences("Scheme", "Colour", "select");
     //bool ok;
@@ -105,6 +109,11 @@ floorBoard::floorBoard(QWidget *parent,
     setFloorBoard();
 
     floorBoardDisplay *display = new floorBoardDisplay(this);
+    SysxIO *sysxIO = SysxIO::Instance();
+    QObject::connect(sysxIO, SIGNAL(rtSendSysx(QString)), rtIO, SLOT(sendSysxMsg(QString)));
+    QObject::connect(sysxIO, SIGNAL(rtSendMidi(QString)), rtIO, SLOT(sendMidi(QString)));
+    QObject::connect(sysxIO, SIGNAL(btSendSysx(QString)), btIO, SLOT(sendSysxMsg(QString)));
+    QObject::connect(sysxIO, SIGNAL(btSendMidi(QString)), btIO, SLOT(sendMidi(QString)));
     display->setPos(displayPos);
 
     floorPanelBar *panelBar = new floorPanelBar(this);
@@ -123,7 +132,7 @@ floorBoard::floorBoard(QWidget *parent,
     this->editDialog->hide();
     this->oldDialog = this->editDialog;
     //QObject::connect(this, SIGNAL( pageUpdateSignal() ), this->editDialog, SIGNAL(  update() ));
-     SysxIO *sysxIO = SysxIO::Instance();
+
     QObject::connect(sysxIO, SIGNAL(updateSignal()), this, SIGNAL(updateSignal()));
 
     QObject::connect(this, SIGNAL( resizeSignal(QRect) ), bankList, SLOT( updateSize(QRect) ) );
@@ -196,12 +205,13 @@ void floorBoard::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QRectF target(pos.x(), pos.y(), floorSize.width()*ratio, floorSize.height()*ratio);
     QRectF source(0.0, 0.0, floorSize.width(), floorSize.height());
 
     QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawPixmap(target, image, source);
     //this->setAcceptDrops(true);
 }
@@ -210,7 +220,7 @@ void floorBoard::setFloorBoard() {
 
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QPixmap imageFloor(imagePathFloor);
     QPixmap imagestompBG(imagePathStompBG);
@@ -232,7 +242,7 @@ void floorBoard::setFloorBoard() {
     this->structure_2->move(offset + (132*ratio), 144*ratio);
     QObject::connect(this, SIGNAL( structure_1_buttonSignal(bool)), this, SLOT( structure(bool) ) );
     QObject::connect(this, SIGNAL( structure_2_buttonSignal(bool)), this, SLOT( structure(bool) ) );
-
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.end();
 
     this->baseImage = buffer;
@@ -258,6 +268,7 @@ void floorBoard::initSize(QSize floorSize)
 
 QPoint floorBoard::getStompPos(int id)
 {
+    Q_UNUSED(id);
     return QPoint(0.0, 0.0);
 }
 
@@ -282,7 +293,7 @@ void floorBoard::setSize(QSize newSize)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     unsigned int oldOffset = offset;
     this->offset = newSize.width()*ratio - (997*ratio);
@@ -355,7 +366,7 @@ void floorBoard::initSoundSource()
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
 
     QVector<soundSource *> initSoundSources(5);
@@ -394,7 +405,7 @@ void floorBoard::initStomps()
 
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QList<signed int> fx;
     fx << 0 << 1 << 2 << 3 << 4 << 5 << 6 << 7;
@@ -467,12 +478,12 @@ void floorBoard::centerEditDialog()
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     //Preferences *preferences = Preferences::Instance();
     if(preferences->getPreferences("Window", "Single", "bool")=="true")
     {
-    int x = this->displayPos.x() + (((this->floorSize.width()*ratio - this->displayPos.x()) - this->editDialog->width()) / 2);
+        int x = this->displayPos.x() + (((this->floorSize.width()*ratio - this->displayPos.x()) - this->editDialog->width()) / 2);
         int y = this->pos.y() + ((((this->floorSize.height()*ratio) + (40*ratio)) - this->editDialog->height()) / 2);
         this->editDialog->move(x, y);
     };
@@ -527,55 +538,66 @@ void floorBoard::menuButtonSignal()
     Preferences *preferences = Preferences::Instance();
     if(preferences->getPreferences("Window", "Single", "bool")=="true")
     { this->oldDialog->hide();
-    this->editDialog->show();};
+        this->editDialog->show();};
 }
 
 void floorBoard::structure(bool value)
 {
+    Q_UNUSED(value);
     SysxIO *sysxIO = SysxIO::Instance();
-        if(structure_state == false)
-        { sysxIO->setFileSource("Structure", "02", "00", "2C", "01");
-            structure_state = true;
-            emit valueChanged("Structure", "Structure", "2");
-            emit structure_2_statusSignal(true);
-            emit structure_1_statusSignal(false);
-        }
-        else
-        {sysxIO->setFileSource("Structure", "02", "00", "2C", "00");
-            structure_state = false;
-            emit valueChanged("Structure", "Structure", "1");
-            emit structure_1_statusSignal(true);
-            emit structure_2_statusSignal(false);
-        };
-   update_structure();
+    if(structure_state == false)
+    {
+        sysxIO->setFileSource("Structure", "02", "00", "2C", "01");
+        structure_state = true;
+        emit valueChanged("Structure", "Structure", "2");
+        emit structure_2_statusSignal(true);
+        emit structure_1_statusSignal(false);
+    }
+    else
+    {
+        sysxIO->setFileSource("Structure", "02", "00", "2C", "00");
+        structure_state = false;
+        emit valueChanged("Structure", "Structure", "1");
+        emit structure_1_statusSignal(true);
+        emit structure_2_statusSignal(false);
+    };
+    update_structure();
 }
 
 void floorBoard::update_structure()
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->structure_2->move(offset + (421*ratio), 144*ratio);
     SysxIO *sysxIO = SysxIO::Instance();
-    int value2 = sysxIO->getSourceValue("Structure", "02", "00", "2C");
-    this->structure_2->changeValue((value2==0)?true:false);
-    emit structure_1_statusSignal((value2==1)?true:false);
-    emit structure_2_statusSignal((value2==1)?false:true);
-    value2 = sysxIO->getSourceValue("Structure", "00", "00", "00");
+    int value1 = sysxIO->getSourceValue("Structure", "02", "00", "2C");
+    this->structure_2->changeValue((value1==0)?true:false);
+    emit structure_1_statusSignal((value1==1)?true:false);
+    emit structure_2_statusSignal((value1==1)?false:true);
+    int value2 = sysxIO->getSourceValue("Structure", "00", "00", "00");
     if(value2 == 0)
     {
-    emit valueChanged("Modeling", "Mode", "Guitar");
-    modeling_bass->setId(25);
-    modeling->setId(1);
-    modeling_bass->hide();
-    modeling->show();
-    } else {
-    emit valueChanged("Modeling", "Mode", "Bass");
-    modeling_bass->setId(1);
-    modeling->setId(25);
-    modeling_bass->show();
-    modeling->hide();
+        emit valueChanged("Modeling", "Mode", "Guitar");
+        modeling_bass->setId(25);
+        modeling->setId(1);
+        modeling_bass->hide();
+        modeling->show();
+    }
+    else
+    {
+        emit valueChanged("Modeling", "Mode", "Bass");
+        modeling_bass->setId(1);
+        modeling->setId(25);
+        modeling_bass->show();
+        modeling->hide();
     };
+}
+
+void floorBoard::updateMode()
+{
+    this->editDialog->hide();
+    update_structure();
 }
 

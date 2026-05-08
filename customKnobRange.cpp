@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -30,7 +30,7 @@ customKnobRange::customKnobRange(QWidget *parent, QString area, QString hex1, QS
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->area = area;
     this->hex1 = hex1;
@@ -38,37 +38,34 @@ customKnobRange::customKnobRange(QWidget *parent, QString area, QString hex1, QS
     this->hexMin = hexMin;
     this->hexMax = hexMax;
     this->type = type;
-    //bool ok;
     int range;
     int rangeMin;
-    MidiTable *midiTable = MidiTable::Instance();
+
     if (this->area != "System"){this->area = "Structure";};
     if (this->type == "Min")
     {
         hex3 = hexMin;
-        range = QString(this->hexMax).toInt(&ok, 16) - 1;
-        rangeMin = midiTable->getRangeMinimum(this->area, hex1, hex2, hex3);
+        range = 126;//QString(this->hexMax).toInt(&ok, 16) - 1;
+        rangeMin = 0; //midiTable->getRangeMinimum(this->area, hex1, hex2, hex3);
     }
     else
     {
         hex3 = hexMax;
-        range = midiTable->getRange(this->area, hex1, hex2, hex3);
-        rangeMin = QString(this->hexMin).toInt(&ok, 16) + 1;
+        range = 127; //midiTable->getRange(this->area, hex1, hex2, hex3);
+        rangeMin = 1;//QString(this->hexMin).toInt(&ok, 16) + 1;
     };
 
-
-
-    QPoint bgPos = QPoint((5*ratio)-(6*ratio), (4*ratio)-(7*ratio)); // Correction needed y-3.
-    QPoint knobPos = QPoint(5*ratio, 4*ratio); // Correction needed y+1 x-1.
+    QPoint bgPos = QPoint((-1*ratio), (-3*ratio)); // Correction needed y-3.
+    QPoint knobPos = QPoint(6*ratio, 5*ratio); // Correction needed y+1 x-1.
 
     QLabel *newBackGround = new QLabel(this);
-    newBackGround->setPixmap(QPixmap(":/images/knobbgn.png").scaled(49*ratio,50*ratio));
+    newBackGround->setPixmap(QPixmap(":/images/knobbgn.png").scaled(50*ratio,50*ratio, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     newBackGround->move(bgPos);
 
     QString imagePath(":/images/knob.png");
     unsigned int imageRange = 100;
     this->knob = new customRangeDial(0, rangeMin, range, 1, 10, knobPos, this, this->area, hex1, hex2, hex3, this->type, imagePath, imageRange);
-    this->setFixedSize(newBackGround->pixmap()->size() - QSize(0, 4)); // Correction needed h-4 - space between knob and bottom label.
+    this->setFixedSize(newBackGround->pixmap(Qt::ReturnByValue).size() - QSize(0, 4)); // Correction needed h-4.
 
     QObject::connect(this, SIGNAL( updateSignal() ),
                      this->parent(), SIGNAL( updateSignal() ));
@@ -105,6 +102,7 @@ void customKnobRange::valueChanged(int value, QString hex1, QString hex2, QStrin
     if(valueHex.length() < 2) valueHex.prepend("0");
 
     SysxIO *sysxIO = SysxIO::Instance(); bool ok;
+
     if(midiTable->isData(this->area, hex1, hex2, hex3))
     {
         int maxRange = QString("7F").toInt(&ok, 16) + 1;
@@ -124,6 +122,14 @@ void customKnobRange::valueChanged(int value, QString hex1, QString hex2, QStrin
     };
 
     QString valueStr = midiTable->getValue(this->area, hex1, hex2, hex3, valueHex);
-    if (this->type == "Min"){	emit updateDisplayMin(valueStr);} else { emit updateDisplayMax(valueStr); };
+
+    if (this->type == "Min")
+    {
+        emit updateDisplayMin(valueStr);
+    }
+    else
+    {
+        emit updateDisplayMax(valueStr);
+    };
     emit updateSignal();
 }

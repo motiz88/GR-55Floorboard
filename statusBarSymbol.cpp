@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -31,7 +31,7 @@ statusBarSymbol::statusBarSymbol(QWidget *parent, QString imagePath)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 	this->imagePath = imagePath;
     QSize imageSize = QPixmap(imagePath).size();
     this->symbolSize =  QSize((imageSize.width()/4), imageSize.height());
@@ -44,20 +44,18 @@ void statusBarSymbol::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
     QRectF target(0.0 , 0.0, symbolSize.width()*ratio, symbolSize.height()*ratio);
     QRectF source(xOffset, 0.0, symbolSize.width(), symbolSize.height());
 	QPixmap image(imagePath);
 
 	QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
 	painter.drawPixmap(target, image, source);
 }
 
 void statusBarSymbol::setOffset(int imageNr)
 {
-    Preferences *preferences = Preferences::Instance();
-    bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
     this->xOffset = imageNr*symbolSize.width();
 	this->update();
 }

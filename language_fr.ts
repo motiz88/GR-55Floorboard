@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.0" language="fr_FR">
-<defaultcodec>UTF-8</defaultcodec>
+<TS version="2.1" language="fr_FR">
 <context>
     <name>QObject</name>
     <message>
@@ -24,7 +23,7 @@
         <location filename="bankTreeList.cpp" line="617"/>
         <source>Please make sure the </source>
         <translatorcomment>French grammar makes this translation error-prone; depending on the word that will follow (gender) or the sense (&quot;make sure that you ...&quot; against &quot;make sure you ...&quot;), there can be 3 to 4 different ending to the current sentence - Therefore, I recommend limiting this string to the neutral form and have the attached strings modified instead (as I&apos;ll be able to adapt depending on gender and number)</translatorcomment>
-        <translation type="unfinished">Veuillez vous assurer</translation>
+        <translation>Veuillez vous assurer</translation>
     </message>
     <message>
         <location filename="bankTreeList.cpp" line="599"/>
@@ -51,7 +50,7 @@
         <location filename="bulkLoadDialog.cpp" line="221"/>
         <source>This is not a known </source>
         <translatorcomment>1. French grammar requires the subject to be before the adjective (&apos;blue parrot&apos; -&gt; &apos;perroquet bleu&apos;); therefore, &apos;known&apos; will have to be after the missing string. 2. Gender: &apos;a&apos; in French can either be &apos;un&apos; (male) or &apos;une (female) depending on the gender of the object/name it refers to (&apos;un GR-55&apos; but &apos;une guitare&apos;), therefore, the article must be stored within the missing string.</translatorcomment>
-        <translation type="unfinished">Ce n&apos;est pas </translation>
+        <translation>Ce n&apos;est pas </translation>
     </message>
     <message>
         <location filename="bulkLoadDialog.cpp" line="221"/>
@@ -128,23 +127,23 @@
     <message>
         <location filename="preferencesPages.cpp" line="36"/>
         <source>Patch folder</source>
-        <translation>Dossier de Patch</translation>
+        <translation>Dossier des correctifs</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="38"/>
         <location filename="preferencesPages.cpp" line="392"/>
         <source>Select the default folder for storing patches.</source>
-        <translation>Choisissez le dossier par défaut pour le stockage des patches.</translation>
+        <translation>Sélectionnez la valeur par défaut pour le stockage des patchs</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="39"/>
         <source>Default patch folder:</source>
-        <translation>Dossier de patch par défaut :</translation>
+        <translation>Dossier des correctifs par défaut</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="41"/>
         <source>Browse</source>
-        <translation>Parcourir</translation>
+        <translation>Parcourir </translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="84"/>
@@ -154,7 +153,7 @@
     <message>
         <location filename="preferencesPages.cpp" line="86"/>
         <source>Select your midi in and out device.</source>
-        <translation>Choisissez vos appareils midi in et out.</translation>
+        <translation>Sélectionnez votre appareil midi in and out</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="87"/>
@@ -169,7 +168,7 @@
     <message>
         <location filename="preferencesPages.cpp" line="92"/>
         <source>Select midi-in device</source>
-        <translation>Choisissez l&apos;appareil Midi in</translation>
+        <translation>Choisir un appareil midi-in</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="112"/>
@@ -184,7 +183,7 @@
     <message>
         <location filename="preferencesPages.cpp" line="155"/>
         <source>Debug mode.</source>
-        <translation>Mode de déboguage.</translation>
+        <translation>Mode débogage</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="159"/>
@@ -204,17 +203,17 @@
     <message>
         <location filename="preferencesPages.cpp" line="222"/>
         <source>Window settings</source>
-        <translation>Paramètres de la fenêtre</translation>
+        <translation>Paramètres de Windows</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="224"/>
         <source>Select if you want the window position to be saved on exit.</source>
-        <translation>Choisissez si vous désirez que la position de fenêtre soit sauvegardée en quittant.</translation>
+        <translation>Sélectionnez si vous souhaitez que la position de Windows soit sauvegardée à la</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="225"/>
         <source>Restore window</source>
-        <translation>Restauration de la fenêtre</translation>
+        <translation>Restaurer les fenêtres</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="226"/>
@@ -224,7 +223,7 @@
     <message>
         <location filename="preferencesPages.cpp" line="227"/>
         <source>Single Window Layout</source>
-        <translation>Affichage dans une fenêtre unique</translation>
+        <translation>Mise en page des fenêtres uniques</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="228"/>
@@ -234,17 +233,17 @@
     <message>
         <location filename="preferencesPages.cpp" line="251"/>
         <source>Show splash screen</source>
-        <translation>Afficher l&apos;écran de démarrage</translation>
+        <translation>Affiche l&apos;écran d&apos;accueil </translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="253"/>
         <source>Disable or enable the splash screen.</source>
-        <translation>Désactivez ou activez l&apos;écran de démarrage.</translation>
+        <translation>Désactiver ou activer l&apos;écran d&apos;accueil</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="254"/>
         <source>Splash screen</source>
-        <translation>Ecran de démarrage</translation>
+        <translation>Écran de présentation</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="286"/>
@@ -290,12 +289,12 @@
         <location filename="preferencesPages.cpp" line="315"/>
         <location filename="preferencesPages.cpp" line="379"/>
         <source>Changes take effect on next startup</source>
-        <translation>Les changements entreront en vigueur au prochain démarrage</translation>
+        <translation>Les changements prennent effet lors du prochain démarrage</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="333"/>
         <source>Window Style Selection</source>
-        <translation>Choix du style de fenêtre</translation>
+        <translation>Sélection du style de Windows</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="335"/>
@@ -321,7 +320,7 @@
     <message>
         <location filename="preferencesPages.cpp" line="356"/>
         <source>Colour Scheme Selection</source>
-        <translation>Choix de la palette de couleurs</translation>
+        <translation>Sélection des couleurs</translation>
     </message>
     <message>
         <location filename="preferencesPages.cpp" line="358"/>
@@ -363,7 +362,7 @@
         <location filename="sysxWriter.cpp" line="325"/>
         <source>This is not a </source>
         <translatorcomment>Gender: &quot;a&quot; can either be &apos;un&apos; or &apos;une&apos; depending on the gender of the following string. -Removed to be implemented in the subject string.</translatorcomment>
-        <translation type="unfinished">Ce n&apos;est pas </translation>
+        <translation>Ce n&apos;est pas </translation>
     </message>
     <message>
         <location filename="sysxWriter.cpp" line="325"/>
@@ -407,7 +406,7 @@
         <location filename="SysxIO.cpp" line="134"/>
         <source>should have been</source>
         <translatorcomment>Plural: In French grammar, verbs are conjugated differently depending on the person addressed (I, you, him/her, us, you (several), them) - &apos;devrait&apos; is singular (one thing should have been) and could sometimes be spelled &apos;devraient&apos; (several things should have been).</translatorcomment>
-        <translation type="unfinished">devrait avoir été</translation>
+        <translation>devrait avoir été</translation>
     </message>
     <message>
         <location filename="SysxIO.cpp" line="295"/>
@@ -463,7 +462,7 @@
         <location filename="SysxIO.cpp" line="1220"/>
         <source> FloorBoard connection Error !!</source>
         <translatorcomment>Translated as &apos;Error connecting to the floorboard&apos;, assuming the GR-55 is the floorboard being referred to - If this is meant to read &apos; Error connecting the FloorBoard software&apos;, This should be re-written as &apos;Erreur de raccordement du Flooboard&apos;.</translatorcomment>
-        <translation type="unfinished">Erreur de raccordement au pédalier ! !</translation>
+        <translation>Erreur de raccordement au pédalier ! !</translation>
     </message>
     <message>
         <location filename="SysxIO.cpp" line="1225"/>
@@ -489,7 +488,7 @@
         <location filename="SysxIO.cpp" line="1248"/>
         <source>Sync to </source>
         <translatorcomment>Assuming this is the verb in its infinitive form (&apos;to Sync&apos;), instead of the conjugated form (which requires knowing the gender and quantity to be used)</translatorcomment>
-        <translation type="unfinished">Synchroniser vers </translation>
+        <translation>Synchroniser vers </translation>
     </message>
 </context>
 <context>
@@ -543,7 +542,7 @@
         <location filename="bankTreeList.cpp" line="577"/>
         <source>Patch from </source>
         <translatorcomment>Depending where &apos;from&apos; is (gender and quantity) the article &apos;du&apos; (single, masculine) could be &apos;des&apos; (plural - all genders) or &apos;de la&apos; (single, feminine).</translatorcomment>
-        <translation type="unfinished">Patch du </translation>
+        <translation>Patch du </translation>
     </message>
     <message>
         <location filename="bankTreeList.cpp" line="747"/>
@@ -581,7 +580,7 @@
     <message>
         <location filename="bulkEditDialog.cpp" line="68"/>
         <source>Cancel</source>
-        <translation>Annulation</translation>
+        <translation>Annuler</translation>
     </message>
     <message>
         <location filename="bulkEditDialog.cpp" line="72"/>
@@ -684,7 +683,7 @@
     <message>
         <location filename="bulkLoadDialog.cpp" line="99"/>
         <source>Cancel</source>
-        <translation>Annulation</translation>
+        <translation>Annuler</translation>
     </message>
     <message>
         <location filename="bulkLoadDialog.cpp" line="103"/>
@@ -963,7 +962,7 @@
         <location filename="editPage.cpp" line="241"/>
         <source>a lit button indicates and effect is ON</source>
         <translatorcomment>I assumed a mistake in the english sentence: &apos;a lit button indicates an(d) effect is ON&apos;</translatorcomment>
-        <translation type="unfinished">un bouton allumé indique qu&apos;un effet est ACTIF</translation>
+        <translation>un bouton allumé indique qu&apos;un effet est ACTIF</translation>
     </message>
     <message>
         <location filename="editPage.cpp" line="271"/>
@@ -1013,7 +1012,7 @@
         <location filename="editWindow.cpp" line="76"/>
         <source>ClipBd 2 Paste</source>
         <oldsource>Temp 2 Partial</oldsource>
-        <translation type="unfinished">Presse-papier 2 Collage</translation>
+        <translation>Presse-papier 2 Collage</translation>
     </message>
     <message>
         <location filename="editWindow.cpp" line="70"/>
@@ -1024,19 +1023,19 @@
         <location filename="editWindow.cpp" line="85"/>
         <source>ClipBd 3 Paste</source>
         <oldsource>Temp 3 Partial</oldsource>
-        <translation type="unfinished">Presse-papier 3 Collage</translation>
+        <translation>Presse-papier 3 Collage</translation>
     </message>
     <message>
         <location filename="editWindow.cpp" line="94"/>
         <source>ClipBd 4 Paste</source>
         <oldsource>Temp 4 Partial</oldsource>
-        <translation type="unfinished">Presse-papier 4 Collage</translation>
+        <translation>Presse-papier 4 Collage</translation>
     </message>
     <message>
         <location filename="editWindow.cpp" line="103"/>
         <source>ClipBd 5 Paste</source>
         <oldsource>Temp 5 Partial</oldsource>
-        <translation type="unfinished">Presse-papier 5 Collage</translation>
+        <translation>Presse-papier 5 Collage</translation>
     </message>
     <message>
         <location filename="editWindow.cpp" line="112"/>
@@ -1060,7 +1059,7 @@
         <location filename="editWindow.cpp" line="504"/>
         <location filename="editWindow.cpp" line="545"/>
         <source>patch must be copied to clipboard first</source>
-        <translation type="unfinished">le patch doit d&apos;abord être copié dans le presse papier</translation>
+        <translation>le patch doit d&apos;abord être copié dans le presse papier</translation>
     </message>
 </context>
 <context>
@@ -1126,7 +1125,7 @@
         <location filename="floorBoardDisplay.cpp" line="1116"/>
         <source> FloorBoard</source>
         <translatorcomment>Is this the term for the GR-55 or the software&apos;s name? I assumed the GR-55 (A floorboard is called a &apos;pédalier&apos; in French)</translatorcomment>
-        <translation type="unfinished"> Pédalier</translation>
+        <translation> Pédalier</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="89"/>
@@ -1137,7 +1136,7 @@
         <location filename="floorBoardDisplay.cpp" line="92"/>
         <source>Clicking on this will load a patch from a predefined selection.&lt;br&gt;patches place in the Init Patches folder will appear in this list at the start of the next session.</source>
         <translatorcomment>Assuming an error in the english version: &apos;&lt;...&gt;patches place(d) in the Init Patches folder&lt;...&gt;&apos;</translatorcomment>
-        <translation type="unfinished">Cliquer ceci chargera un patch depuis un emplacement pré-défini.&lt;br&gt;Les patches placés dane le sous-dossier &apos;/init&apos; apparaîtront dans cette liste au prochain démarrage.</translation>
+        <translation>Cliquer ceci chargera un patch depuis un emplacement pré-défini.&lt;br&gt;Les patches placés dane le sous-dossier &apos;/init&apos; apparaîtront dans cette liste au prochain démarrage.</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="95"/>
@@ -1148,7 +1147,7 @@
         <location filename="floorBoardDisplay.cpp" line="97"/>
         <source>Connect</source>
         <translatorcomment>Assuming the action or infinitive form rather than the conjugated imperative one (&apos;Please connect&apos;)</translatorcomment>
-        <translation type="unfinished">Connecter</translation>
+        <translation>Connexion</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="98"/>
@@ -1159,13 +1158,13 @@
         <location filename="floorBoardDisplay.cpp" line="99"/>
         <source>Write</source>
         <translatorcomment>Assuming the action or infinitive form rather than the conjugated imperative one (&apos;you write&apos;)</translatorcomment>
-        <translation type="unfinished">Ecrire</translation>
+        <translation>Ecrire</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="100"/>
         <source>Write Button&lt;br&gt;if the patch number displays [temp buffer]&lt;br&gt;the current patch is sent to the GR-55 temporary memory only&lt;br&gt;or else the patch will be written to the displayed patch memory location.</source>
         <translatorcomment>NOTE for Toff.: Need to ensure [temp buffer] is indeed translated in the display as &apos;mémoire temporaire&apos;</translatorcomment>
-        <translation type="unfinished">Bouton d&apos;écriture&lt;br&gt;Si l&apos;affichage du numéro de patch indique [mémoire temporaire]&lt;br&gt;seul le patch courant est envoyé vers la mémoire temporaire du GR-55&lt;br&gt;sinon le patch sera enregistré à l&apos;emplacement mémoire indiqué.</translation>
+        <translation>Bouton d&apos;écriture&lt;br&gt;Si l&apos;affichage du numéro de patch indique [mémoire temporaire]&lt;br&gt;seul le patch courant est envoyé vers la mémoire temporaire du GR-55&lt;br&gt;sinon le patch sera enregistré à l&apos;emplacement mémoire indiqué.</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="101"/>
@@ -1215,17 +1214,17 @@
     <message>
         <location filename="floorBoardDisplay.cpp" line="108"/>
         <source>Normal PU</source>
-        <translation type="unfinished">PU normal</translation>
+        <translation>PU normal</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="110"/>
         <source>Structure 1</source>
-        <translation type="unfinished">Structure 1</translation>
+        <translation>Structure 1</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="112"/>
         <source>Structure 2</source>
-        <translation type="unfinished">Structure 2</translation>
+        <translation>Structure 2</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="114"/>
@@ -1291,7 +1290,7 @@
         <location filename="floorBoardDisplay.cpp" line="134"/>
         <source>Equalizer</source>
         <translatorcomment>I checked in the French manual for the official terminology - They use the above - You might prefer the translation of the English term -&gt; &apos;Egaliseur&apos;</translatorcomment>
-        <translation type="unfinished">EQ</translation>
+        <translation>EQ</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="137"/>
@@ -1348,7 +1347,7 @@
         <location filename="floorBoardDisplay.cpp" line="166"/>
         <location filename="floorBoardDisplay.cpp" line="170"/>
         <source>Patch Copy</source>
-        <translation>Copie de patch</translation>
+        <translation>Copie du patch</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="155"/>
@@ -1366,7 +1365,7 @@
         <location filename="floorBoardDisplay.cpp" line="168"/>
         <location filename="floorBoardDisplay.cpp" line="172"/>
         <source>Patch Paste</source>
-        <translation>Collage de patch</translation>
+        <translation>Coller le patch</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="157"/>
@@ -1376,12 +1375,12 @@
         <location filename="floorBoardDisplay.cpp" line="173"/>
         <source>Paste current patch from clipboard&lt;br&gt;pressing this button will load the current patch to a clipboard&lt;br&gt;the clipboard is re-loaded&lt;br&gt;from the previous session copy.</source>
         <translatorcomment>I translated the actual english sentence, but was wondering if there was a mistake as &apos;paste from cliboard&apos; is described as &apos;load to a clipboard&apos; which would probably be the description for Copy instead?</translatorcomment>
-        <translation type="unfinished">Coller le patch courant depuis le Presse-papiers&lt;br&gt;Appuyer sur ce bouton chargera le patch courant vers un Presse-papiers&lt;br&gt;Le Presse-papiers est re-chargé&lt;br&gt;à partir de la copie de la session précédente.</translation>
+        <translation>Coller le patch courant depuis le Presse-papiers&lt;br&gt;Appuyer sur ce bouton chargera le patch courant vers un Presse-papiers&lt;br&gt;Le Presse-papiers est re-chargé&lt;br&gt;à partir de la copie de la session précédente.</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="284"/>
         <source>init patch</source>
-        <translation>initialisation du patch</translation>
+        <translation>Initialisation des patches</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="291"/>
@@ -1463,7 +1462,7 @@
         <location filename="floorBoardDisplay.cpp" line="1043"/>
         <source> FloorBoard connection Error !!</source>
         <translatorcomment>Is this the term for the GR-55 or the software&apos;s name? I assumed the GR-55 (A floorboard is called a &apos;pédalier&apos; in French)</translatorcomment>
-        <translation type="unfinished">Erreur de raccordement au pédalier ! !</translation>
+        <translation>Erreur de raccordement au pédalier ! !</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="1022"/>
@@ -1479,7 +1478,7 @@
         <location filename="floorBoardDisplay.cpp" line="1024"/>
         <source>&lt;br&gt;Midi loopback detected, ensure midi device &apos;thru&apos; is switched off.</source>
         <translatorcomment>I assumed this meant &apos;Make sure the midi device connected has &apos;thru&apos; switched off&apos; - Otherwise, if there is a parameter called &apos;midi device thru&apos; that I am not aware of, please change the sentence to &apos;&lt;br&gt; Boucle midi détectée, assurez-vous que &apos;midi device thru&apos; est désactivé&apos;.</translatorcomment>
-        <translation type="unfinished">&lt;br&gt; Boucle midi détectée, assurez-vous que &apos;thru&apos; est désactivé sur le périphérique midi.</translation>
+        <translation>&lt;br&gt; Boucle midi détectée, assurez-vous que &apos;thru&apos; est désactivé sur le périphérique midi.</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="1034"/>
@@ -1532,7 +1531,7 @@
         <location filename="floorBoardDisplay.cpp" line="1128"/>
         <source> and can&apos;t be undone. </source>
         <translatorcomment>Depending on the gender of what cannot be cancelled, the last word needs to be adapted (&apos;annulé&apos; (M) or &apos;annulée&apos; (F)) - I assumed it was the action of overwritting, which is male.</translatorcomment>
-        <translation type="unfinished">et ne peut pas être annulé.</translation>
+        <translation>et ne peut pas être annulé.</translation>
     </message>
     <message>
         <location filename="floorBoardDisplay.cpp" line="1129"/>
@@ -1570,12 +1569,12 @@
         <location filename="mainWindow.cpp" line="565"/>
         <source> FloorBoard</source>
         <translatorcomment>Is this the term for the GR-55 or the software&apos;s name? I assumed the GR-55 (a floorboard is called a &apos;pédalier&apos; in French)</translatorcomment>
-        <translation type="unfinished"> Pédalier</translation>
+        <translation> Pédalier</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="125"/>
         <source>&amp;Load Patch File... (*.g5l, *.mid, *.syx)</source>
-        <translation>&amp;Charger un fichier de Patch... (*.g5l, *.mid, *.syx)</translation>
+        <translation>&amp;Charger le fichier correctif... (*.g5l, *.mid, *.syx)</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="126"/>
@@ -1606,7 +1605,7 @@
     <message>
         <location filename="mainWindow.cpp" line="136"/>
         <source>&amp;Export &amp;SYX Patch...  (*.syx)</source>
-        <translation>&amp;Exporter comme Patch &amp;SYX... (*.syx)</translation>
+        <translation>&amp;Exporter le patch Syx... (*.syx)</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="137"/>
@@ -1621,7 +1620,7 @@
     <message>
         <location filename="mainWindow.cpp" line="141"/>
         <source>&amp;Export &amp;SMF Patch... (*.mid)</source>
-        <translation>&amp;Exporter comme Patch SMF... (*.mid)</translation>
+        <translation>&amp;Exporter le patch SMF... (*.mid)</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="142"/>
@@ -1636,7 +1635,7 @@
     <message>
         <location filename="mainWindow.cpp" line="146"/>
         <source>Save As G5L Patch... (*.g5l)</source>
-        <translation>Enregistrer comme Patch G5L... (*.g5l)</translation>
+        <translation>Enregistrer sous forme de patch G5l... (*.g5l)</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="147"/>
@@ -1661,12 +1660,12 @@
     <message>
         <location filename="mainWindow.cpp" line="153"/>
         <source>Load System Data to GR-55</source>
-        <translation>Charger les données système vers le GR-55</translation>
+        <translation>Système de chargement et données globales  dans le Gr55</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="156"/>
         <source>Save System and Global Data to File...</source>
-        <translation>Sauvegarder les données système et globales vers un fichier...</translation>
+        <translation>Charger le système et les données globales dans le fichier</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="157"/>
@@ -1691,12 +1690,12 @@
     <message>
         <location filename="mainWindow.cpp" line="163"/>
         <source>Load Bulk Data to GR-55</source>
-        <translation>Charger les données en bloc vers le GR-55</translation>
+        <translation>Charger le fichier de patchs en vrac dans le Gr55</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="166"/>
         <source>Save Bulk GR-55 Patches to File...</source>
-        <translation>Sauvegarder en bloc les Patches du GR-55 vers un fichier ...</translation>
+        <translation>Enregistrer le patch Gr55 en vrac dans le fichier.</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="167"/>
@@ -1711,7 +1710,7 @@
     <message>
         <location filename="mainWindow.cpp" line="171"/>
         <source>E&amp;xit</source>
-        <translation>&amp;Quitter</translation>
+        <translation>&amp;Sortie</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="172"/>
@@ -1751,12 +1750,12 @@
     <message>
         <location filename="mainWindow.cpp" line="181"/>
         <source>&amp;Change Patch to Guitar Mode</source>
-        <translation>&amp;Changer le patch vers le mode Guitare</translation>
+        <translation>&amp;Changer le patch en mode guitare</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="186"/>
         <source>&amp;Change Patch to Bass Mode</source>
-        <translation>&amp;Changer le patch vers le mode Basse</translation>
+        <translation>&amp;Changer le patch en mode Basse</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="187"/>
@@ -1771,7 +1770,7 @@
     <message>
         <location filename="mainWindow.cpp" line="192"/>
         <source>Upload patch to V-Guitar Forums</source>
-        <translation>Poster un Patch sur V-Guitar Forums</translation>
+        <translation>Dépôt de patchs sur le forum V-guitar</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="193"/>
@@ -1781,7 +1780,7 @@
     <message>
         <location filename="mainWindow.cpp" line="196"/>
         <source>Patch Text Summary</source>
-        <translation>Texte de résumé du Patch</translation>
+        <translation>Résumé texte du patch</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="197"/>
@@ -1791,7 +1790,7 @@
     <message>
         <location filename="mainWindow.cpp" line="200"/>
         <source>System/Global Text Summary</source>
-        <translation type="unfinished">Texte du résumé Système / Global</translation>
+        <translation>Résumé global du système/texte</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="201"/>
@@ -1811,7 +1810,7 @@
     <message>
         <location filename="mainWindow.cpp" line="208"/>
         <source>GR-55 FloorBoard &amp;Help</source>
-        <translation>&amp;Aide de GR-55 FloorBoard</translation>
+        <translation>&amp;Gr-55 aide pour les niveaux</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="209"/>
@@ -1822,12 +1821,12 @@
         <location filename="mainWindow.cpp" line="210"/>
         <source>Help page to assist with GR-55 FloorBoard functions.</source>
         <translatorcomment>I assumed this referred to the help page to provide assistance with the software functions, if this actually refers to the GR-55 unit&apos;s functions I would need to rephrase.</translatorcomment>
-        <translation type="unfinished">Page d&apos;aide pour assistance sur les fonctions de GR-55 FloorBoard.</translation>
+        <translation>Page d&apos;aide pour assistance sur les fonctions de GR-55 FloorBoard.</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="213"/>
         <source>Whats This? description of items under the mouse cursor</source>
-        <translation>Qu&apos;est-ce-donc? Affiche le descriptif des éléments qui sont sous le curseur de la souris</translation>
+        <translation>Qu&apos;est-ce que c&apos;est ? Description de l&apos;objet sous le curseur de la souris</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="214"/>
@@ -1842,7 +1841,7 @@
     <message>
         <location filename="mainWindow.cpp" line="218"/>
         <source>GR-55 FloorBoard &amp;Webpage</source>
-        <translation>Site &amp;Internet de GR-55 FloorBoard</translation>
+        <translation>&amp;Page web du panneau Gr-55</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="219"/>
@@ -1852,7 +1851,7 @@
     <message>
         <location filename="mainWindow.cpp" line="222"/>
         <source>Donate towards GR-55 test equipment</source>
-        <translation>Faire un don en faveur des tests matériels du GR-55</translation>
+        <translation>Faites un don si vous appréciez ce logiciel</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="223"/>
@@ -1883,7 +1882,7 @@
     <message>
         <location filename="mainWindow.cpp" line="234"/>
         <source>&amp;About GR-55FloorBoard</source>
-        <translation>&amp;A propos de GR-55 FloorBoard</translation>
+        <translation>&amp;A propos du Gr-55</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="235"/>
@@ -2014,7 +2013,7 @@
         <location filename="mainWindow.cpp" line="577"/>
         <source>Are you sure you want to write to the </source>
         <translatorcomment>Depending what will be &apos;written to&apos;, gender and quantity can differ - therefore, it can be &apos;le&apos;, &apos;la&apos; or &apos;les&apos;.</translatorcomment>
-        <translation type="unfinished">Êtes-vous sûr de vouloir écrire dans le</translation>
+        <translation>Êtes-vous sûr de vouloir écrire dans le</translation>
     </message>
     <message>
         <location filename="mainWindow.cpp" line="590"/>
@@ -2329,7 +2328,7 @@
         <location filename="midiIO.cpp" line="91"/>
         <location filename="midiIO.cpp" line="139"/>
         <source>no midi device available</source>
-        <translation>aucun périphérique MIDI disponible</translation>
+        <translation>Aucun appareil midi disponible</translation>
     </message>
     <message>
         <location filename="midiIO.cpp" line="116"/>
@@ -2401,17 +2400,17 @@
     <message>
         <location filename="preferencesDialog.cpp" line="90"/>
         <source>General</source>
-        <translation>Général</translation>
+        <translation>Généralités</translation>
     </message>
     <message>
         <location filename="preferencesDialog.cpp" line="96"/>
         <source>USB/Midi</source>
-        <translation>USB / Midi</translation>
+        <translation>Usb/Midi</translation>
     </message>
     <message>
         <location filename="preferencesDialog.cpp" line="102"/>
         <source>Window</source>
-        <translation>Fenêtre</translation>
+        <translation>Window</translation>
     </message>
     <message>
         <location filename="preferencesDialog.cpp" line="108"/>
@@ -2421,7 +2420,7 @@
     <message>
         <location filename="preferencesDialog.cpp" line="114"/>
         <source>Look/Style</source>
-        <translation>Apparence / Style</translation>
+        <translation>Apparence/style</translation>
     </message>
 </context>
 <context>
@@ -2532,7 +2531,7 @@
         <location filename="soundSource_synth_a.cpp" line="77"/>
         <source>String level</source>
         <translatorcomment>This is for singular (1 string)</translatorcomment>
-        <translation type="unfinished">Niveau de la corde</translation>
+        <translation>Niveau de la corde</translation>
     </message>
     <message>
         <location filename="soundSource_synth_a.cpp" line="86"/>
@@ -2581,7 +2580,7 @@
     <message>
         <location filename="soundSource_synth_b.cpp" line="78"/>
         <source>String level</source>
-        <translation type="unfinished">Niveau de la corde</translation>
+        <translation>Niveau de la corde</translation>
     </message>
     <message>
         <location filename="soundSource_synth_b.cpp" line="87"/>
@@ -2759,7 +2758,7 @@
         <location filename="summaryDialog.cpp" line="353"/>
         <source>Will Print the current Dialog to the prefered printer&lt;br&gt;printed text will be simular to the screen layout.</source>
         <translatorcomment>I believe there is a spelling error on &apos;simular&apos; in the english sentence.</translatorcomment>
-        <translation type="unfinished">Imprimera la boîte de dialogue courante sur l&apos;imprimante par défaut&lt;br&gt;Le texte imprimé sera similaire à l&apos;écran actuel.</translation>
+        <translation>Imprimera la boîte de dialogue courante sur l&apos;imprimante par défaut&lt;br&gt;Le texte imprimé sera similaire à l&apos;écran actuel.</translation>
     </message>
     <message>
         <location filename="summaryDialog.cpp" line="351"/>
@@ -2792,7 +2791,7 @@
         <location filename="summaryDialog.cpp" line="385"/>
         <source>GR-55 Patch Summary of </source>
         <translatorcomment>Not sure about the meaning of the sentence - I need to locate it in the software</translatorcomment>
-        <translation type="unfinished">Résumé des Patches GR-55 de</translation>
+        <translation>Résumé des Patches GR-55 de</translation>
     </message>
     <message>
         <location filename="summaryDialog.cpp" line="454"/>
@@ -2856,7 +2855,7 @@
     <message>
         <location filename="summaryDialogPatchList.cpp" line="110"/>
         <source> Patch List Summary</source>
-        <translation>Résumé de la liste du Patch</translation>
+        <translation>Résumé de la liste des correctifs utilisateurs du Gr55</translation>
     </message>
     <message>
         <location filename="summaryDialogPatchList.cpp" line="144"/>

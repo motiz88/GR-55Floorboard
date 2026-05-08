@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -25,6 +25,7 @@
 #include "customButton.h"
 #include "globalVariables.h"
 #include "Preferences.h"
+#include <QTouchEvent>
 
 customButton::customButton(bool active, QPoint buttonPos, QWidget *parent, QString hex1, QString hex2, QString hex3, 
 						   QString imagePath)
@@ -32,7 +33,7 @@ customButton::customButton(bool active, QPoint buttonPos, QWidget *parent, QStri
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
 	this->hex1 = hex1;
 	this->hex2 = hex2;
@@ -56,7 +57,8 @@ customButton::customButton(QString text, bool active, QPoint buttonPos, QWidget 
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
 
 	this->active = active;
 	this->text = text;
@@ -67,13 +69,13 @@ customButton::customButton(QString text, bool active, QPoint buttonPos, QWidget 
 	setOffset(0);
     setGeometry(buttonPos.x(), buttonPos.y(), buttonSize.width()*ratio, buttonSize.height()*ratio);
 
-	QLabel *textLabel = new QLabel(this);
+    textLabel = new QLabel(this);
 	textLabel->setObjectName("button");
-    QFont Mfont( "Arial", 9*ratio, QFont::Bold);
+    QFont Mfont( "Arial", 9*fratio, QFont::Normal);
     textLabel->setFont(Mfont);
 	textLabel->setText(this->text);
 	textLabel->setAlignment(Qt::AlignCenter);
-    textLabel->setGeometry(0, (buttonSize.height() - textLabel->height())/2, buttonSize.width()*ratio, textLabel->height()*ratio);
+    textLabel->setGeometry(0, (buttonSize.height() - textLabel->height())/2*ratio, buttonSize.width()*ratio, textLabel->height()*ratio);
 
 	timer = new QTimer(this);
     QObject::connect(timer, SIGNAL(timeout()), this, SLOT(blink()) );
@@ -82,17 +84,23 @@ customButton::customButton(QString text, bool active, QPoint buttonPos, QWidget 
                 this->parent(), SLOT( valueChanged(bool, QString, QString, QString) ));
 }
 
+void customButton::setText(QString txt)
+{
+    textLabel->setText(txt);
+};
+
 void customButton::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QRectF target(0.0 , 0.0, buttonSize.width()*ratio, buttonSize.height()*ratio);
 	QRectF source(0.0, yOffset, buttonSize.width(), buttonSize.height());
 	QPixmap image(imagePath);
 
 	QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
 	painter.drawPixmap(target, image, source);
 }
 
@@ -117,6 +125,7 @@ void customButton::mousePressEvent(QMouseEvent *event)
 		};
 		setFocus();
 	};
+    event->accept();
 }
 
 void customButton::mouseReleaseEvent(QMouseEvent *event)
@@ -136,6 +145,7 @@ void customButton::mouseReleaseEvent(QMouseEvent *event)
 		};
 		clearFocus();
 	};
+    event->accept();
 }
 
 void customButton::emitValue(bool value)
@@ -155,8 +165,29 @@ void customButton::mouseMoveEvent(QMouseEvent *event)
 {
     if (!(event->buttons() == Qt::LeftButton) && (event->pos() - dragStartPosition).manhattanLength() < QApplication::startDragDistance())
 	{
+        event->accept();
         return;
 	};
+}
+
+void customButton::wheelEvent(QWheelEvent *event)
+{
+    if (!event->angleDelta().isNull())
+    {
+        if(active)
+        {
+            setOffset(0);
+            setBlink(false);
+            emitValue(false);
+        }
+        else
+        {
+            setOffset(2);
+            emitValue(true);
+        };
+        clearFocus();
+        event->accept();
+    };
 }
 
 void customButton::setValue(bool value)

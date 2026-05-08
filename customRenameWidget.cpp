@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -21,7 +21,7 @@
 **
 ****************************************************************************/
 
-#include <QRegExp>
+#include <QRegularExpression>
 #include "customRenameWidget.h"
 #include "customRenameDialog.h"
 #include "SysxIO.h"
@@ -35,7 +35,8 @@ customRenameWidget::customRenameWidget(QWidget *parent, QString hex1, QString he
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    QFont Cfont( "Arial", 10*ratio, QFont::Normal);
 
     this->hex1 = hex1;
     this->hex2 = hex2;
@@ -44,6 +45,7 @@ customRenameWidget::customRenameWidget(QWidget *parent, QString hex1, QString he
     this->length = length;
     this->label = new customControlLabel(this);
     this->catagoryDisplay = new QLineEdit(this);
+    this->catagoryDisplay->setFont(Cfont);
     
     this->catagoryDisplay->setObjectName("catalogdisplay");
     if (this->length == "80")
@@ -65,7 +67,7 @@ customRenameWidget::customRenameWidget(QWidget *parent, QString hex1, QString he
     };
 
     QVBoxLayout *Layout = new QVBoxLayout;
-    Layout->setMargin(0);
+    Layout->setContentsMargins(0,0,0,0);
     Layout->setSpacing(0);
     Layout->addWidget(this->label, 0, Qt::AlignCenter);
     Layout->addWidget(this->catagoryDisplay, 0, Qt::AlignCenter);

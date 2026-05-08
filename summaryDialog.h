@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag.
 ** All rights reserved.
 ** This file is part of "GR-55B FloorBoard".
@@ -32,7 +32,7 @@
 #include <QPrintDialog>
 #include <QPrintPreviewDialog>
 #include <QPrinter>
-#include "SysxIO.h"
+//#include "SysxIO.h"
 
 class QListWidget;
 class QListWidgetItem;
@@ -40,37 +40,37 @@ class QStackedWidget;
 
 class summaryDialog : public QWidget
 {
-        Q_OBJECT
+    Q_OBJECT
 
 public:
-  summaryDialog(QWidget *parent = 0);
-  ~summaryDialog();
-  QTextEdit *textDialog;
-  QTextDocument *document;
- // QPrintDialog *dialog;
-                                                            
+    summaryDialog(QWidget *parent = 0);
+    ~summaryDialog();
+    QTextEdit *textDialog;
+    QTextDocument *document;
+    // QPrintDialog *dialog;
+
 public slots:
-  void view();
-  void cancel();
-  void printFile();
-  void printPreview();
-  void saveAs();
+    void view();
+    void cancel();
+    void printFile();
+    void printPreview();
+    void saveAs();
 
 private:
-void makeList();
-QString text;
-QString text2;
-QString small_text;
-QString large_text;
-QString address;
-int start;
-int finish;
-QString mode;
-QString effect;
-QString filter;
-QString assign_desc;
-QString assign_customdesc;
-QPushButton *viewButton;
+    void makeList();
+    QString text;
+    QString text2;
+    QString small_text;
+    QString large_text;
+    QString address;
+    int start;
+    int finish;
+    QString mode;
+    QString effect;
+    QString filter;
+    QString assign_desc;
+    QString assign_customdesc;
+    QPushButton *viewButton;
 };
 
 #endif // FILEDIALOG_H

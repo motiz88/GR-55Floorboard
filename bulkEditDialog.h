@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks. 
+** Copyright (C) 2007~2023 Colin Willcocks. 
 ** All rights reserved.
 **
 ** This file is part of "GR-55 FloorBoard".
@@ -32,15 +32,15 @@
 #include <QRadioButton>
 #include <QPushButton>
 #include <QComboBox>
-#include "SysxIO.h" 
+//#include "SysxIO.h"
 
 
-class bulkEditDialog : public QDialog
+class bulkEditDialog : public QWidget
 {
     Q_OBJECT
 
 public:
-    bulkEditDialog(int partStart, int partLength, QString partHex1, QString partHex3);
+    bulkEditDialog(QList<int> partStart, QList<int> partLength, QList<QString> partHex1, QList<QString> partHex3);
     ~bulkEditDialog();
     QString msg;
 
@@ -59,24 +59,24 @@ public slots:
 
 private slots:
     void comboValueChanged(int value);
-    void close();
+    void pageClose();
 
 private: 
-    QComboBox *startPatchCombo;
-    QComboBox *finishPatchCombo;
-    QLineEdit *finishRange;
-    QProgressBar *progressBar;
-    QLabel *progressLabel;
-    QLabel *bytesLabel;
-    QPushButton *startButton;
-    QPushButton *cancelButton;
-    QPushButton *completedButton;
+    QComboBox* startPatchCombo;
+    QComboBox* finishPatchCombo;
+    QLineEdit* finishRange;
+    QProgressBar* progressBar;
+    QLabel* progressLabel;
+    QLabel* bytesLabel;
+    QPushButton* startButton;
+    QPushButton* cancelButton;
+    QPushButton* completedButton;
     int start;
     int finish;
     int patchRange;
     int progress;
-    int partialStart;
-    int partialLength;
+    QList<int> partialStart;
+    QList<int> partialLength;
     int range;
     int patch;
     int bank;
@@ -87,9 +87,10 @@ private:
     QString bulk;
     QList<QString> patchList;
     bool failed;
-    QString hex1;
-    QString hex3;
+    QList<QString> hex1;
+    QList<QString> hex3;
     QString addrMSB;
+    QTimer* timer;
 };
 
 #endif // bulkEditDialog_H

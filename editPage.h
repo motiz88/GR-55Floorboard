@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55B FloorBoard".
@@ -41,7 +41,7 @@ public:
                    QString background = "normal",
                    QString direction = "bottom",
                    int lenght = 45,
-                   Qt::Alignment alignment = 0);
+                   Qt::Alignment alignment = Qt::AlignCenter);
    void addEZ_amp(int row, int column, int rowSpan, int columnSpan,
 
                      QString hex1 = "void",
@@ -50,14 +50,14 @@ public:
                      QString background = "normal",
                      QString direction = "bottom",
                      int lenght = 45,
-                     Qt::Alignment alignment = 0);
+                     Qt::Alignment alignment = Qt::AlignCenter);
     void addEZ_Patch(int row, int column, int rowSpan, int columnSpan,
                    QString hex1 = "void",
                    QString hex2 = "void",
                    QString hex3 = "void",
 
                    QString direction = "bottom",
-                   Qt::Alignment alignment = 0);
+                   Qt::Alignment alignment = Qt::AlignCenter);
     void addKnob(int row, int column, int rowSpan, int columnSpan,
                  QString hex1 = "void",
                  QString hex2 = "void",
@@ -65,7 +65,7 @@ public:
                  QString background = "normal",
                  QString direction = "bottom",
                  int lenght = 45,
-                 Qt::Alignment alignment = 0);
+                 Qt::Alignment alignment = Qt::AlignCenter);
     void addDataKnob(int row, int column, int rowSpan, int columnSpan,
                  QString hex1 = "void",
                  QString hex2 = "void",
@@ -73,7 +73,7 @@ public:
                  QString background = "normal",
                  QString direction = "bottom",
                  int lenght = 45,
-                 Qt::Alignment alignment = 0);
+                 Qt::Alignment alignment = Qt::AlignCenter);
     void addTarget(int row, int column, int rowSpan, int columnSpan,
                    QString hex1 = "void",
                    QString hex2 = "void",
@@ -81,44 +81,46 @@ public:
                    QString background = "normal",
                    QString direction = "bottom",
                    int lenght = 45,
-                   Qt::Alignment alignment = 0);
+                   Qt::Alignment alignment = Qt::AlignCenter);
     void addRange(int row, int column, int rowSpan, int columnSpan,
                   QString hex1 = "void",
                   QString hex2 = "void",
                   QString hex3 = "void",
                   QString area = "Structure",
-                  Qt::Alignment alignment = 0);
+                  Qt::Alignment alignment = Qt::AlignCenter);
     void addSwitch(int row, int column, int rowSpan, int columnSpan,
                    QString hex1 = "void",
                    QString hex2 = "void",
                    QString hex3 = "void",
                    QString direction = "bottom",
-                   Qt::Alignment alignment = 0);
+                   Qt::Alignment alignment = Qt::AlignCenter);
     void addComboBox(int row, int column, int rowSpan, int columnSpan,
                      QString hex1 = "void",
                      QString hex2 = "void",
                      QString hex3 = "void",
                      QString direction = "bottom",
-                     Qt::Alignment alignment = 0);
+                     Qt::Alignment alignment = Qt::AlignCenter);
     void addMultiComboBox(int row, int column, int rowSpan, int columnSpan,
                       QString hex1 = "void",
                       QString hex2 = "void",
                       QString hex3 = "void",
                       QString direction = "bottom",
-                      Qt::Alignment alignment = 0);
+                      Qt::Alignment alignment = Qt::AlignCenter);
     void addNameEdit(int row, int column, int rowSpan, int columnSpan,
                      QString hex1 = "void",
                      QString hex2 = "void",
                      QString hex3 = "void",
                      QString area = "System",
                      QString length = "10",
-                     Qt::Alignment alignment = 0);
+                     Qt::Alignment alignment = Qt::AlignCenter);
     void addSystemOverride(int row, int column, int rowSpan, int columnSpan,
+                   QString hex0 = "void",
                    QString hex1 = "void",
                    QString hex2 = "void",
                    QString hex3 = "void",
-                   QString index = "01");
-    void addLabel(int row, int column, int rowSpan, int columnSpan, QString text, Qt::Alignment alignment = 0);
+                   QString index = "01",
+                   QString type = "more_than");
+    void addLabel(int row, int column, int rowSpan, int columnSpan, QString text, Qt::Alignment alignment = Qt::AlignCenter);
     void newGroupBox(QString title, Qt::Alignment alignment = Qt::AlignCenter);
     void addGroupBox(int row, int column, int rowSpan, int columnSpan);
     void setGridLayout();

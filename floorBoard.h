@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -33,6 +33,8 @@
 #include "customStructure.h"
 #include "soundSource_modeling.h"
 #include "soundSource_modeling_bass.h"
+#include "bluetoothIO.h"
+#include "midiIO.h"
 
 class floorBoard : public QWidget
 {
@@ -51,6 +53,8 @@ public:
             QPoint pos = QPoint(0, 0));
     ~floorBoard();
     QPoint getStompPos(int id);
+    bluetoothIO* btIO;
+    midiIO* rtIO;
 
 
 public slots:
@@ -61,6 +65,7 @@ public slots:
     void menuButtonSignal();
     void structure(bool value);
     void update_structure();
+    void updateMode();
 
 signals:
     void valueChanged(QString fxName, QString valueName, QString value);

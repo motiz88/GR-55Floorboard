@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -30,14 +30,13 @@ floorPanelBar::floorPanelBar(QWidget *parent, QString imagePathPanelBar, QSize p
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
 	this->imagePathPanelBar = imagePathPanelBar;
-    this->image = QPixmap(imagePathPanelBar).scaled(17*ratio, 640*ratio);
+    this->image = QPixmap(imagePathPanelBar).scaled(17*ratio, 640*ratio, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     panelBarSize = QSize(17*ratio, 640*ratio);
-    int yPos =  panelBarSize.height()/2;
-        floorPanelBarButton *button = new floorPanelBarButton(false, QPoint(0, yPos - (30*ratio)), this);
-  button = button;
+    //int yPos =  panelBarSize.height()/2;
+    //floorPanelBarButton *button = new floorPanelBarButton(false, QPoint(0, yPos - (30*ratio)), this);
 
     this->setFixedSize(panelBarSize);
 	this->setCursor(Qt::SplitHCursor);
@@ -47,12 +46,13 @@ void floorPanelBar::paintEvent(QPaintEvent *)
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     QRectF target(0.0, 0.0, panelBarSize.width()*ratio, panelBarSize.height()*ratio);
 	QRectF source(0.0, 0.0, panelBarSize.width(), panelBarSize.height());
 
 	QPainter painter(this);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
 	painter.drawPixmap(target, image, source);
 }
 

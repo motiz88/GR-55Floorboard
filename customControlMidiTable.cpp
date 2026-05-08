@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** All rights reserved.
 ** This file is part of "GT-100 Fx FloorBoard".
 **
@@ -49,7 +49,7 @@ customControlMidiTable::customControlMidiTable(QWidget *parent,
         this->display->setDisabled(true);
 
         QVBoxLayout *labelLayout = new QVBoxLayout;
-        labelLayout->setMargin(0);
+        labelLayout->setContentsMargins(0,0,0,0);
         labelLayout->setSpacing(0);
         labelLayout->addStretch(0);
         labelLayout->addWidget(this->label, 0, Qt::AlignCenter);
@@ -95,7 +95,7 @@ void customControlMidiTable::setComboBox()
     this->label->setAlignment(Qt::AlignLeft);
 
     QVBoxLayout *comboLayout = new QVBoxLayout;
-    comboLayout->setMargin(0);
+    comboLayout->setContentsMargins(0,0,0,0);
     comboLayout->setSpacing(0);
     comboLayout->addStretch(0);
     comboLayout->addWidget(this->label, 0, Qt::AlignCenter);

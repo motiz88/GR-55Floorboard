@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55B FloorBoard".
@@ -34,7 +34,7 @@ customKnobTarget::customKnobTarget(QWidget *parent,
 {
     Preferences *preferences = Preferences::Instance();
     bool ok;
-    const double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
+    double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
 
     this->hex1 = hex1;
     this->hex2 = hex2;
@@ -50,8 +50,8 @@ customKnobTarget::customKnobTarget(QWidget *parent,
 
     MidiTable *midiTable = MidiTable::Instance();
 
-    QPoint bgPos = QPoint((5*ratio)-(6*ratio), (4*ratio)-(7*ratio)); // Correction needed y-3.
-    QPoint knobPos = QPoint(5*ratio, 4*ratio); // Correction needed y+1 x-1.
+    QPoint bgPos = QPoint((-1*ratio), (-3*ratio)); // Correction needed y-3.
+    QPoint knobPos = QPoint(6*ratio, 5*ratio); // Correction needed y+1 x-1.
     QLabel *newBackGround = new QLabel(this);
     if (this->background == "target")
     {
@@ -60,17 +60,18 @@ customKnobTarget::customKnobTarget(QWidget *parent,
     }
     else
     {
-        this->range = midiTable->getRange("Tables", "00", "00", hexLsb);
-        this->rangeMin = midiTable->getRangeMinimum("Tables", "00", "00", hexLsb);
+        this->range = midiTable->getRange("Tables", "00", hexMsb, hexLsb);
+        this->rangeMin = midiTable->getRangeMinimum("Tables", "00", hexMsb, hexLsb);
     };
 
-    newBackGround->setPixmap(QPixmap(":/images/knobbgn.png").scaled(49*ratio,50*ratio));
+    newBackGround->setPixmap(QPixmap(":/images/knobbgn.png").scaled(50*ratio,50*ratio, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     newBackGround->move(bgPos);
 
     QString imagePath(":/images/knob.png");
     unsigned int imageRange = 100;
     this->knob = new customTargetDial(0, rangeMin, range, 1, 10, knobPos, this, hex1, hex2, hex3, imagePath, imageRange, background);
-    this->setFixedSize(newBackGround->pixmap()->size() - QSize(0, 4)); // Correction needed h-4.
+    this->setFixedSize(newBackGround->pixmap(Qt::ReturnByValue).size() - QSize(0, 4)); // Correction needed h-4.
+
 
 
     QObject::connect(this, SIGNAL( updateSignal() ),
@@ -98,18 +99,12 @@ customKnobTarget::customKnobTarget(QWidget *parent,
 
 void customKnobTarget::paintEvent(QPaintEvent *)
 {
-    /*DRAWS RED BACKGROUND FOR DEBUGGING PURPOSE */
-    /*QPixmap image(":images/dragbar.png");
 
-    QRectF target(0.0, 0.0, this->width(), this->height());
-    QRectF source(0.0, 0.0, this->width(), this->height());
-
-    QPainter painter(this);
-    painter.drawPixmap(target, image, source);*/
 }
 
 void customKnobTarget::knobSignal(QString hexMsb, QString hex2, QString hexLsb)
 {
+    Q_UNUSED(hex2);
     if (background != "target")
     {
         this->hexMsb = hexMsb;
@@ -128,8 +123,14 @@ void customKnobTarget::valueChanged(int value, QString hex1, QString hex2, QStri
     MidiTable *midiTable = MidiTable::Instance();
 
     QString valueHex = QString::number(value, 16).toUpper();
-    if(valueHex.length() < 2) { valueHex.prepend("00"); }
-    else if(valueHex.length() < 3) { valueHex.prepend("0"); };
+    if(valueHex.length() < 2)
+    {
+        valueHex.prepend("00");
+    }
+    else if(valueHex.length() < 3)
+    {
+        valueHex.prepend("0");
+    };
 
     QList<QString> valueString;
     QString lsb_a = valueHex.at(0);
@@ -143,26 +144,35 @@ void customKnobTarget::valueChanged(int value, QString hex1, QString hex2, QStri
     valueString.append(lsb_c);
 
     SysxIO *sysxIO = SysxIO::Instance();
-    if(hex3 == "7F")
+    /*if(hex3 == "7F")
     { sysxIO->setFileSource("Structure", hex1, hex2, hex3, lsb_a);
         QList<QString> partValue;
         partValue.append(lsb_b);
         partValue.append(lsb_c);
       sysxIO->setFileSource("Structure", "02", hex2, "00", partValue); }
-    else {sysxIO->setFileSource("Structure", hex1, hex2, hex3, valueString); };
+    else { */
+    sysxIO->setFileSource("Structure", hex1, hex2, hex3, valueString); // };
     QString mode_hex = "00";
     int mode_value = sysxIO->getSourceValue("Structure", "00", "00", "00");    //check for guitar mode
-    if(mode_value != 0) {mode_hex = "0D"; };
+    if(mode_value != 0)
+    {
+        mode_hex = "0D";
+    };
 
     QString valueStr;
-    if (this->background == "target") {
+    if (this->background == "target")
+    {
         valueStr = midiTable->getValue("Tables", "00", "00", mode_hex, valueHex);
         emit updateDisplayTarget(valueStr);                                          // updates display values
-    } else if (this->background == "min") {
-        valueStr = midiTable->getValue("Tables", "00", "00", hexLsb, valueHex);
+    }
+    else if (this->background == "min")
+    {
+        valueStr = midiTable->getValue("Tables", "00", hexMsb, hexLsb, valueHex);
         emit updateDisplayMin(valueStr);
-    } else if (this->background == "max") {
-        valueStr = midiTable->getValue("Tables", "00", "00", hexLsb, valueHex);
+    }
+    else if (this->background == "max")
+    {
+        valueStr = midiTable->getValue("Tables", "00", hexMsb, hexLsb, valueHex);
         emit updateDisplayMax(valueStr);
     };                                                  // updates display values
 
@@ -175,7 +185,12 @@ void customKnobTarget::valueChanged(int value, QString hex1, QString hex2, QStri
         QString hex3_lsb = QString::number((hex3.toInt(&ok, 16) + 2), 16).toUpper();    // go forward 2 to select target LSB address
         if(hex3_lsb.length() < 2) hex3_lsb.prepend("0");
         QString hex_a = hex1;
-        if(hex3 == "7F") {hex_a = "02"; hex3_msb = "00"; hex3_lsb = "01"; };
+        if(hex3 == "7F")
+        {
+            hex_a = "02";
+            hex3_msb = "00";
+            hex3_lsb = "01";
+        };
 
         int value = sysxIO->getSourceValue("Structure", this->hex1, this->hex2, this->hex3);        // read target value as integer from sysx.
         QString valueHex = QString::number(value, 16).toUpper();                        // convert to hex qstring.

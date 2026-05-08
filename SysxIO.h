@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -28,6 +28,7 @@
 #include <QString>
 #include <QList>
 #include <qdom.h>
+#include <QTimer>
 
 class SysxIODestroyer;
 
@@ -50,6 +51,8 @@ public:
     void setFileSource(QString area, QString hex1, QString hex2, QString hex3, QString hex4, QString hex5);
     void setFileSource(QString area, QString hex1, QString hex2, QString hex3, QList<QString> hexData);
     void setFileName(QString fileName);
+    SysxData fileSource;
+    SysxData systemSource;
     QList<QString> getSourceItems(QString area, QString hex1, QString hex2);
     int getSourceValue(QString area, QString hex1, QString hex2, QString hex3);
     QString getFileName();
@@ -108,11 +111,22 @@ public:
     QByteArray memo4Array;
     //QList<QString> getMPTitems(QString hex1, QString hex2, QString hex3);
     //void MPTDataRequest(QString hex1, QString hex2, QString hex3);
+    QList<QString> btDevices;
+    int patchRequestLoop;
+    QList<QString> namesList;
+    void processSpooler();
+    QList<QString> patchHistory;
+    void history(QString type);
+    int undo;
+    int redo;
 
 public slots:
     void errorSignal(QString errorType, QString errorMsg);
     void writeToBuffer();
     void relayUpdateSignal();
+    void errorEvent();
+    void btDeviceList(QList<QString> list);
+    void receiveEvent(QString rxData);
 
 private slots:
     void returnPatchName(QString sysxMsg);
@@ -122,7 +136,10 @@ private slots:
     void resetDevice(QString sysxMsg);
     void checkPatchChange(QString name);
     void systemReply(QString replyMsg);
+    void setReady();
     //void MPTReply(QString replyMsg);
+    void updateCurrentPatch();
+    void historyTimeOut();
 
 signals:
     void sysxReply(QString sysxMsg);
@@ -136,6 +153,19 @@ signals:
     void setStatusdBugMessage(QString dBug);
     void patchChangeFailed();
     void notConnectedSignal();
+    void connectedSignal();
+    void rtSendSysx(QString SysxMsg);
+    void rtSendMidi(QString midiMsg);
+    void btSendSysx(QString SysxMsg);
+    void btSendMidi(QString midiMsg);
+    void updateNameSignal(QString name, int bank, int patch);
+    void updateCurrent();
+    void updateTreePatch();
+    void closeMidiPorts();
+    void setValueDisplay(QString fxName, QString valueName, QString value);
+    void undo_Display_Signal(QString text);
+    void redo_Display_Signal(QString text);
+
 
 protected :
     SysxIO();
@@ -145,16 +175,9 @@ protected :
 private:
     static SysxIO* _instance;
     static SysxIODestroyer _destroyer;
-
-    void processSpooler();
-
-    SysxData fileSource;
-    SysxData systemSource;
     QString fileName;
-
     bool connected;
     bool status;
-
     int bank;
     int patch;
     int loadedBank;
@@ -165,13 +188,20 @@ private:
     int bankChange;
     int patchChange;
     int changeCount;
-
     QString requestName;
     QString currentName;
-
     QString xml_area;
     QString errorType;
     QString errorMsg;
+    bool bchange;
+    bool cchange;
+    QTimer* readyTimer;
+    QTimer* patchDelay;
+    QString last_syx;
+    bool previous_historyHold;
+    QTimer* historyTimer;
+    bool historyHold;
+    int timerCount;
 };
 
 #endif // SYSXIO_H

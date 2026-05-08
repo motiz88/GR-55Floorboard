@@ -1,7 +1,7 @@
 
 /****************************************************************************
 **
-** Copyright (C) 2007~2016 Colin Willcocks.
+** Copyright (C) 2007~2023 Colin Willcocks.
 ** Copyright (C) 2005~2007 Uco Mesdag. 
 ** All rights reserved.
 ** This file is part of "GR-55 FloorBoard".
@@ -26,17 +26,15 @@
 #define SOUNDSOURCE_H
 
 #include <QtWidgets>
-#include "MidiTable.h"
+//#include "MidiTable.h"
 #include "editWindow.h"
 #include "customButton.h"
 #include "customLed.h"
 #include "customSwitch3way.h"
 #include "customDial.h"
-#include "customSlider.h"
 #include "customSwitch.h"
 #include "customComboBox.h"
 #include "customDisplay.h"
-#include "editPage.h"
 
 class soundSource : public QWidget
 {
@@ -52,10 +50,7 @@ public:
     void setImage(QString imagePath);
     void setSize(QSize newSize);
     void setId(unsigned int id);
-
-
-    void setComboBox(QString hex1, QString hex2, QString hex3,
-                     QRect geometry = QRect(143, 42, 70, 20));
+    void setComboBox(QString hex1, QString hex2, QString hex3, QRect geometry = QRect(143, 42, 70, 20));
     void setKnob1(QString hex1, QString hex2, QString hex3);
     void setKnob2(QString hex1, QString hex2, QString hex3);
     void setButton(QString hex1, QString hex2, QString hex3);
@@ -70,13 +65,11 @@ public:
     void updateButton(QString hex1, QString hex2, QString hex3);
     void updateSwitch(QString hex1, QString hex2, QString hex3);
     void updateSwitch3way(QString hex1, QString hex2, QString hex3);
-
     void setComboBoxCurrentIndex(int index);
     void setRouteComboBoxCurrentIndex(int index);
     unsigned int getId();
     virtual void setEditPages() {}
     editWindow* editDetails();
-    //void getStompOrder();
     unsigned int id;
 
 
@@ -100,9 +93,7 @@ signals:
     void dialogUpdateSignal();
     void setEditDialog(editWindow* editDialog);
     void notConnectedSignal();
-    //void pathSwitchSignal();
     void pageUpdateSignal();
-    //void updateStompBoxes();
     void switchSignal();
     void normal_PU_statusSignal(bool value);
     void modeling_statusSignal(bool value);
@@ -116,17 +107,13 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent *event);
 
 private:
-
     void emitValueChanged(QString hex1, QString hex2, QString hex3, QString valueHex);
-
     editWindow *editDialog;
     QString imagePath;
     QSize stompSize;
     QPoint stompPos;
-
     QPoint dragStartPosition;
     QPixmap image;
-
     customDial *knob1;
     customDial *knob2;
     customButton *button;
@@ -135,18 +122,10 @@ private:
     customSwitch *switchbutton;
     customComboBox *stompComboBox;
     customDisplay *stompDisplay;
-
     QString hex1;
     QString hex2;
     QString hex3;
-    //customButton *pathSwitch;
-    //bool pathSwitchActive;
     QString fxName;
-    //QList<QString> stompOrderName;
-    //QString stompOrderHex;
-    //QString hexdata_A;
-    //QString hexdata_B;
-    //QString namedata;
 };
 
 #endif // SOUNDSOURCE_H
