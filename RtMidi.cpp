@@ -7977,11 +7977,19 @@ MidiInWeb::~MidiInWeb( void )
 
 extern "C" void EMSCRIPTEN_KEEPALIVE rtmidi_onMidiMessageProc( MidiInApi::RtMidiInData* data, uint8_t* inputBytes, int32_t length, double domHighResTimeStamp )
 {
-  auto &message = data->message;
-  message.bytes.resize(message.bytes.size() + length);
-  memcpy(message.bytes.data(), inputBytes, length);
-  // FIXME: handle timestamp
-  data->callUserCallback( message.timeStamp, &message.bytes );
+  // Web MIDI delivers whole messages, SysEx included. Apply ignoreTypes() and
+  // queue the message when there is no callback, as the other backends do.
+  if ( length <= 0 ) return;
+  const unsigned char status = inputBytes[0];
+  if ( ( ( data->ignoreFlags & 0x01 ) && status == 0xF0 ) ||
+       ( ( data->ignoreFlags & 0x02 ) && ( status == 0xF1 || status == 0xF8 ) ) ||
+       ( ( data->ignoreFlags & 0x04 ) && status == 0xFE ) )
+    return;
+
+  MidiInApi::MidiMessage message;
+  message.bytes.assign( inputBytes, inputBytes + length );
+  message.timeStamp = domHighResTimeStamp / 1000.0;  // milliseconds to seconds
+  rtmidiDeliver( data, message, "MidiInWeb" );
 }
 
 void MidiInWeb::openPort( unsigned int portNumber, const std::string &portName )
