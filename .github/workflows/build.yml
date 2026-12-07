@@ -5,7 +5,7 @@ name: Build
 
 on:
   push:
-    branches: [master]
+    branches: [master, android-web]   # android-web until it is merged: Pages serves it
   pull_request:
   workflow_dispatch:
 
@@ -116,6 +116,32 @@ jobs:
         with:
           name: web-test
           path: out/web
+
+  pages:
+    # The web build at https://motiz88.github.io/GR-55Floorboard/
+    if: github.event_name == 'push'
+    needs: web
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: site
+      - run: cp site/GR-55FloorBoard.html site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
 
   android:
     runs-on: ubuntu-24.04

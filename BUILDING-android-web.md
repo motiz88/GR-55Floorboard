@@ -50,6 +50,8 @@ its other backends do.
 
 ## Serving the web version
 
+CI publishes the web build to <https://motiz88.github.io/GR-55Floorboard/>.
+
 The page needs cross-origin isolation for its MIDI thread. A server that sends
 `Cross-Origin-Opener-Policy: same-origin` and
 `Cross-Origin-Embedder-Policy: require-corp` needs nothing else. On hosts that
