@@ -23,6 +23,7 @@
 #include <QtWidgets>
 #include <QFile>
 #include "notesDialog.h"
+#include "platformFileDialog.h"
 #include "Preferences.h"
 #include "SysxIO.h"
 #include "MidiTable.h"
@@ -165,7 +166,7 @@ void notesDialog::saveAs()
     Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
-    QString fileName = QFileDialog::getSaveFileName(
+    QString fileName = PlatformFileDialog::getSaveFileName(
                 this,
                 tr("Save Patch *.g5l"),
                 dir,

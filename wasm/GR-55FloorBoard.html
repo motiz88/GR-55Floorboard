@@ -1,0 +1,98 @@
+<!doctype html>
+<!--
+  Web page for the WebAssembly build of GR-55 FloorBoard. It replaces Qt's
+  generic wasm_shell.html (copied over it by GR-55FloorBoard.pro) and adds:
+
+  - cross-origin isolation, which Qt's multithreaded WebAssembly build needs
+    for SharedArrayBuffer. Servers that send the COOP/COEP headers themselves
+    need nothing; on static hosting without them (GitHub Pages)
+    coi-serviceworker.js adds them and reloads the page once.
+  - a persistent working directory. The desktop builds keep preferences.xml
+    and saved files in the working directory; here that directory is kept in
+    the browser's IndexedDB, loaded before the application starts and written
+    back while it runs.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, user-scalable=0"/>
+    <title>GR-55 FloorBoard</title>
+    <script src="coi-serviceworker.js"></script>
+    <style>
+      html, body { padding: 0; margin: 0; overflow: hidden; height: 100%; background: #000; }
+      #screen { width: 100%; height: 100%; }
+      #status { color: #ccc; font: 16px sans-serif; text-align: center; margin-top: 3em; }
+    </style>
+  </head>
+  <body onload="init()">
+    <div id="status">Loading GR-55 FloorBoard…</div>
+    <div id="screen" style="display: none"></div>
+
+    <script type="text/javascript">
+      // The working directory, as the desktop builds use it.
+      const dataDir = '/home/web_user/GR-55FloorBoard';
+
+      function mountDataDir(Module) {
+        const FS = Module.FS;
+        FS.mkdirTree(dataDir);
+        FS.mount(Module.IDBFS, {}, dataDir);
+        FS.chdir(dataDir);
+        Module.addRunDependency('gr55-datadir');
+        FS.syncfs(true, err => {
+          if (err) console.error('Loading saved files failed', err);
+          Module.removeRunDependency('gr55-datadir');
+        });
+
+        // Write changes back to IndexedDB: every second, and when the page is
+        // hidden or closed.
+        let syncing = false;
+        const save = () => {
+          if (syncing) return;
+          syncing = true;
+          FS.syncfs(false, err => {
+            syncing = false;
+            if (err) console.error('Saving files failed', err);
+          });
+        };
+        setInterval(save, 1000);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') save();
+        });
+        window.addEventListener('pagehide', save);
+      }
+
+      async function init() {
+        const status = document.querySelector('#status');
+        const screen = document.querySelector('#screen');
+        if (!window.crossOriginIsolated) {
+          status.textContent = 'This page needs cross-origin isolation (COOP/COEP headers or the service worker); reloading…';
+          return;
+        }
+        if (!navigator.requestMIDIAccess)
+          status.textContent = 'This browser has no Web MIDI; the editor will start without MIDI ports.';
+        try {
+          await qtLoad({
+            qt: {
+              onLoaded: () => { status.style.display = 'none'; screen.style.display = 'block'; },
+              onExit: exitData => {
+                status.textContent = 'GR-55 FloorBoard has closed' +
+                  (exitData.code !== undefined ? ` (code ${exitData.code})` : '') +
+                  (exitData.text !== undefined ? `: ${exitData.text}` : '');
+                status.style.display = 'block';
+                screen.style.display = 'none';
+              },
+              entryFunction: window.GR_55FloorBoard_entry,
+              containerElements: [screen],
+            },
+            preRun: [mountDataDir],
+          });
+        } catch (e) {
+          console.error(e);
+          status.textContent = 'GR-55 FloorBoard failed to start: ' + e;
+        }
+      }
+    </script>
+    <script src="GR-55FloorBoard.js"></script>
+    <script src="qtloader.js"></script>
+  </body>
+</html>

@@ -27,6 +27,7 @@
 #include <QByteArray>
 #include <QMessageBox>
 #include "bulkLoadDialog.h"
+#include "platformFileDialog.h"
 #include "Preferences.h"
 #include "globalVariables.h"
 
@@ -166,7 +167,7 @@ bulkLoadDialog::bulkLoadDialog()
 
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
-    QString fileName = QFileDialog::getOpenFileName(
+    QString fileName = PlatformFileDialog::getOpenFileName(
         this,
         tr("Choose a file"),
         dir,
