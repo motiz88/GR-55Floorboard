@@ -1,0 +1,16 @@
+# Build outputs (qmake, rcc, moc, Gradle, Emscripten)
+Makefile*
+qrc_*.cpp
+moc_*.cpp
+ui_*.h
+*.o
+.qmake.stash
+build*/
+release/
+generatedfiles/
+android-build/
+*.pro.user
+__pycache__/
+node_modules/
+tests/midi/android-fake-gr55/build/
+tests/midi/android-fake-gr55/.gradle/
