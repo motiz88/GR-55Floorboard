@@ -23,6 +23,20 @@ def load(path):
     return sent, received
 
 
+IDENTITY_REQUEST = 'F07E100601F7'
+
+
+def drop_identity_retries(sent):
+    """The editor repeats its identity request when the reply takes more than
+    about 250 ms. In a browser that happens at start-up, when the page's main
+    thread, which delivers Web MIDI input, is still busy; it is the editor's
+    ordinary retry, so repeats before the first other request are dropped."""
+    first_other = next((i for i, (_, h) in enumerate(sent) if h != IDENTITY_REQUEST), len(sent))
+    leading = sent[:first_other]
+    kept = leading[-1:] + sent[first_other:]
+    return kept, len(leading) - len(leading[-1:])
+
+
 def gaps(sent):
     return [b[0] - a[0] for a, b in zip(sent, sent[1:])]
 
@@ -31,6 +45,9 @@ def main():
     ref_path, other_path = sys.argv[1:3]
     ref, ref_rx = load(ref_path)
     other, other_rx = load(other_path)
+    ref, ref_retries = drop_identity_retries(ref)
+    other, other_retries = drop_identity_retries(other)
+    print(f'identity request retries at start-up (left out): {ref_retries} (reference), {other_retries} (other)')
     print(f'sent by the application: {len(ref)} (reference), {len(other)} (other)')
     print(f'received by the application: {len(ref_rx)} (reference), {len(other_rx)} (other)')
     first_diff = next((i for i, (a, b) in enumerate(zip(ref, other)) if a[1] != b[1]), None)
