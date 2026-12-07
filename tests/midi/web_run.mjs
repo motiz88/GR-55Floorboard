@@ -41,7 +41,14 @@ const server = http.createServer((req, res) => {
 await new Promise(r => server.listen(8765, '127.0.0.1', r));
 
 const fake = spawn('python3', ['-I', path.join(here, 'fake_gr55.py'), '--stdio', '--log', path.join(outDir, 'fake_gr55.jsonl')],
-                   { stdio: ['pipe', 'pipe', 'inherit'] });
+                   { stdio: ['pipe', 'pipe', 'pipe'] });
+// A device that answers late makes the editor retry, so start it first.
+await new Promise((resolve, reject) => {
+  readline.createInterface({ input: fake.stderr }).on('line', line => {
+    if (line.includes('ready')) resolve(); else process.stderr.write(line + '\n');
+  });
+  fake.on('exit', code => reject(new Error(`fake_gr55.py exited with ${code}`)));
+});
 
 const browser = await chromium.launch({ args: ['--enable-features=SharedArrayBuffer'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });

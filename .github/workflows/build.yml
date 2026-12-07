@@ -192,7 +192,7 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -skin 1920x1080
           disable-animations: true
-          script: tests/midi/android_run.sh GR-55FloorBoard-x86_64.apk tests/midi/android-fake-gr55/build/outputs/apk/debug/fake-gr55-debug.apk out/android 60
+          script: tests/midi/android_run.sh GR-55FloorBoard-x86_64.apk tests/midi/android-fake-gr55/build/outputs/apk/debug/fake-gr55-debug.apk out/android
       - name: Compare with the desktop
         if: matrix.abi == 'x86_64'
         run: python3 tests/midi/compare.py tests/midi/reference/desktop-linux-startup.jsonl out/android/android_midi.jsonl

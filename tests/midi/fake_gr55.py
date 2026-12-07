@@ -198,6 +198,7 @@ def main():
     args = ap.parse_args()
     dev = FakeGr55(open(args.log, 'w'))
     if args.stdio:
+        print('fake GR-55 ready', file=sys.stderr, flush=True)
         run_stdio(dev, sys.stdin, sys.stdout)
     elif args.alsa:
         run_alsa(dev)
