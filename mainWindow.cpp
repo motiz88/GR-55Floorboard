@@ -24,6 +24,10 @@
 #include <QtWidgets>
 #include <QWhatsThis>
 #include "mainWindow.h"
+#include "platformFileDialog.h"
+#ifdef Q_OS_WASM
+#include <emscripten.h>
+#endif
 #include "Preferences.h"
 #include "preferencesDialog.h"
 #include "statusBarWidget.h"
@@ -135,7 +139,7 @@ mainWindow::mainWindow()
         style = "";
     };
 
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID) || defined(Q_OS_WASM)
     QApplication::setStyle(QStyleFactory::create("Fusion"));
 #endif
 #ifdef Q_OS_MAC
@@ -533,7 +537,7 @@ void mainWindow::open()
     Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
-    QString fileName = QFileDialog::getOpenFileName(
+    QString fileName = PlatformFileDialog::getOpenFileName(
             this,
             tr("Choose a file"),
             dir,
@@ -567,7 +571,7 @@ void mainWindow::save()
 
     if(file.getFileName().isEmpty())
     {
-        QString fileName = QFileDialog::getSaveFileName(
+        QString fileName = PlatformFileDialog::getSaveFileName(
                 this,
                 tr("Export *.syx"),
                 dir,
@@ -602,7 +606,7 @@ void mainWindow::saveAs()
     Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
-    QString fileName = QFileDialog::getSaveFileName(
+    QString fileName = PlatformFileDialog::getSaveFileName(
             this,
             tr("Export *.syx"),
             dir,
@@ -632,7 +636,7 @@ void mainWindow::importSMF()
     Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
-    QString fileName = QFileDialog::getOpenFileName(
+    QString fileName = PlatformFileDialog::getOpenFileName(
             this,
             tr("Choose a file"),
             dir,
@@ -661,7 +665,7 @@ void mainWindow::exportSMF()
     Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
-    QString fileName = QFileDialog::getSaveFileName(
+    QString fileName = PlatformFileDialog::getSaveFileName(
             this,
             tr("Export SMF"),
             dir,
@@ -692,7 +696,7 @@ void mainWindow::openG5L()
     Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
-    QString fileName = QFileDialog::getOpenFileName(
+    QString fileName = PlatformFileDialog::getOpenFileName(
             this,
             tr("Choose a file"),
             dir,
@@ -722,7 +726,7 @@ void mainWindow::saveG5L()
     Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
-    QString fileName = QFileDialog::getSaveFileName(
+    QString fileName = PlatformFileDialog::getSaveFileName(
             this,
             tr("Save Patch *.g5l"),
             dir,
@@ -756,7 +760,7 @@ void mainWindow::systemLoad()
         Preferences *preferences = Preferences::Instance();
         QString dir = preferences->getPreferences("General", "Files", "dir");
 
-        QString fileName = QFileDialog::getOpenFileName(
+        QString fileName = PlatformFileDialog::getOpenFileName(
                 this,
                 tr("Choose a file"),
                 dir,
@@ -818,7 +822,7 @@ void mainWindow::systemSave()
         Preferences *preferences = Preferences::Instance();
         QString dir = preferences->getPreferences("General", "Files", "dir");
 
-        QString fileName = QFileDialog::getSaveFileName(
+        QString fileName = PlatformFileDialog::getSaveFileName(
                 this,
                 tr("Save System Data"),
                 dir,
@@ -994,7 +998,12 @@ void mainWindow::settings()
 
                // restart:
                qApp->quit();
+#if QT_CONFIG(process)
                QProcess::startDetached(qApp->arguments()[0], qApp->arguments());
+#elif defined(Q_OS_WASM)
+               // A web page restarts by reloading, once the saved settings are in IndexedDB.
+               EM_ASM({ FS.syncfs(false, function() { location.reload(); }); });
+#endif
     };
     dialog->deleteLater();
 }

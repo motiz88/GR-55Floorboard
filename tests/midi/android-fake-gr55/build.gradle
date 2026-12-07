@@ -1,0 +1,22 @@
+// A virtual MIDI device called "GR-55" for testing GR-55 FloorBoard on an
+// emulator: Android's MIDI service lists it like a USB device, and it passes
+// everything it receives to fake_gr55.py over TCP (adb reverse) and back.
+plugins {
+    id 'com.android.application' version '8.10.1'
+}
+
+android {
+    namespace = 'com.gumtown.fakegr55'
+    compileSdk = 35
+    defaultConfig {
+        applicationId = 'com.gumtown.fakegr55'
+        minSdk = 29
+        targetSdk = 35
+        versionCode = 1
+        versionName = '1'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

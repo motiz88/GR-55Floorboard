@@ -1,0 +1,229 @@
+# Builds GR-55 FloorBoard for Linux, WebAssembly and Android, and runs each
+# against fake_gr55.py, checking that every platform sends the GR-55 the same
+# bytes as the desktop build (tests/midi/reference).
+name: Build
+
+on:
+  push:
+    branches: [master, android-web]   # android-web until it is merged: Pages serves it
+  pull_request:
+  workflow_dispatch:
+
+env:
+  QT_VERSION: 6.10.3
+  EMSDK_VERSION: 4.0.7          # the Emscripten that Qt 6.10 is built with
+  NDK_VERSION: 27.2.12479018    # the NDK that Qt 6.10 is built with
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: qtconnectivity
+          cache: true
+      - name: Install build and test packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libasound2-dev libgl-dev libxkbcommon-dev libegl-dev \
+            libxcb-cursor0 xvfb imagemagick fonts-liberation python3-rtmidi
+          # The ALSA sequencer, for the MIDI test; not every runner kernel has it.
+          sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" || echo "no linux-modules-extra for $(uname -r)"
+          sudo modprobe snd-seq || echo "no ALSA sequencer: the desktop MIDI run will be skipped"
+      - name: Build
+        run: |
+          mkdir build && cd build
+          qmake ../GR-55FloorBoard.pro
+          make -j$(nproc)
+      - name: Run against the fake GR-55
+        run: |
+          tests/midi/desktop_run.sh build/packager/GR-55FloorBoard out/linux 45
+          if [ -f out/linux/fake_gr55.jsonl ]; then
+            python3 tests/midi/compare.py tests/midi/reference/desktop-linux-startup.jsonl out/linux/fake_gr55.jsonl
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-test
+          path: out/linux
+
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt (host tools)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          cache: true
+          set-env: false
+      - name: Install Qt for WebAssembly
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: all_os
+          target: wasm
+          arch: wasm_multithread
+          cache: true
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+          actions-cache-folder: emsdk-cache
+      - name: Cache Qt Bluetooth for WebAssembly
+        id: qtbluetooth
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.QT_ROOT_DIR }}/lib/libQt6Bluetooth*
+            ${{ env.QT_ROOT_DIR }}/lib/cmake/Qt6Bluetooth*
+            ${{ env.QT_ROOT_DIR }}/include/QtBluetooth
+            ${{ env.QT_ROOT_DIR }}/mkspecs/modules/qt_lib_bluetooth*
+            ${{ env.QT_ROOT_DIR }}/modules/Bluetooth.json
+            ${{ env.QT_ROOT_DIR }}/metatypes/qt6bluetooth*
+          key: qtbluetooth-wasm-${{ env.QT_VERSION }}-${{ env.EMSDK_VERSION }}
+      - name: Build Qt Bluetooth for WebAssembly
+        if: steps.qtbluetooth.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -y -q ninja-build
+          tools/build-qtbluetooth-wasm.sh "$QT_ROOT_DIR" "$(dirname "$QT_ROOT_DIR")/gcc_64"
+      - name: Build
+        run: |
+          mkdir build && cd build
+          "$QT_ROOT_DIR/bin/qmake" ../GR-55FloorBoard.pro
+          make -j$(nproc)
+      - name: Run against the fake GR-55 in Chromium
+        run: |
+          cd tests/midi
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+          node web_run.mjs ../../build/packager ../../out/web 45
+          python3 compare.py reference/desktop-linux-startup.jsonl ../../out/web/app_midi.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: build/packager
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-test
+          path: out/web
+
+  pages:
+    # The web build at https://motiz88.github.io/GR-55Floorboard/
+    if: github.event_name == 'push'
+    needs: web
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: site
+      - run: cp site/GR-55FloorBoard.html site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  android:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - abi: arm64-v8a
+            qt_arch: android_arm64_v8a
+          - abi: armeabi-v7a
+            qt_arch: android_armv7
+          - abi: x86_64
+            qt_arch: android_x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Qt (host tools)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          cache: true
+          set-env: false
+      - name: Install Qt for Android
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: all_os
+          target: android
+          arch: ${{ matrix.qt_arch }}
+          modules: qtconnectivity
+          cache: true
+      - name: Install the NDK
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          mkdir build && cd build
+          "$QT_ROOT_DIR/bin/qmake" ../GR-55FloorBoard.pro
+          make -j$(nproc)
+          make apk
+          cp android-build/GR-55FloorBoard.apk ../GR-55FloorBoard-${{ matrix.abi }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ matrix.abi }}
+          path: GR-55FloorBoard-${{ matrix.abi }}.apk
+      - name: Build the fake GR-55 app
+        if: matrix.abi == 'x86_64'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Build the fake GR-55 app
+        if: matrix.abi == 'x86_64'
+        working-directory: tests/midi/android-fake-gr55
+        run: gradle assembleDebug
+      - name: Enable KVM
+        if: matrix.abi == 'x86_64'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run against the fake GR-55 on an emulator
+        if: matrix.abi == 'x86_64'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -skin 1920x1080
+          disable-animations: true
+          script: tests/midi/android_run.sh GR-55FloorBoard-x86_64.apk tests/midi/android-fake-gr55/build/outputs/apk/debug/fake-gr55-debug.apk out/android
+      - name: Compare with the desktop
+        if: matrix.abi == 'x86_64'
+        run: python3 tests/midi/compare.py tests/midi/reference/desktop-linux-startup.jsonl out/android/android_midi.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.abi == 'x86_64'
+        with:
+          name: android-test
+          path: out/android

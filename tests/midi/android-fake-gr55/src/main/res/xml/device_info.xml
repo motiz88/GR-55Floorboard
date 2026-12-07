@@ -1,0 +1,6 @@
+<devices>
+    <device manufacturer="Roland" product="GR-55">
+        <input-port name="GR-55" />
+        <output-port name="GR-55" />
+    </device>
+</devices>

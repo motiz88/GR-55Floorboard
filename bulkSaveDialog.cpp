@@ -27,16 +27,14 @@
 #include <QByteArray>
 #include <QMessageBox>
 #include "bulkSaveDialog.h"
+#include "platformFileDialog.h"
 #include "Preferences.h"
 #include "globalVariables.h"
 
-Preferences *preferences = Preferences::Instance();
-bool ok;
-double ratio = preferences->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
-double fratio = preferences->getPreferences("Window", "Font", "ratio").toDouble(&ok);
-
 bulkSaveDialog::bulkSaveDialog()
 { 
+    bool ok;
+    const double ratio = Preferences::Instance()->getPreferences("Window", "Scale", "ratio").toDouble(&ok);
     QLabel *startRangeLabel = new QLabel(tr("Start Patch."));
     QLabel *finishRangeLabel = new QLabel(tr("Finish Patch."));
 
@@ -372,7 +370,7 @@ void bulkSaveDialog::writeG5L()         // ************************************ 
     Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
-    QString fileName = QFileDialog::getSaveFileName(
+    QString fileName = PlatformFileDialog::getSaveFileName(
                 this,
                 tr("Save Bulk Data"),
                 dir,
@@ -459,7 +457,7 @@ void bulkSaveDialog::writeSYX()        //********************************* SYX F
     Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
-    QString fileName = QFileDialog::getSaveFileName(
+    QString fileName = PlatformFileDialog::getSaveFileName(
                 this,
                 tr("Save Bulk Data"),
                 dir,
@@ -495,7 +493,7 @@ void bulkSaveDialog::writeSMF()    // **************************** SMF FILE FORM
     Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
-    QString fileName = QFileDialog::getSaveFileName(
+    QString fileName = PlatformFileDialog::getSaveFileName(
                 this,
                 tr("Save Bulk Data"),
                 dir,

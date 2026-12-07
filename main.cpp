@@ -22,16 +22,28 @@
 ****************************************************************************/
 
 #include <QApplication>
+#include <QFontDatabase>
 #include "mainWindow.h"
 #include "Preferences.h"
 #include "MidiTable.h"
 #include "customSplashScreen.h"
+#if defined(Q_OS_ANDROID) && QT_VERSION >= 0x060000
+#include "androidMidi.h"
+#endif
 
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
     app.setOrganizationName("Gumtown");
     app.setApplicationName("GR-55FloorBoard");
+
+#if defined(Q_OS_ANDROID) || defined(Q_OS_WASM)
+    // The interface is drawn in Arial, which Android and browsers lack.
+    // Liberation Sans has the same metrics, so text lays out as on the desktop.
+    for (const QString &style : {"Regular", "Bold", "Italic", "BoldItalic"})
+        QFontDatabase::addApplicationFont(":/fonts/LiberationSans-" + style + ".ttf");
+    QFont::insertSubstitution("Arial", "Liberation Sans");
+#endif
 
 
 #ifdef Q_OS_ANDROID
@@ -72,6 +84,9 @@ int main(int argc, char *argv[])
             preferences->loadPreferences(":preferences.xml.dist");
         };
     };
+#if defined(Q_OS_ANDROID) && QT_VERSION >= 0x060000
+    androidSetUpMidi();
+#endif
     QString lang = preferences->getPreferences("Language", "Locale", "select");
     bool ok;
     int choice = lang.toInt(&ok, 16);

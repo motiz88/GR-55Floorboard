@@ -33,7 +33,7 @@
 #include <qbluetoothlocaldevice.h>
 #include <qbluetoothservicediscoveryagent.h>
 #include <QLowEnergyController>
-#if defined (Q_OS_ANDROID)
+#if defined (Q_OS_ANDROID) && QT_VERSION < 0x060000   // Qt 6 asks in androidMidi.cpp
 #include <QtAndroidExtras>
 const QVector<QString> permissions({"android.permission.BLUETOOTH",
                                     "android.permission.BLUETOOTH_ADMIN",
@@ -59,7 +59,7 @@ bool bluetoothIO::instance;
 bluetoothIO::bluetoothIO()
 {
 SysxIO *sysxIO = SysxIO::Instance();
-#if defined (Q_OS_ANDROID)
+#if defined (Q_OS_ANDROID) && QT_VERSION < 0x060000
     for (const QString &permission : permissions) {
         auto result = QtAndroid::checkPermission(permission);
         if (result == QtAndroid::PermissionResult::Denied) {

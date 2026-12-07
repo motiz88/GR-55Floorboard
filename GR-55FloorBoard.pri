@@ -91,6 +91,7 @@ HEADERS += ./editPage.h \
     ./menuPage_system.h \
     ./notesDialog.h \
     ./patchWriteDialog.h \
+    ./platformFileDialog.h \
     ./renameDialog.h \
     ./renameWidget.h \
     ./statusBarSymbol.h \
@@ -197,6 +198,7 @@ SOURCES += ./editPage.cpp \
     ./menuPage_system.cpp \
     ./notesDialog.cpp \
     ./patchWriteDialog.cpp \
+    ./platformFileDialog.cpp \
     ./renameDialog.cpp \
     ./renameWidget.cpp \
     ./RtMidi.cpp \

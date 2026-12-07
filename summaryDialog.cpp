@@ -23,6 +23,7 @@
 #include <QtWidgets>
 #include <QFile>
 #include "summaryDialog.h"
+#include "platformFileDialog.h"
 #include "Preferences.h"
 #include "SysxIO.h"
 #include "MidiTable.h"
@@ -649,7 +650,7 @@ void summaryDialog::saveAs()
     Preferences *preferences = Preferences::Instance();
     QString dir = preferences->getPreferences("General", "Files", "dir");
 
-    QString fileName = QFileDialog::getSaveFileName(
+    QString fileName = PlatformFileDialog::getSaveFileName(
         this,
         tr("Save As"),
         dir,
