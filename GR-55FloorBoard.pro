@@ -137,7 +137,6 @@ android{
         ANDROID_PACKAGE_SOURCE_DIR = $$PWD/android
         DISTFILES += \
             android/AndroidManifest.xml \
-            android/res/values/libs.xml \
             $$files(android/src/*.java, true)
 }
 
@@ -145,14 +144,14 @@ wasm{
         message(Including WebAssembly specific headers and sources...)
         # Modal dialogs (exec()) need Asyncify; midiIO and bluetoothIO are
         # QThreads, so this needs Qt's multithreaded WebAssembly build.
-        QMAKE_LFLAGS += -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -sSTACK_SIZE=1MB
+        QMAKE_LFLAGS += -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536
         QMAKE_LFLAGS += -lidbfs.js
         QT_WASM_PTHREAD_POOL_SIZE = 8
         QT_WASM_INITIAL_MEMORY = 256MB
         # IDBFS and the run dependencies: the page's persistent working directory.
         # ccall and HEAPU8: RtMidi's Web MIDI backend calls through Module.
         QT_WASM_EXTRA_EXPORTED_METHODS = IDBFS,addRunDependency,removeRunDependency,ccall,HEAPU8
-        CONFIG += resources_big
+        CONFIG += resources_big    # the images are 50 MB; rcc writes an object file directly
         # Our own page replaces Qt's generic one; see wasm/GR-55FloorBoard.html.
         QMAKE_POST_LINK += $$QMAKE_COPY $$shell_path($$PWD/wasm/GR-55FloorBoard.html) $$shell_path($$OUT_PWD/$$DESTDIR/) && \
                            $$QMAKE_COPY $$shell_path($$PWD/wasm/coi-serviceworker.js) $$shell_path($$OUT_PWD/$$DESTDIR/)

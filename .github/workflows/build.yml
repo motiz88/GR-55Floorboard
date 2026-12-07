@@ -31,9 +31,10 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q libasound2-dev libgl-dev libxkbcommon-dev libegl-dev \
-            libxcb-cursor0 xvfb imagemagick fonts-liberation python3-rtmidi \
-            linux-modules-extra-$(uname -r) || true
-          sudo modprobe snd-seq || true
+            libxcb-cursor0 xvfb imagemagick fonts-liberation python3-rtmidi
+          # The ALSA sequencer, for the MIDI test; not every runner kernel has it.
+          sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" || echo "no linux-modules-extra for $(uname -r)"
+          sudo modprobe snd-seq || echo "no ALSA sequencer: the desktop MIDI run will be skipped"
       - name: Build
         run: |
           mkdir build && cd build

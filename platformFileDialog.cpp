@@ -87,6 +87,7 @@ QString newSlot(const QString &origin, const QString &fileName, const QByteArray
     static int count = 0;
     static QTimer *timer = nullptr;
     if (!timer) {
+        QDir(root()).removeRecursively();   // copies left by an earlier run
         timer = new QTimer(qApp);
         QObject::connect(timer, &QTimer::timeout, &check);
         timer->start(500);
