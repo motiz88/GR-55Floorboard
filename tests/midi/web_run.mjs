@@ -17,7 +17,8 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
-const [buildDir, outDir, secondsArg, actionsFile] = process.argv.slice(2);
+const [buildArg, outDir, secondsArg, actionsFile] = process.argv.slice(2);
+const buildDir = path.resolve(buildArg);
 const seconds = Number(secondsArg ?? 40);
 const actions = actionsFile ? JSON.parse(fs.readFileSync(actionsFile, 'utf8')) : [];
 fs.mkdirSync(outDir, { recursive: true });
@@ -27,7 +28,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
   const file = path.join(buildDir, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (!file.startsWith(path.resolve(buildDir)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+  if (!file.startsWith(buildDir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404); res.end(); return;
   }
   res.writeHead(200, {

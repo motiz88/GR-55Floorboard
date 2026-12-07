@@ -5,9 +5,9 @@
 set -eu
 APP=$1; FAKE_APK=$2; OUT=$(mkdir -p "$3" && cd "$3" && pwd); SECS=${4:-60}
 HERE=$(cd "$(dirname "$0")" && pwd)
-python3 "$HERE/fake_gr55.py" --tcp 5555 --log "$OUT/fake_gr55.jsonl" 2>"$OUT/fake.err" & FAKE=$!
+python3 "$HERE/fake_gr55.py" --tcp 50555 --log "$OUT/fake_gr55.jsonl" 2>"$OUT/fake.err" & FAKE=$!
 trap 'kill $FAKE 2>/dev/null' EXIT
-adb reverse tcp:5555 tcp:5555
+adb reverse tcp:50555 tcp:50555
 adb install -r -g "$FAKE_APK"
 adb install -r -g "$APP"
 adb shell wm density 160          # one device pixel per Qt pixel, as on the desktop

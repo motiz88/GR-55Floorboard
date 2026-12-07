@@ -18,13 +18,13 @@ import java.util.concurrent.LinkedBlockingQueue;
 
 /**
  * The "GR-55" MIDI device. Messages from the app go to fake_gr55.py on the
- * test host (127.0.0.1:5555 on the device, forwarded with adb reverse) as hex
+ * test host (127.0.0.1:50555 on the device, forwarded with adb reverse) as hex
  * lines; its replies come back the same way and are sent to the app. Each
  * message is logged with the device's clock to files/android_midi.jsonl.
  */
 public class FakeGr55Service extends MidiDeviceService {
     private static final String TAG = "FakeGr55";
-    private static final int PORT = 5555;
+    private static final int PORT = 50555;
 
     private final LinkedBlockingQueue<String> toHost = new LinkedBlockingQueue<>();
     private final StringBuilder pending = new StringBuilder();
