@@ -65,9 +65,25 @@
         const status = document.querySelector('#status');
         const screen = document.querySelector('#screen');
         if (!window.crossOriginIsolated) {
-          status.textContent = 'This page needs cross-origin isolation (COOP/COEP headers or the service worker); reloading…';
+          // On hosts without the headers, coi-serviceworker.js supplies them,
+          // but only for pages loaded after it has taken over. Its own reload
+          // can come too early, so wait until it is active and reload again
+          // (at most three times, so a browser that cannot do it is told so).
+          const reloads = Number(sessionStorage.getItem('gr55IsolationReloads') || 0);
+          if (navigator.serviceWorker && reloads < 3) {
+            status.textContent = 'Getting ready…';
+            const timeout = new Promise(resolve => setTimeout(resolve, 10000, null));
+            if (await Promise.race([navigator.serviceWorker.ready, timeout])) {
+              sessionStorage.setItem('gr55IsolationReloads', reloads + 1);
+              location.reload();
+              return;
+            }
+          }
+          status.textContent = 'This browser cannot run GR-55 FloorBoard: it needs cross-origin isolation, ' +
+                               'which this page gets from a service worker. Chrome or Edge can.';
           return;
         }
+        sessionStorage.removeItem('gr55IsolationReloads');
         if (!navigator.requestMIDIAccess)
           status.textContent = 'This browser has no Web MIDI; the editor will start without MIDI ports.';
         try {
