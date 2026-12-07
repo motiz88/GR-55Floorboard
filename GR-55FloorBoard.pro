@@ -55,6 +55,13 @@ QT += bluetooth
 }
 
 #Platform dependent file(s)
+
+# RtMidi backend for each platform. RtMidi.cpp/.h are upstream 6.1.0, unmodified.
+win32: DEFINES += RTMIDI_API_WINMM
+macx|ios: DEFINES += RTMIDI_API_CORE
+linux:!android: DEFINES += RTMIDI_API_ALSA
+android: DEFINES += RTMIDI_API_AMIDI
+wasm: DEFINES += RTMIDI_API_WEBMIDI
 win32-g++:contains(QMAKE_HOST.arch, x86):{
        message("x86 build")
 
@@ -104,26 +111,52 @@ ios{
         ICON = GR-55FloorBoard.icns
         message(Including Apple IOS specific headers and sources...)
 }
+android|wasm: RESOURCES += fonts/fonts.qrc
+
 android{
         message(Including Android specific headers and sources...)
-        QT += androidextras
-       #LIBS += -amidi
+        lessThan(QT_MAJOR_VERSION, 6): QT += androidextras
+        greaterThan(QT_MAJOR_VERSION, 5) {
+            QT += core-private
+            HEADERS += androidMidi.h
+            SOURCES += androidMidi.cpp
+        }
+        LIBS += -lamidi -landroid -llog    # NDK MIDI (AMidi) for RtMidi
+        # AMidi needs Android 10 (API 29). Qt's default build platform is API 28,
+        # so retarget the compiler too (as ANDROID_NDK_PLATFORM=android-29 would).
+        lessThan(ANDROID_MIN_SDK_VERSION, 29) {
+            for(var, $$list(QMAKE_CFLAGS QMAKE_CXXFLAGS QMAKE_LINK)) {
+                $$var = $$replace($$var, android$$ANDROID_MIN_SDK_VERSION, android29)
+                $$var = $$replace($$var, androideabi$$ANDROID_MIN_SDK_VERSION, androideabi29)
+            }
+            ANDROID_MIN_SDK_VERSION = 29
+        }
+        ANDROID_TARGET_SDK_VERSION = 35
+        ANDROID_VERSION_NAME = 20260508
+        ANDROID_VERSION_CODE = 20260508
         ANDROID_PACKAGE_SOURCE_DIR = $$PWD/android
-
         DISTFILES += \
             android/AndroidManifest.xml \
-            android/build.gradle \
-            android/res/values/libs.xml
+            android/res/values/libs.xml \
+            $$files(android/src/*.java, true)
+}
 
-DISTFILES += \
-    android/AndroidManifest.xml \
-    android/build.gradle \
-    android/gradle.properties \
-    android/gradle/wrapper/gradle-wrapper.jar \
-    android/gradle/wrapper/gradle-wrapper.properties \
-    android/gradlew \
-    android/gradlew.bat \
-    android/res/values/libs.xml
+wasm{
+        message(Including WebAssembly specific headers and sources...)
+        # Modal dialogs (exec()) need Asyncify; midiIO and bluetoothIO are
+        # QThreads, so this needs Qt's multithreaded WebAssembly build.
+        QMAKE_LFLAGS += -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -sSTACK_SIZE=1MB
+        QMAKE_LFLAGS += -lidbfs.js
+        QT_WASM_PTHREAD_POOL_SIZE = 8
+        QT_WASM_INITIAL_MEMORY = 256MB
+        # IDBFS and the run dependencies: the page's persistent working directory.
+        # ccall and HEAPU8: RtMidi's Web MIDI backend calls through Module.
+        QT_WASM_EXTRA_EXPORTED_METHODS = IDBFS,addRunDependency,removeRunDependency,ccall,HEAPU8
+        CONFIG += resources_big
+        # Our own page replaces Qt's generic one; see wasm/GR-55FloorBoard.html.
+        QMAKE_POST_LINK += $$QMAKE_COPY $$shell_path($$PWD/wasm/GR-55FloorBoard.html) $$shell_path($$OUT_PWD/$$DESTDIR/) && \
+                           $$QMAKE_COPY $$shell_path($$PWD/wasm/coi-serviceworker.js) $$shell_path($$OUT_PWD/$$DESTDIR/)
+        DISTFILES += wasm/GR-55FloorBoard.html wasm/coi-serviceworker.js
 }
 
 
